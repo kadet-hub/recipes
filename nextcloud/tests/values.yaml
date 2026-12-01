@@ -51,3 +51,5 @@ startupProbe:
 # The chart's default renders dnsConfig with an empty options list, which the
 # generator has no key for.
 dnsConfig: null
+imaginary:
+  enabled: true

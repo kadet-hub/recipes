@@ -29,6 +29,7 @@ target's namespace needs the Pod Security level `baseline`.
 classes:
   - recipes.nextcloud
   - recipes.nextcloud.mail   # outgoing mail, optional
+  - recipes.nextcloud.imaginary   # preview service, optional
 parameters:
   namespace: nextcloud
   kapitan:
@@ -90,6 +91,8 @@ Without one of them the compile stops with
 | `persistence.size`, `persistence.storageClass` | `components.nextcloud.persistent_volume_claims.nextcloud-nextcloud.storage`, `.storage_class` |
 | `persistence.nextcloudData.size`, `persistence.nextcloudData.storageClass` | `components.nextcloud.persistent_volume_claims.nextcloud-nextcloud-data.storage`, `.storage_class` |
 | `nextcloud.mail.enabled` | the option `recipes.nextcloud.mail` |
+| `imaginary.enabled` | the option `recipes.nextcloud.imaginary` |
+| `imaginary.image`, `imaginary.resources` | `components.nextcloud-imaginary.image`, `components.nextcloud-imaginary.resources` |
 | `nextcloud.mail.fromAddress`, `nextcloud.mail.domain` | `applications.nextcloud.mail.from_address`, `.domain` |
 | `nextcloud.mail.smtp.host`, `.name`, `.password` | `applications.nextcloud.mail.smtp.host`, `.name`, `.password` |
 | `nextcloud.mail.smtp.secure`, `.port`, `.authtype` | `applications.nextcloud.mail.smtp.secure`, `.port`, `.authtype`, `ssl`, 465 and `LOGIN` by default |
@@ -119,8 +122,8 @@ The chart's liveness probe restarts a container that is still installing,
 and the image installs only on its first start. The recipe therefore runs
 the chart's startup probe, which waits up to 330 seconds.
 
-notify_push, an office server, imaginary, metrics and more than one
-replica are not part of this version.
+notify_push, an office server, metrics and more than one replica are not
+part of this version.
 
 ## The option `mail`
 
@@ -135,6 +138,20 @@ The image's `smtp.config.php` reads these variables on every request,
 once `SMTP_HOST`, `MAIL_FROM_ADDRESS` and `MAIL_DOMAIN` are set. Nextcloud
 reads it after `config.php`, so it overrides the mail server that the
 admin settings write there. Change the mail server in the target instead.
+
+## The option `imaginary`
+
+The option renders what the chart renders with `imaginary.enabled`: the
+Deployment and the Service `nextcloud-imaginary`, with the image
+`h2non/imaginary:1.2.4` by digest, port 9000, and the chart's `/health`
+probes. The Service listens on port 80. Another image, its arguments and
+resources are settings of `components.nextcloud-imaginary`.
+
+The option does not configure Nextcloud, as the chart does not. Set
+`NC_preview_imaginary_url: http://nextcloud-imaginary` in
+`components.nextcloud.env`, and list `OC\Preview\Imaginary` in
+`enabledPreviewProviders` of `config.php`, which takes an array that no
+environment variable can set.
 
 ## Backups
 
@@ -215,13 +232,14 @@ and `gateway-api` installed first. The objects of `postgresql` and `valkey`
 are left out of the comparison and applied with the recipe. The Deployment
 and the Service select on `name`, the chart on `app.kubernetes.io/name`,
 `instance` and `component`. `tests/target.yml` runs one PostgreSQL instance
-and includes the option `mail` with an SMTP server that does not exist.
+and includes the option `mail` with an SMTP server that does not exist, and
+the option `imaginary`.
 The smoke test sends no mail.
 
 `tests/smoke` waits for the Cluster and reads `status.php` through the
 Gateway of `check`, with the route's host name, until it reports
 `"installed":true`. It then writes a file over WebDAV as the admin and
-reads it back, and checks that `occ` names Redis as the file locking
-backend. The redirects from `/.well-known/carddav` and
+reads it back, checks that `occ` names Redis as the file locking
+backend, and waits for the Deployment `nextcloud-imaginary`. The redirects from `/.well-known/carddav` and
 `/.well-known/caldav` to `/remote.php/dav` are compared at `renders` only,
 because cloud-provider-kind drops the path of a redirect.

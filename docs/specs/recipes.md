@@ -2159,7 +2159,7 @@ files. The rest waits for later recipes or options (OQ-12):
 | SMTP | option `mail` | the chart's `nextcloud.mail` (DEC-347) |
 | notify_push | not rendered | the chart has no support; the Client Push app needs its own daemon (nextcloud/notify_push) behind a path of the route |
 | Office | not rendered | Collabora publishes `oci://ghcr.io/collaboraonline/charts/collabora-online`; ONLYOFFICE-based servers such as Euro-Office also need RabbitMQ |
-| imaginary | not rendered | the chart's `imaginary.enabled` can become an option; previews work without it |
+| imaginary | option `imaginary` | the chart's `imaginary.enabled` (DEC-350); previews work without it |
 | Metrics | not rendered | the chart's `metrics.enabled` can become an option |
 | Backups | not rendered | the object store, the snapshot class and the backup tool belong to the cluster; the README says how (DEC-18, RCP-64) |
 | More replicas | not rendered | the chart's `Recreate` strategy and ReadWriteOnce claims allow one pod |
@@ -2211,6 +2211,40 @@ only in `config.php` on the claim, where no target can declare it.
   - Test: `check nextcloud`; manual: compile of `tests/target.yml`
     without the option, compared with its compile at #173
   - Since: #177
+
+### The option `imaginary`
+
+The option `imaginary`, which a target includes as
+`recipes.nextcloud.imaginary`, renders what the chart renders with
+`imaginary.enabled`: the Deployment and the Service `nextcloud-imaginary`.
+The container runs `docker.io/h2non/imaginary:1.2.4`, the chart's default,
+pinned by digest, on port 9000 as user 1000 and with the chart's `/health`
+probes. The Service listens on port 80, as the chart's does.
+
+DEC-350: The option renders the chart's objects and does not configure
+Nextcloud. The chart's `imaginary.enabled` sets no `preview_imaginary_url`
+and no preview provider, and the image has no variable for the provider
+list. `enabledPreviewProviders` is an array in `config.php`, and the
+`NC_` variables that Nextcloud reads take only strings (`Config.php` of
+nextcloud/server `stable35`). A target therefore sets
+`NC_preview_imaginary_url` in `components.nextcloud.env` and lists
+`OC\Preview\Imaginary` in `enabledPreviewProviders`, as the README says.
+Rendering a ConfigMap with that list was considered. It would write a
+`*.config.php` that overrides the admin's settings, as the option `mail`
+does for the mail server, for a setting that the chart leaves alone.
+
+- RCP-423: With the option `imaginary`, `nextcloud` MUST render the
+  Deployment and the Service `nextcloud-imaginary` that the chart renders
+  with `imaginary.enabled`. Without the option, it MUST compile to the
+  same files as before the option existed.
+
+  `tests/target.yml` includes the option, and `tests/values.yaml` sets
+  `imaginary.enabled`. The smoke test waits for the Deployment to be
+  available and does not request a preview.
+
+  - Test: `check nextcloud`; manual: compile of `tests/target.yml`
+    without the option, compared with its compile at #177
+  - Since: #210
 
 ### Backups
 
@@ -10790,9 +10824,9 @@ feature's design (OQ-6).
   can be attacked by a chart while `check` renders it. `template` has no
   cluster access, which limits functions like `lookup`, but that is not
   verified.
-- OQ-12: Do notify_push, an office server and imaginary become recipes
-  that `nextcloud` includes, options of `nextcloud`, or recipes of their
-  own that the target combines with it?
+- OQ-12: Do notify_push and an office server become recipes that
+  `nextcloud` includes, options of `nextcloud`, or recipes of their own
+  that the target combines with it?
 
 ## Implementation inventory
 
