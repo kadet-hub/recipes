@@ -1,0 +1,12 @@
+backends:
+  - omegaconf
+required:
+  - path: applications.clickhouse.user
+    description: Name of the ClickHouse user the recipe creates (CLICKHOUSE_USER).
+    secret: false
+  - path: applications.clickhouse.database
+    description: Name of the database the recipe creates on the first start (CLICKHOUSE_DB).
+    secret: false
+  - path: applications.clickhouse.password
+    description: Password of the ClickHouse user (CLICKHOUSE_PASSWORD).
+    secret: true
