@@ -398,6 +398,14 @@
       "groupName": "linkding"
     },
     {
+      "description": "RCP-16: speaches' Source line and its main image move in one pull request",
+      "matchPackageNames": [
+        "speaches-ai/speaches",
+        "ghcr.io/speaches-ai/speaches"
+      ],
+      "groupName": "speaches"
+    },
+    {
       "description": "RCP-16: immich's server and machine learning images move in one pull request",
       "matchPackageNames": [
         "ghcr.io/immich-app/immich-server",
