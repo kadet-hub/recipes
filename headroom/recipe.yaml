@@ -1,0 +1,6 @@
+backends:
+  - omegaconf
+required:
+  - path: applications.headroom.proxy_token
+    description: Token that callers present to the proxy as x-headroom-proxy-token or a bearer token (HEADROOM_PROXY_TOKEN).
+    secret: true
