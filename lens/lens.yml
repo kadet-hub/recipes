@@ -1,0 +1,85 @@
+parameters:
+  components:
+    lens:
+      application: lens
+      image: ghcr.io/berriai/lens:0.5.0@sha256:b9c572dbec3d293c46cbec0d0d968125d63e0cda2cabc254e56d405c805c9496
+      security_profile: restricted
+      read_only_root_filesystem: true
+      workload_security_context:
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+      env:
+        LENS_MODE: standalone
+        LENS_PUBLIC_URL: ${applications.lens.public_url}
+        LITELLM_LENS_PUBLIC_URL: ${applications.lens.public_url}
+        LENS_ADMIN_TOKEN:
+          secretKeyRef:
+            name: lens-admin
+            key: admin-token
+        LENS_GATEWAY_SECRET:
+          secretKeyRef:
+            name: lens-gateway
+            key: gateway-secret
+        LITELLM_LENS_SERVICE_TOKEN:
+          secretKeyRef:
+            name: lens-service
+            key: service-token
+        CLICKHOUSE_URL:
+          secretKeyRef:
+            name: clickhouse
+            key: url
+        CLICKHOUSE_DATABASE: ${applications.clickhouse.database}
+        AGENT_TRACING_RETENTION_DAYS: "${applications.lens.retention_days}"
+      ports:
+        otlp:
+          service_port: 4318
+      service:
+        type: ClusterIP
+      healthcheck:
+        startup:
+          type: http
+          port: otlp
+          path: /health/ready
+          period_seconds: 5
+          timeout_seconds: 1
+          failure_threshold: 60
+        liveness:
+          type: http
+          port: otlp
+          path: /health/live
+          timeout_seconds: 1
+        readiness:
+          type: http
+          port: otlp
+          path: /health/ready
+          timeout_seconds: 1
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 2Gi
+      volume_mounts:
+        tmp:
+          mount_path: /tmp
+      volumes:
+        tmp:
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+  generators:
+    kubernetes:
+      secrets:
+        lens-admin:
+          string_data:
+            admin-token:
+              value: ${applications.lens.admin_token}
+        lens-gateway:
+          string_data:
+            gateway-secret:
+              value: ${applications.lens.gateway_secret}
+        lens-service:
+          string_data:
+            service-token:
+              value: ${applications.lens.service_token}

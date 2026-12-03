@@ -1,0 +1,24 @@
+backends:
+  - omegaconf
+required:
+  - path: applications.lens.public_url
+    description: Address that browsers and agents reach Lens at, with its scheme and without a path (LENS_PUBLIC_URL).
+    secret: false
+  - path: applications.lens.admin_token
+    description: Token of the administrator who signs in to Lens, and of authorized API clients (LENS_ADMIN_TOKEN).
+    secret: true
+  - path: applications.clickhouse.user
+    description: Name of the ClickHouse user, a parameter of the included recipe clickhouse.
+    secret: false
+  - path: applications.clickhouse.database
+    description: Name of the ClickHouse database Lens uses, a parameter of the included recipe clickhouse.
+    secret: false
+  - path: applications.clickhouse.password
+    description: Password of the ClickHouse user, a parameter of the included recipe clickhouse.
+    secret: true
+  - path: applications.lens.gateway_secret
+    description: Signing secret shared with the gateway, at least 32 characters (LENS_GATEWAY_SECRET).
+    secret: true
+  - path: applications.lens.service_token
+    description: Service token shared with the gateway, at least 32 characters (LITELLM_LENS_SERVICE_TOKEN).
+    secret: true

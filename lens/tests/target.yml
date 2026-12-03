@@ -1,0 +1,17 @@
+classes:
+  - recipes.lens
+parameters:
+  namespace: lens
+  kapitan:
+    vars:
+      target: lens
+  applications:
+    lens:
+      public_url: https://lens.example.com
+      admin_token: smoke-admin-token-0123456789abcdef0123456789
+      gateway_secret: smoke-gateway-secret-0123456789abcdef0123456789
+      service_token: smoke-service-token-0123456789abcdef0123456789
+    clickhouse:
+      user: lens
+      database: lens
+      password: smoke-clickhouse-password
