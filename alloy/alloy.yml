@@ -1,0 +1,93 @@
+parameters:
+  components:
+    alloy:
+      application: alloy
+      image: docker.io/grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
+      min_ready_seconds: 10
+      args:
+        run: run
+        config-file: /etc/alloy/config.alloy
+        storage-path: --storage.path=/tmp/alloy
+        listen-addr: --server.http.listen-addr=0.0.0.0:12345
+        ui-path-prefix: --server.http.ui-path-prefix=/
+        stability-level: --stability.level=generally-available
+      env:
+        ALLOY_DEPLOY_MODE: helm
+        HOSTNAME:
+          fieldRef:
+            fieldPath: spec.nodeName
+        K8S_NODE_NAME:
+          fieldRef:
+            fieldPath: spec.nodeName
+      ports:
+        http-metrics:
+          service_port: 12345
+        syslog-tcp:
+          service_port: 1514
+        syslog-udp:
+          service_port: 1514
+          protocol: UDP
+      service: {}
+      healthcheck:
+        readiness:
+          type: http
+          port: 12345
+          path: /-/ready
+          initial_delay_seconds: 10
+          timeout_seconds: 1
+      # The chart leaves the pod's token at the API default, true.
+      automount_service_account_token: true
+      service_account:
+        create: true
+        automount_service_account_token: true
+      pod_annotations:
+        kubectl.kubernetes.io/default-container: alloy
+      config_maps:
+        config:
+          mount: /etc/alloy
+          data:
+            config.alloy:
+              value: |-
+                loki.source.syslog "syslog" {
+                  listener {
+                    address = "0.0.0.0:1514"
+                    protocol = "tcp"
+                    labels = { job = "syslog" }
+                  }
+                  listener {
+                    address = "0.0.0.0:1514"
+                    protocol = "udp"
+                    labels = { job = "syslog" }
+                  }
+                  forward_to = [loki.write.default.receiver]
+                }
+
+                loki.write "default" {
+                  endpoint {
+                    url = "http://loki:3100/loki/api/v1/push"
+                  }
+                }
+      additional_containers:
+        config-reloader:
+          image: quay.io/prometheus-operator/prometheus-config-reloader:v0.94.2@sha256:a1897c67478bc23434534e91ad3855280771196b1daf17144db9dbcb655bef71
+          args:
+            watched-dir: --watched-dir=/etc/alloy
+            reload-url: --reload-url=http://localhost:12345/-/reload
+          volume_mounts:
+            config:
+              mount_path: /etc/alloy
+          resources:
+            requests:
+              cpu: 10m
+              memory: 50Mi
+          security_context:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 65534
+            runAsNonRoot: true
+            runAsUser: 65534
+            seccompProfile:
+              type: RuntimeDefault

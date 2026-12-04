@@ -1,0 +1,7 @@
+classes:
+  - recipes.alloy
+parameters:
+  namespace: alloy
+  kapitan:
+    vars:
+      target: alloy
