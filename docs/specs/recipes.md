@@ -9680,6 +9680,61 @@ Ingress in front of the Service with `GOTIFY_SERVER_TRUSTEDPROXIES`,
 plugins, OIDC, MySQL or PostgreSQL in place of SQLite, and TLS in gotify
 itself.
 
+## Grafana Alloy
+
+Grafana Alloy collects telemetry and forwards it, here syslog to Loki.
+`alloy` deploys it from the chart `alloy` 1.16.0 of grafana/helm-charts,
+Apache-2.0, which runs Alloy v1.22.0. 1.16.0 was the newest chart on
+2026-12-04. grafana publishes it in the HTTP repository
+`https://grafana.github.io/helm-charts` and at
+`oci://ghcr.io/grafana/helm-charts/alloy`, the same archive. The `Source`
+line takes the OCI form, as for `blackbox-exporter`.
+
+DEC-400: `alloy` is a syslog receiver: one Deployment with the listeners
+`syslog-tcp` and `syslog-udp` on 1514, behind the ClusterIP Service
+`alloy`, pushing to the Service `loki` in its namespace.
+`tests/values.yaml` sets `controller.type: deployment`, the configuration
+and the two ports, and switches off `crds.create` and `rbac.create`. The
+chart's defaults run an empty configuration as a DaemonSet with the CRD
+`PodLogs` and a ClusterRole for Kubernetes discovery, which a target would
+have to undo before Alloy did anything. The deployment the recipe was
+written for receives syslog from network devices and calls no Kubernetes
+API. Collecting pod logs per node, with the DaemonSet, its RBAC and the
+CRD, can follow as an option.
+
+DEC-401: `tests/values.yaml` sets the config reloader's image to the tag
+`v0.94.2`. The chart's default pins it as `v0.94.2@sha256:a1897c...`, and
+`check` drops image digests on the recipe side only (RCP-9), so the
+comparison reported the digest as a difference. The recipe pins the same
+digest (RCP-6). Changing `check` to drop digests on both sides was
+considered. It would also hide a chart that moves a digest under an
+unchanged tag.
+
+- RCP-480: `alloy` MUST render the Deployment `alloy` with the sidecar
+  `config-reloader`, its ServiceAccount, the ConfigMap `alloy` with
+  `config.alloy`, and the Service `alloy` with the ports `http-metrics`
+  12345, `syslog-tcp` 1514/TCP and `syslog-udp` 1514/UDP (DEC-400).
+
+  - Test: `check alloy --level renders`
+  - Since: tbd
+
+- RCP-481: The `tests/smoke` of `alloy` MUST send one RFC 5424 message
+  over TCP and one over UDP to port 1514 of the Service `alloy` and find
+  both in a Loki behind the Service `loki` under `job="syslog"`.
+
+  The smoke test starts Loki 3.7.11 as a pod for this, because no recipe
+  of this repository deploys Loki yet. Finding the messages in Loki shows
+  that both listeners receive and that Alloy pushes to the Service the
+  configuration names. With the push URL pointing at a Service that does
+  not exist, the smoke test fails.
+
+  - Test: CI `check` job, report line `smoke`
+  - Since: tbd
+
+Not proven: a configuration other than the recipe's, the reloader applying
+a changed configuration, more than one replica, and Pod Security
+`restricted`, which the chart's Alloy container does not meet.
+
 ## Migration
 
 Replacing a running Helm release cannot be a plain `kubectl apply`:
@@ -10891,3 +10946,4 @@ feature's design (OQ-6).
 | ntfy | `docker.io/binwiederhier/ntfy` v2.37.2, designed on the image (DEC-335), UID 1000 under `restricted` on port 80 by the sysctl `net.ipv4.ip_unprivileged_port_start` (DEC-336), private instance with `deny-all` and users from `applications.ntfy.auth_users` (DEC-337), `NTFY_BASE_URL` required (DEC-338), message cache, users and attachments on the claim `data`, `kubernetes` generator 1.14.0, level `deploys` (RCP-410 to RCP-412) |
 | linkding | `docker-compose.yml` of linkding v1.47.0 at `24b5ad6` with `.env.sample` as `.env`, SQLite and the secret key on the claim `data`, UID 33 under `restricted` (DEC-339), background tasks off (DEC-340), first superuser from required parameters (DEC-341), `kubernetes` generator 1.14.0, level `deploys` (RCP-413 to RCP-416) |
 | gotify | `docker.io/gotify/server` 3.1.1, designed on the image (DEC-342), UID 1234 under `restricted` on port 80 by the sysctl `net.ipv4.ip_unprivileged_port_start` (DEC-343), the admin's password from `applications.gotify.admin_password` (DEC-344), SQLite database on the claim `data`, `kubernetes` generator 1.14.0, level `deploys` (RCP-418 to RCP-420) |
+| alloy | chart `alloy` 1.16.0 of grafana/helm-charts, Alloy v1.22.0 as a syslog receiver on 1514/TCP and 1514/UDP pushing to the Service `loki`, one Deployment without the PodLogs CRD and RBAC (DEC-400), reloader image by tag in `tests/values.yaml` (DEC-401), `kubernetes` generator 1.14.0, level `deploys` (RCP-480, RCP-481) |
