@@ -1,0 +1,135 @@
+parameters:
+  generators:
+    kubernetes:
+      service_accounts:
+        kube-prometheus-stack-prometheus:
+          service_account:
+            automount_service_account_token: true
+      secrets:
+        kube-prometheus-stack-prometheus-token:
+          type: kubernetes.io/service-account-token
+          annotations:
+            kubernetes.io/service-account.name: kube-prometheus-stack-prometheus
+      services:
+        kube-prometheus-stack-prometheus:
+          labels:
+            app: kube-prometheus-stack-prometheus
+            self-monitor: "true"
+            release: ${applications.kube-prometheus-stack.release}
+          selector:
+            app.kubernetes.io/name: prometheus
+            operator.prometheus.io/name: kube-prometheus-stack-prometheus
+          ports:
+            http-web:
+              service_port: 9090
+            reloader-web:
+              service_port: 8080
+              container_port: reloader-web
+              app_protocol: http
+      rbac:
+        kube-prometheus-stack-prometheus:
+          cluster_wide: true
+          service_accounts:
+            - ${namespace}/kube-prometheus-stack-prometheus
+          rules:
+            - apiGroups: [""]
+              resources: [nodes, nodes/metrics, services, endpoints, pods]
+              verbs: [get, list, watch]
+            - apiGroups: [discovery.k8s.io]
+              resources: [endpointslices]
+              verbs: [get, list, watch]
+            - apiGroups: [networking.k8s.io]
+              resources: [ingresses]
+              verbs: [get, list, watch]
+            - nonResourceURLs: [/metrics, /metrics/cadvisor]
+              verbs: [get]
+    prometheus_operator:
+      prometheuses:
+        kube-prometheus-stack-prometheus:
+          spec:
+            automountServiceAccountToken: true
+            alerting:
+              alertmanagers:
+                - namespace: ${namespace}
+                  name: kube-prometheus-stack-alertmanager
+                  port: http-web
+                  pathPrefix: /
+                  apiVersion: v2
+            image: quay.io/prometheus/prometheus:v3.16.0-distroless@sha256:9764044e09eb2c9e1abdb12d0f0188d4efb7384b0262d3c080f0fc59045c89ba
+            imagePullPolicy: IfNotPresent
+            version: v3.16.0-distroless
+            externalUrl: http://kube-prometheus-stack-prometheus.${namespace}:9090
+            nodeSelector:
+              kubernetes.io/os: linux
+            paused: false
+            replicas: 1
+            shards: 1
+            logLevel: info
+            logFormat: logfmt
+            listenLocal: false
+            enableOTLPReceiver: false
+            enableAdminAPI: false
+            retention: 10d
+            tsdb:
+              outOfOrderTimeWindow: 0s
+            walCompression: true
+            routePrefix: /
+            serviceAccountName: kube-prometheus-stack-prometheus
+            serviceMonitorSelector:
+              matchLabels:
+                release: ${applications.kube-prometheus-stack.release}
+            serviceMonitorNamespaceSelector: {}
+            podMonitorSelector:
+              matchLabels:
+                release: ${applications.kube-prometheus-stack.release}
+            podMonitorNamespaceSelector: {}
+            probeSelector:
+              matchLabels:
+                release: ${applications.kube-prometheus-stack.release}
+            probeNamespaceSelector: {}
+            securityContext:
+              fsGroup: 2000
+              runAsGroup: 2000
+              runAsNonRoot: true
+              runAsUser: 1000
+              seccompProfile:
+                type: RuntimeDefault
+            ruleNamespaceSelector: {}
+            ruleSelector:
+              matchLabels:
+                release: ${applications.kube-prometheus-stack.release}
+            scrapeConfigSelector:
+              matchLabels:
+                release: ${applications.kube-prometheus-stack.release}
+            scrapeConfigNamespaceSelector: {}
+            affinity:
+              podAntiAffinity:
+                preferredDuringSchedulingIgnoredDuringExecution:
+                  - weight: 100
+                    podAffinityTerm:
+                      topologyKey: kubernetes.io/hostname
+                      labelSelector:
+                        matchExpressions:
+                          - key: app.kubernetes.io/name
+                            operator: In
+                            values: [prometheus]
+                          - key: app.kubernetes.io/instance
+                            operator: In
+                            values: [kube-prometheus-stack-prometheus]
+            portName: http-web
+            hostNetwork: false
+      service_monitors:
+        kube-prometheus-stack-prometheus:
+          labels:
+            release: ${applications.kube-prometheus-stack.release}
+          selector:
+            app: kube-prometheus-stack-prometheus
+            release: ${applications.kube-prometheus-stack.release}
+            self-monitor: "true"
+          namespace_selector:
+            - ${namespace}
+          endpoints:
+            - port: http-web
+              path: /metrics
+            - port: reloader-web
+              path: /metrics
