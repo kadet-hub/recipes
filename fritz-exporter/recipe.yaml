@@ -1,0 +1,6 @@
+backends:
+  - omegaconf
+required:
+  - path: applications.fritz-exporter.config
+    description: The exporter's config file config.yaml with its devices and their passwords. It must set listen_address 0.0.0.0.
+    secret: true

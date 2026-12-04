@@ -1,0 +1,20 @@
+classes:
+  - recipes.fritz-exporter
+parameters:
+  namespace: fritz-exporter
+  kapitan:
+    vars:
+      target: fritz-exporter
+  applications:
+    fritz-exporter:
+      # A device on a port of the pod where nothing listens, so the exporter
+      # reports it as unreachable at once (tests/smoke).
+      config: |
+        listen_address: 0.0.0.0
+        devices:
+          - name: smoke
+            hostname: 127.0.0.1
+            port: 1
+            username: smoke
+            password: smoke-password
+            connection_timeout: 2
