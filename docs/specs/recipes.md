@@ -9732,7 +9732,7 @@ comparison otherwise reported as a difference.
   `applications.kube-prometheus-stack.alertmanager_config` (DEC-387).
 
   - Test: `check kube-prometheus-stack --level renders`
-  - Since: tbd
+  - Since: #215
 
 - RCP-468: Prometheus MUST select ServiceMonitors, PodMonitors, Probes,
   ScrapeConfigs and PrometheusRules in every namespace by the label
@@ -9741,7 +9741,7 @@ comparison otherwise reported as a difference.
   carry it.
 
   - Test: RCP-469
-  - Since: tbd
+  - Since: #215
 
 - RCP-469: The `tests/smoke` of `kube-prometheus-stack` MUST wait for the
   StatefulSets the operator creates, find the jobs of the operator,
@@ -9750,14 +9750,14 @@ comparison otherwise reported as a difference.
   Alertmanager.
 
   - Test: CI `check` job, report line `smoke`
-  - Since: tbd
+  - Since: #215
 
 - RCP-470: `check` MUST strip image digests on the recipe side from a
   custom resource's `spec.image` as well (DEC-390).
 
   - Test: `check/tests/test_compare.py`
     (`test_digest_of_a_custom_resources_image_on_the_recipe_side`)
-  - Since: tbd
+  - Since: #215
 
 - AC-467 (RCP-467 to RCP-470): `check kube-prometheus-stack --level
   deploys` passes in CI on each Kubernetes minor, with only the classes
