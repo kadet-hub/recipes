@@ -9715,8 +9715,9 @@ The Deployment `fritz-exporter` runs the image's entrypoint
 `python -m fritzexporter` with `--config=/etc/fritz/config.yaml` in one
 replica. Port 9787 of the image's `EXPOSE` becomes port `metrics` of the
 Service `fritz-exporter`. The image's `USER` is 65534:65534, so
-`security_profile: restricted` holds without a `runAsUser`. The recipe renders no probe. The documentation
-names no health endpoint, the image has no `HEALTHCHECK`, and a probe on
+`security_profile: restricted` holds without a `runAsUser`. The recipe
+renders no probe. The documentation names no health endpoint, the image
+has no `HEALTHCHECK`, and a probe on
 `/metrics` would poll every device each period. At its start the
 exporter sets up each device before it listens, which takes up to the
 device's `connection_timeout`, 10 seconds by default, for a device that
