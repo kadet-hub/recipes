@@ -175,8 +175,10 @@ is anything `helm pull` takes: `oci://<repo>:<version>`,
 - CNV-5: The report MUST list every field of an object that the converter
   cannot map, with its path, as not mappable.
 
-  With the `kubernetes` generator 1.15.0 these are, among others, a
-  StatefulSet's `podManagementPolicy`, an env `valueFrom` other than
+  With the `kubernetes` generator 1.16.0 these are, among others, a
+  StatefulSet's `podManagementPolicy`, which the converter does not write
+  yet although 1.16.0 has the key `pod_management_policy` (K8S-23), an env
+  `valueFrom` other than
   `fieldRef`, `secretKeyRef` and `configMapKeyRef`, a Service port
   without a name, and `revisionHistoryLimit`, `minReadySeconds` or
   `progressDeadlineSeconds` of 0, which the generator writes only when

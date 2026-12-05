@@ -1253,7 +1253,7 @@ What the table does not map is a gap, and so is each of these:
 | `networks` that separate services, `aliases` other than above, fixed addresses, external networks | Services in one namespace reproduce only the DNS names. Nothing would prove the isolation. |
 | `extends` or `include` of a file outside the pinned repository | The content is not pinned |
 | a named volume of several services | `ReadWriteOnce` cannot be shared across nodes, and kind has no `ReadWriteMany` storage to prove it on |
-| `working_dir` | The `kubernetes` generator 1.7.0 has no key for `workingDir`. It is a generator request. |
+| `working_dir` | The compose mapping for the generator's `working_dir`, which 1.15.0 added, is missing. It is a mapping request. |
 
 - RCP-37: A compose recipe MUST map every key of its compose file as the
   table above says. A key the table does not map, or one of the gaps,
@@ -5631,8 +5631,10 @@ script ends with `exec node server.js`, so the server is PID 1 without the
 key. On kind the pod ran one process, `next-server` as PID 1, and its
 deletion took 2 seconds, so the server ends on `SIGTERM` before the grace
 period of 30 seconds. `shareProcessNamespace`, which makes the pod's pause
-process PID 1, was considered. The `kubernetes` generator 1.14.0 has no
-key for it, so it would be a gap of Compose sources and no recipe.
+process PID 1, was considered. The `kubernetes` generator 1.14.0 had no
+key for it, so it would have been a gap of Compose sources and no recipe.
+1.15.0 added `share_process_namespace`, and the compose mapping does not
+name `init` for it.
 
 DEC-121: `umami` has the init container `wait-for-database`, which runs
 the umami image and waits until the Service `<cluster>-rw` of
@@ -6983,8 +6985,8 @@ mail when the certificate is not publicly valid.
 DEC-266: The Service is `ClusterIP`, and the README describes how to expose
 it. Stalwart checks SPF, its rate limits and its bans by the client's
 address, which a load balancer keeps only with `externalTrafficPolicy:
-Local` or the PROXY protocol. The `kubernetes` generator 1.14.0, and 1.15.0
-as well, renders no `externalTrafficPolicy`. Stalwart reads the PROXY
+Local` or the PROXY protocol. The `kubernetes` generator, up to the
+pinned 1.16.0, renders no `externalTrafficPolicy`. Stalwart reads the PROXY
 header from `SystemSettings.proxyTrustedNetworks`, which it reads only at
 start. `hostNetwork` breaks Pod Security `baseline`. kind has no load
 balancer, so none of these is proven.
@@ -7347,10 +7349,11 @@ port of distributed mode answered without authentication, so a pod that
 reached port 6335 could add a peer and receive the stored data.
 
 DEC-231: `qdrant` runs one node. The chart's StatefulSet sets
-`podManagementPolicy: Parallel`, which the `kubernetes` generator cannot
-render, in 1.14.0 or in 1.15.0. `tests/values.yaml` sets `OrderedReady`,
-the API default that the recipe gets. With one replica both policies
-start the same pod. The chart's values warn that with `OrderedReady` the
+`podManagementPolicy: Parallel`, which the `kubernetes` generator could
+not render before 1.16.0. The recipe does not set the key
+`pod_management_policy` that 1.16.0 added, so `tests/values.yaml` sets
+`OrderedReady`, the API default that the recipe gets. With one replica
+both policies start the same pod. The chart's values warn that with `OrderedReady` the
 nodes of a cluster wait for each other's readiness forever, so the README
 does not offer the number of replicas as a setting. The recipe keeps the
 chart's distributed mode, which runs on one node as well. Stopping on the gap,
