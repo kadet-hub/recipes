@@ -1,0 +1,7 @@
+classes:
+  - recipes.kube-prometheus-stack
+parameters:
+  namespace: monitoring
+  kapitan:
+    vars:
+      target: kube-prometheus-stack

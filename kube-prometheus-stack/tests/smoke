@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# The operator creates Prometheus and Alertmanager from their custom
+# resources. Prometheus scrapes the operator, itself and Alertmanager through
+# the recipe's ServiceMonitors, loads a PrometheusRule with the release label
+# and sends its alert to Alertmanager, which lists it.
+set -euo pipefail
+ns=$(kubectl config view --minify -o jsonpath='{..namespace}')
+trap 'kubectl delete prometheusrule smoke --ignore-not-found >/dev/null' EXIT
+kubectl apply -f - >/dev/null <<'YAML'
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: smoke
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: smoke
+      rules:
+        - alert: SmokeAlways
+          expr: vector(1)
+YAML
+for sts in prometheus-kube-prometheus-stack-prometheus alertmanager-kube-prometheus-stack-alertmanager; do
+  for _ in $(seq 60); do kubectl get statefulset "$sts" >/dev/null 2>&1 && break; sleep 2; done
+  kubectl rollout status statefulset "$sts" --timeout=300s >/dev/null
+done
+get() { kubectl get --raw "/api/v1/namespaces/$ns/services/$1:http-web/proxy$2"; }
+jobs='["kube-prometheus-stack-alertmanager","kube-prometheus-stack-operator","kube-prometheus-stack-prometheus"]'
+up() {
+  get kube-prometheus-stack-prometheus '/api/v1/query?query=up%3D%3D1' |
+    jq -e --argjson want "$jobs" '[.data.result[].metric.job] | unique | contains($want)' >/dev/null
+}
+alert() {
+  get kube-prometheus-stack-alertmanager '/api/v2/alerts?filter=alertname%3D%22SmokeAlways%22' |
+    jq -e 'length > 0' >/dev/null
+}
+for _ in $(seq 90); do up && alert && break; sleep 2; done
+up || { echo "not every job is up" >&2; get kube-prometheus-stack-prometheus /api/v1/targets >&2; exit 1; }
+alert || { echo "Alertmanager does not list SmokeAlways" >&2; exit 1; }
+echo "operator, Prometheus and Alertmanager scraped and up, SmokeAlways from a PrometheusRule listed by Alertmanager"
