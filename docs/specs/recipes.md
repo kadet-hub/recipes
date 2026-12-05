@@ -9984,7 +9984,7 @@ compile would point at the missing setting.
   `listen-address`, and port 8080 of the Service `opnsense-exporter`.
 
   - Test: `check lint`; RCP-502
-  - Since: tbd
+  - Since: #219
 
 - RCP-501: `opnsense-exporter` MUST take `--opnsense.address` from
   `applications.opnsense-exporter.address` (DEC-421), and
@@ -9994,7 +9994,7 @@ compile would point at the missing setting.
   leave the three parameters unset.
 
   - Test: `check lint`; RCP-502
-  - Since: tbd
+  - Since: #219
 
 - RCP-502: The `tests/smoke` of `opnsense-exporter` MUST check that the
   pod passes Pod Security `restricted`, get `/metrics` through the
@@ -10003,7 +10003,7 @@ compile would point at the missing setting.
   the key and secret of `tests/target.yml` as HTTP basic auth.
 
   - Test: CI `check` job, report line `smoke`
-  - Since: tbd
+  - Since: #219
 
 - AC-500 (RCP-500 to RCP-502): `check opnsense-exporter --level
   deploys` passes in CI on each Kubernetes minor.
