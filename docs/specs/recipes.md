@@ -9741,8 +9741,20 @@ compile would point at the missing setting.
   - Test: CI `check` job, report line `smoke`
   - Since: #219
 
-- AC-500 (RCP-500 to RCP-502): `check opnsense-exporter --level
-  deploys` passes in CI on each Kubernetes minor.
+- RCP-503: The `Source` line of `opnsense-exporter` MUST name `README.md`
+  of AthennaMind/opnsense-exporter at the commit of the release tag
+  `v<version>` whose version the image's tag names, with the file's
+  SHA-256, and `opnsense-exporter` MUST run
+  `ghcr.io/athennamind/opnsense-exporter` with that tag, pinned to its
+  index.
+
+  - Test: `check lint`; CI `check` job, report line `compose`
+  - Since: #219
+
+- AC-500 (RCP-500 to RCP-503): `check opnsense-exporter --level
+  deploys` passes in CI on each Kubernetes minor. `tests/target.yml`
+  without `applications.opnsense-exporter.address` stops the compile with
+  `Interpolation key` and that key.
 
 Not proven: a real OPNsense, HTTPS to the firewall, and the metrics of
 each collector.
@@ -10958,4 +10970,4 @@ feature's design (OQ-6).
 | ntfy | `docker.io/binwiederhier/ntfy` v2.37.2, designed on the image (DEC-335), UID 1000 under `restricted` on port 80 by the sysctl `net.ipv4.ip_unprivileged_port_start` (DEC-336), private instance with `deny-all` and users from `applications.ntfy.auth_users` (DEC-337), `NTFY_BASE_URL` required (DEC-338), message cache, users and attachments on the claim `data`, `kubernetes` generator 1.14.0, level `deploys` (RCP-410 to RCP-412) |
 | linkding | `docker-compose.yml` of linkding v1.47.0 at `24b5ad6` with `.env.sample` as `.env`, SQLite and the secret key on the claim `data`, UID 33 under `restricted` (DEC-339), background tasks off (DEC-340), first superuser from required parameters (DEC-341), `kubernetes` generator 1.14.0, level `deploys` (RCP-413 to RCP-416) |
 | gotify | `docker.io/gotify/server` 3.1.1, designed on the image (DEC-342), UID 1234 under `restricted` on port 80 by the sysctl `net.ipv4.ip_unprivileged_port_start` (DEC-343), the admin's password from `applications.gotify.admin_password` (DEC-344), SQLite database on the claim `data`, `kubernetes` generator 1.14.0, level `deploys` (RCP-418 to RCP-420) |
-| opnsense-exporter | compose example "With environment variables" in the README of AthennaMind/opnsense-exporter v0.0.22 (DEC-28), UID 65534 under `restricted` (DEC-420), the API's address, key and secret from required parameters (DEC-421), `kubernetes` generator 1.14.0, level `deploys` (RCP-500 to RCP-502) |
+| opnsense-exporter | compose example "With environment variables" in the README of AthennaMind/opnsense-exporter v0.0.22 (DEC-28), UID 65534 under `restricted` (DEC-420), the API's address, key and secret from required parameters (DEC-421), `kubernetes` generator 1.14.0, level `deploys` (RCP-500 to RCP-503) |
