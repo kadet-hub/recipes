@@ -49,7 +49,8 @@ version=$(curl -fsS "$url/loki/api/v1/status/buildinfo" | jq -r .version)
 # A new pod on the same claim replays the WAL and finds the line again.
 kill "$pf"
 kubectl delete pod loki-0 --wait=true >/dev/null
-kubectl rollout status statefulset loki --timeout=300s >/dev/null
+kubectl wait pod/loki-0 --for=create --timeout=60s >/dev/null
+kubectl wait pod/loki-0 --for=condition=Ready --timeout=300s >/dev/null
 forward
 found
 
