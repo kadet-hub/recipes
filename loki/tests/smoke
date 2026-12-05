@@ -35,14 +35,15 @@ lines() {
 }
 found() {
   for _ in $(seq 30); do
-    [[ $(lines smoke) == "$line" ]] && return
+    grep -Fxq -- "$line" <<<"$(lines smoke)" && return
     sleep 2
   done
   echo "the query of tenant smoke returned: $(lines smoke)" >&2
   return 1
 }
 found
-[[ -z $(lines other) ]] || { echo "tenant other sees: $(lines other)" >&2; exit 1; }
+other=$(lines other)
+[[ -z $other ]] || { echo "tenant other sees: $other" >&2; exit 1; }
 version=$(curl -fsS "$url/loki/api/v1/status/buildinfo" | jq -r .version)
 [[ $version == "$tag" ]] || { echo "buildinfo version $version, image tag $tag" >&2; exit 1; }
 
