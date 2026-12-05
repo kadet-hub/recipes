@@ -1,0 +1,18 @@
+classes:
+  - recipes.opnsense-exporter
+parameters:
+  namespace: opnsense-exporter
+  kapitan:
+    vars:
+      target: opnsense-exporter
+  applications:
+    opnsense-exporter:
+      # The Service of the fake API that tests/smoke starts.
+      address: opnsense-exporter-smoke
+      api_key: smoke-key
+      api_secret: smoke-secret
+  components:
+    opnsense-exporter:
+      args:
+        # The fake API answers plain HTTP.
+        protocol: --opnsense.protocol=http
