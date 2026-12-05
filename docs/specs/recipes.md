@@ -9945,6 +9945,72 @@ permissions on both sides.
 Not proven: a login through an OpenID Connect provider, persistence, the
 sidecars, more than one replica, and data sources other than TestData.
 
+## opnsense-exporter
+
+opnsense-exporter of AthennaMind reads the state of an OPNsense firewall
+from its REST API and exports it as Prometheus metrics. v0.0.22 was the
+newest release on 2026-12-04. The project ships no chart and no Kustomize
+base. `deploy/k8s/deployment.yaml` holds a Deployment and a Service as
+plain manifests, which no source type of DEC-9 takes. The README has two
+compose examples under "Docker Compose", and the recipe takes the first,
+"With environment variables", from the README at the tag `v0.0.22`
+(DEC-28). The second, "With docker secrets", names Swarm secrets the file
+does not define, and `docker compose config` stops on it with
+`refers to undefined secret opnsense-api-key`.
+
+The exporter starts and serves `/metrics` without reaching the firewall.
+Each scrape calls the API once per enabled collector and counts failed
+calls in `opnsense_exporter_endpoint_errors_total`.
+
+DEC-420: `opnsense-exporter` runs as UID and GID 65534, `nobody` in the
+image's `/etc/passwd`, under `security_profile: restricted`. The compose
+example sets no `user`, and the distroless image has no `USER`, so it
+starts as root. The project's own manifest runs the exporter as UID 65534
+with `runAsNonRoot`. The exporter listens on port 8080 and writes no file.
+Root was considered. Pod Security `restricted` refuses it, and the
+exporter needs no privilege.
+
+DEC-421: `--opnsense.address` takes the required parameter
+`applications.opnsense-exporter.address`. The compose example writes the
+placeholder `ops.example.com`, which every installation replaces. Keeping
+the placeholder as a default was considered. The exporter would then start
+and fail every call to a host that does not exist, and nothing in the
+compile would point at the missing setting.
+
+- RCP-500: `opnsense-exporter` MUST run the Deployment
+  `opnsense-exporter` with UID and GID 65534 under
+  `security_profile: restricted` (DEC-420), the compose example's command
+  as the `args` keys `protocol`, `address`, `instance-label` and
+  `listen-address`, and port 8080 of the Service `opnsense-exporter`.
+
+  - Test: `check lint`; RCP-502
+  - Since: tbd
+
+- RCP-501: `opnsense-exporter` MUST take `--opnsense.address` from
+  `applications.opnsense-exporter.address` (DEC-421), and
+  `OPNSENSE_EXPORTER_OPS_API_KEY` and `OPNSENSE_EXPORTER_OPS_API_SECRET`
+  from the Secret `opnsense-exporter`, whose values are
+  `applications.opnsense-exporter.api_key` and `api_secret`. It MUST
+  leave the three parameters unset.
+
+  - Test: `check lint`; RCP-502
+  - Since: tbd
+
+- RCP-502: The `tests/smoke` of `opnsense-exporter` MUST check that the
+  pod passes Pod Security `restricted`, get `/metrics` through the
+  Service `opnsense-exporter` with series of the recipe's
+  `opnsense_instance`, and find the exporter's request to a fake API with
+  the key and secret of the Secret `opnsense-exporter` as HTTP basic auth.
+
+  - Test: CI `check` job, report line `smoke`
+  - Since: tbd
+
+- AC-500 (RCP-500 to RCP-502): `check opnsense-exporter --level
+  deploys` passes in CI on each Kubernetes minor.
+
+Not proven: a real OPNsense, HTTPS to the firewall, and the metrics of
+each collector.
+
 ## Migration
 
 Replacing a running Helm release cannot be a plain `kubectl apply`:
@@ -11210,3 +11276,4 @@ feature's design (OQ-6).
 | kube-prometheus-stack | chart `kube-prometheus-stack` 94.4.2 of prometheus-community/helm-charts, Prometheus Operator v0.95.2, Prometheus v3.16.0, Alertmanager v0.35.1, no Grafana, exporters, default rules or admission webhooks (DEC-387 to DEC-389), requires `kube-prometheus-stack-crds` (DEC-390), `kubernetes` generator 1.16.0, `prometheus-operator` generator 1.1.7, level `deploys` (RCP-467 to RCP-469) |
 | alloy | chart `alloy` 1.16.0 of grafana/helm-charts, Alloy v1.22.0 as a syslog receiver on 1514/TCP and 1514/UDP pushing to the Service `loki`, one Deployment without the PodLogs CRD and RBAC (DEC-400), reloader image by tag in `tests/values.yaml` (DEC-401), tenant `fake` (DEC-402), `kubernetes` generator 1.16.0, level `deploys` (RCP-480, RCP-481) |
 | grafana | chart `grafana` 14.7.1 of grafana-community/helm-charts, Grafana 13.3.2 without sidecars, data sources from `applications.grafana.datasources` and dashboards from the ConfigMap `grafana-dashboards-default` (DEC-440), admin password from the target (DEC-441), option `oidc` through `GF_AUTH_GENERIC_OAUTH_*` (DEC-442), `kubernetes` generator 1.16.0, level `deploys` (RCP-520 to RCP-522) |
+| opnsense-exporter | compose example "With environment variables" in the README of AthennaMind/opnsense-exporter v0.0.22 (DEC-28), UID 65534 under `restricted` (DEC-420), the API's address, key and secret from required parameters (DEC-421), `kubernetes` generator 1.14.0, level `deploys` (RCP-500 to RCP-502) |
