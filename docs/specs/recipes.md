@@ -9745,7 +9745,7 @@ omegaconf does only with a custom resolver (RCP-19).
   `metrics` on the Service `fritz-exporter` (DEC-430).
 
   - Test: `check lint` (RCP-23); RCP-512
-  - Since: tbd
+  - Since: #218
 
 - RCP-511: `fritz-exporter` MUST mount the Secret `fritz-exporter` at
   `/etc/fritz`, with the key `config.yaml` from
@@ -9756,7 +9756,7 @@ omegaconf does only with a custom resolver (RCP-19).
   target sets it, as a ref (RCP-19, RCP-40).
 
   - Test: `check lint` (RCP-262); RCP-512
-  - Since: tbd
+  - Since: #218
 
 - RCP-512: The `tests/smoke` of `fritz-exporter` MUST require no Pod
   Security warning from a server-side dry run of the label
@@ -9773,7 +9773,7 @@ omegaconf does only with a custom resolver (RCP-19).
   failed with `connection refused` through the Service.
 
   - Test: CI `check` job, report line `smoke`
-  - Since: tbd
+  - Since: #218
 
 - AC-510 (RCP-510 to RCP-512): `check fritz-exporter --level deploys`
   passes in CI on each Kubernetes minor, and its smoke test reports the
