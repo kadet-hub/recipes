@@ -10006,8 +10006,20 @@ compile would point at the missing setting.
   - Test: CI `check` job, report line `smoke`
   - Since: #219
 
-- AC-500 (RCP-500 to RCP-502): `check opnsense-exporter --level
-  deploys` passes in CI on each Kubernetes minor.
+- RCP-503: The `Source` line of `opnsense-exporter` MUST name `README.md`
+  of AthennaMind/opnsense-exporter at the commit of the release tag
+  `v<version>` whose version the image's tag names, with the file's
+  SHA-256, and `opnsense-exporter` MUST run
+  `ghcr.io/athennamind/opnsense-exporter` with that tag, pinned to its
+  index.
+
+  - Test: `check lint`; CI `check` job, report line `compose`
+  - Since: #219
+
+- AC-500 (RCP-500 to RCP-503): `check opnsense-exporter --level
+  deploys` passes in CI on each Kubernetes minor. `tests/target.yml`
+  without `applications.opnsense-exporter.address` stops the compile with
+  `Interpolation key` and that key.
 
 Not proven: a real OPNsense, HTTPS to the firewall, and the metrics of
 each collector.
@@ -11277,4 +11289,4 @@ feature's design (OQ-6).
 | kube-prometheus-stack | chart `kube-prometheus-stack` 94.4.2 of prometheus-community/helm-charts, Prometheus Operator v0.95.2, Prometheus v3.16.0, Alertmanager v0.35.1, no Grafana, exporters, default rules or admission webhooks (DEC-387 to DEC-389), requires `kube-prometheus-stack-crds` (DEC-390), `kubernetes` generator 1.16.0, `prometheus-operator` generator 1.1.7, level `deploys` (RCP-467 to RCP-469) |
 | alloy | chart `alloy` 1.16.0 of grafana/helm-charts, Alloy v1.22.0 as a syslog receiver on 1514/TCP and 1514/UDP pushing to the Service `loki`, one Deployment without the PodLogs CRD and RBAC (DEC-400), reloader image by tag in `tests/values.yaml` (DEC-401), tenant `fake` (DEC-402), `kubernetes` generator 1.16.0, level `deploys` (RCP-480, RCP-481) |
 | grafana | chart `grafana` 14.7.1 of grafana-community/helm-charts, Grafana 13.3.2 without sidecars, data sources from `applications.grafana.datasources` and dashboards from the ConfigMap `grafana-dashboards-default` (DEC-440), admin password from the target (DEC-441), option `oidc` through `GF_AUTH_GENERIC_OAUTH_*` (DEC-442), `kubernetes` generator 1.16.0, level `deploys` (RCP-520 to RCP-522) |
-| opnsense-exporter | compose example "With environment variables" in the README of AthennaMind/opnsense-exporter v0.0.22 (DEC-28), UID 65534 under `restricted` (DEC-420), the API's address, key and secret from required parameters (DEC-421), `kubernetes` generator 1.14.0, level `deploys` (RCP-500 to RCP-502) |
+| opnsense-exporter | compose example "With environment variables" in the README of AthennaMind/opnsense-exporter v0.0.22 (DEC-28), UID 65534 under `restricted` (DEC-420), the API's address, key and secret from required parameters (DEC-421), `kubernetes` generator 1.14.0, level `deploys` (RCP-500 to RCP-503) |
