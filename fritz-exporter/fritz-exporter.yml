@@ -1,0 +1,23 @@
+parameters:
+  components:
+    fritz-exporter:
+      application: fritz-exporter
+      # renovate: Source
+      image: docker.io/pdreker/fritz_exporter:4.0.3@sha256:abe49b0f6b9d6e951c2b926ad030c5a771011abddb8a2018416ba6f7fbcafd4c
+      # The image's USER is 65534, nobody, so the profile's runAsNonRoot holds.
+      security_profile: restricted
+      args:
+        config: --config=/etc/fritz/config.yaml
+      ports:
+        metrics:
+          container_port: 9787
+          service_port: 9787
+      service:
+        type: ClusterIP
+      # The whole config file, with the devices' passwords (DEC-431).
+      secrets:
+        config:
+          mount: /etc/fritz
+          string_data:
+            config.yaml:
+              value: ${applications.fritz-exporter.config}
