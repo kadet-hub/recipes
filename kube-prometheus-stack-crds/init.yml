@@ -1,0 +1,29 @@
+# The CRDs of the chart's subchart crds, charts/crds/crds/ in
+# kube-prometheus-stack 94.4.2, which copies them from Prometheus Operator
+# v0.95.2.
+parameters:
+  kapitan:
+    compile:
+      - input_type: copy
+        input_paths:
+          # SHA-256 366a68de645bb32d7a76f637d66cbea3e5e57c88085a7c89e0bfa913165a0274
+          - inventory/classes/recipes/kube-prometheus-stack-crds/vendor/crd-alertmanagerconfigs.yaml
+          # SHA-256 f7e9d42525cb4ef08760f08981572ae5c1225b95c507790722c7eec560fbd204
+          - inventory/classes/recipes/kube-prometheus-stack-crds/vendor/crd-alertmanagers.yaml
+          # SHA-256 db3525c3ee4397286d96aabc4ff5e243ba6111742937b1073e80356b630120a1
+          - inventory/classes/recipes/kube-prometheus-stack-crds/vendor/crd-podmonitors.yaml
+          # SHA-256 5c473bb8643d98e49611ef29d4bbfa06f38ed80768482404edacfa690cc41e2d
+          - inventory/classes/recipes/kube-prometheus-stack-crds/vendor/crd-probes.yaml
+          # SHA-256 6e106da9a199c059cc80770a1f67691fa68fe14a94d8f2743a06d4ce2599517a
+          - inventory/classes/recipes/kube-prometheus-stack-crds/vendor/crd-prometheusagents.yaml
+          # SHA-256 f954251933a18570b249d3c16793c1acd4bc22c20da21f053c40234bd06f6d8f
+          - inventory/classes/recipes/kube-prometheus-stack-crds/vendor/crd-prometheuses.yaml
+          # SHA-256 4767d007b32f9a389330486fc6e19763da246a4fdbed8cb6b0c9f80ed79048d1
+          - inventory/classes/recipes/kube-prometheus-stack-crds/vendor/crd-prometheusrules.yaml
+          # SHA-256 a2db645755c6cb991bb9222a8a7bbdbf0256b8b30fa2aa066c74cb082a466a28
+          - inventory/classes/recipes/kube-prometheus-stack-crds/vendor/crd-scrapeconfigs.yaml
+          # SHA-256 355fa811104a0b0b0366814b7d2df952a10a47549dd16989f245f4de20a3f649
+          - inventory/classes/recipes/kube-prometheus-stack-crds/vendor/crd-servicemonitors.yaml
+          # SHA-256 0307be639eaa7d58c70380e883f0580fd343b18790c75bd908f7136133f15fb4
+          - inventory/classes/recipes/kube-prometheus-stack-crds/vendor/crd-thanosrulers.yaml
+        output_path: manifests/
