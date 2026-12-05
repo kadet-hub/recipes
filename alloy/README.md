@@ -56,12 +56,10 @@ No parameter has to be set.
 | `controller.nodeSelector`, `tolerations`, `affinity` | `<c>.node_selector`, `<c>.tolerations`, `<c>.affinity` |
 
 The configuration pushes to `http://loki:3100/loki/api/v1/push`, the
-Service `loki` in the same namespace, with the tenant
-`applications.alloy.tenant` in the header `X-Scope-OrgID`. The tenant is
-`fake`, Loki's tenant when auth is off, unless the target sets another.
-The Grafana data source that reads these logs sends the same
-`X-Scope-OrgID`. A target with Loki elsewhere replaces the whole
-configuration. Each `listener` of the configuration
+Service `loki` in the same namespace, with the tenant `fake` in the
+header `X-Scope-OrgID`. The Grafana data source that reads these logs
+must send `X-Scope-OrgID: fake`. A target with Loki elsewhere replaces
+the whole configuration. Each `listener` of the configuration
 needs a port of the same number and protocol in `<c>.ports`, so that the
 Service `alloy` passes it on. The sidecar `config-reloader` makes Alloy
 reload a changed configuration without a restart.

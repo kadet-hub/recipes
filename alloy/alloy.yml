@@ -65,7 +65,7 @@ parameters:
                 loki.write "default" {
                   endpoint {
                     url = "http://loki:3100/loki/api/v1/push"
-                    tenant_id = "${applications.alloy.tenant}"
+                    tenant_id = "fake"
                   }
                 }
       additional_containers:
