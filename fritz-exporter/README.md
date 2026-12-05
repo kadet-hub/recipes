@@ -11,7 +11,7 @@ Level: `deploys`
 
 pdreker/fritz_exporter keeps a Helm chart in its repository, but publishes
 only the image, a PyPI package and the documentation. No Helm repository
-serves the chart, so the recipe is designed on the image (DEC-391 in
+serves the chart, so the recipe is designed on the image (DEC-430 in
 [docs/specs/recipes.md](../docs/specs/recipes.md)) and follows the chart's
 Deployment where the [documentation](https://fritz-exporter.readthedocs.io/)
 leaves a choice. fritz_exporter is Apache-2.0. The digest is that of the
@@ -46,7 +46,7 @@ in the format of the documentation's
 [config file](https://fritz-exporter.readthedocs.io/en/latest/configuration/#config-file)
 section. It holds the devices' passwords, so set it as a ref. The recipe
 writes it as `config.yaml` of the Secret `fritz-exporter`, mounted at
-`/etc/fritz` (DEC-392 in the spec). It has to set
+`/etc/fritz` (DEC-431 in the spec). It has to set
 `listen_address: 0.0.0.0`, or the exporter listens on 127.0.0.1 only and
 the Service gets no answer:
 
