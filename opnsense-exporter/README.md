@@ -95,8 +95,8 @@ which `tests/smoke` starts.
 - `/metrics` answers on port 8080 through the Service
   `opnsense-exporter`, with series labelled with the recipe's
   `opnsense_instance`
-- the scrape calls the fake API with the key and secret of the Secret
-  `opnsense-exporter` as HTTP basic auth.
+- the scrape calls the fake API with the key and secret of
+  `tests/target.yml` as HTTP basic auth.
 
 The fake API is busybox `nc` on port 8080 behind the Service
 `opnsense-exporter-smoke` and answers every request with `{}`.
