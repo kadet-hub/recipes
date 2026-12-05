@@ -657,6 +657,35 @@ class NextAttestation(unittest.TestCase):
         self.assertEqual(run.call_count, 1)
 
 
+class AttestationBundle(unittest.TestCase):
+    """RCP-423: a bundle in $ATTESTATION_BUNDLES verifies offline, a digest without one through the API."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        (self.tmp / "sha256:aa.jsonl").write_text("{}\n")
+
+    def verify(self, ref, env):
+        with mock.patch.dict(os.environ, env), mock.patch("check.run") as run:
+            check.verify_attestation(ref, check.RELEASE_IDENTITY)
+        return run.call_args.args[0]
+
+    def test_bundle_of_the_digest(self):
+        cmd = self.verify("oci://ghcr.io/kadet-hub/index@sha256:aa", {"ATTESTATION_BUNDLES": str(self.tmp)})
+        self.assertEqual(cmd[-2:], ["--bundle", str(self.tmp / "sha256:aa.jsonl")])
+        self.assertEqual(cmd[:4], ["gh", "attestation", "verify", "oci://ghcr.io/kadet-hub/index@sha256:aa"])
+
+    def test_no_bundle_for_the_digest(self):
+        cmd = self.verify("oci://ghcr.io/kadet-hub/index@sha256:bb", {"ATTESTATION_BUNDLES": str(self.tmp)})
+        self.assertNotIn("--bundle", cmd)
+
+    def test_no_bundles(self):
+        with mock.patch.dict(os.environ):
+            os.environ.pop("ATTESTATION_BUNDLES", None)
+            cmd = self.verify("oci://ghcr.io/kadet-hub/index@sha256:aa", {})
+        self.assertNotIn("--bundle", cmd)
+
+
 
 class Meta(unittest.TestCase):
     """RCP-262, RCP-263: kapitan inventory proves recipe.yaml on copies of valkey and memcached."""
