@@ -9962,7 +9962,7 @@ published no security advisory on 2026-12-04. Docker Hub listed 69 tags
 of `pdreker/fritz_exporter`, fewer than the 1000 past which Renovate gets
 no release timestamps, so the image needs no package rule.
 
-DEC-391: `fritz-exporter` is a designed recipe on
+DEC-430: `fritz-exporter` is a designed recipe on
 `docker.io/pdreker/fritz_exporter:4.0.3` (Designed recipes). The
 repository carries the chart `helm/fritz-exporter` 4.0.3, but its release
 workflow `.github/workflows/release.yaml` publishes only the image, the
@@ -9989,7 +9989,7 @@ does not answer. The chart's ServiceMonitor is not rendered. It needs the
 CRDs of the Prometheus Operator, and how Prometheus finds the Service is
 the target's choice.
 
-DEC-392: `fritz-exporter` requires `applications.fritz-exporter.config`,
+DEC-431: `fritz-exporter` requires `applications.fritz-exporter.config`,
 the exporter's whole config file, and writes it as the key `config.yaml`
 of the Secret `fritz-exporter`, mounted at `/etc/fritz`. The file holds
 the devices' passwords, as in the chart's Secret. The file has to set
@@ -10003,26 +10003,26 @@ considered. They configure one device only. Parameters per device were
 considered too. The recipe would have to write YAML from a list, which
 omegaconf does only with a custom resolver (RCP-19).
 
-- RCP-471: `fritz-exporter` MUST run the image of its `Source` line as the
+- RCP-510: `fritz-exporter` MUST run the image of its `Source` line as the
   Deployment `fritz-exporter` under `security_profile: restricted` with the
   argument `--config=/etc/fritz/config.yaml`, and with port 9787 named
-  `metrics` on the Service `fritz-exporter` (DEC-391).
+  `metrics` on the Service `fritz-exporter` (DEC-430).
 
-  - Test: `check lint` (RCP-23); RCP-473
+  - Test: `check lint` (RCP-23); RCP-512
   - Since: tbd
 
-- RCP-472: `fritz-exporter` MUST mount the Secret `fritz-exporter` at
+- RCP-511: `fritz-exporter` MUST mount the Secret `fritz-exporter` at
   `/etc/fritz`, with the key `config.yaml` from
   `applications.fritz-exporter.config`, and MUST leave the parameter unset
-  (DEC-392).
+  (DEC-431).
 
   The compile stops with `Interpolation key ... not found` until the
   target sets it, as a ref (RCP-19, RCP-40).
 
-  - Test: `check lint` (RCP-262); RCP-473
+  - Test: `check lint` (RCP-262); RCP-512
   - Since: tbd
 
-- RCP-473: The `tests/smoke` of `fritz-exporter` MUST require no Pod
+- RCP-512: The `tests/smoke` of `fritz-exporter` MUST require no Pod
   Security warning from a server-side dry run of the label
   `pod-security.kubernetes.io/enforce: restricted` on its namespace.
   Through the API server's service proxy to port `metrics` of the Service
@@ -10039,7 +10039,7 @@ omegaconf does only with a custom resolver (RCP-19).
   - Test: CI `check` job, report line `smoke`
   - Since: tbd
 
-- AC-471 (RCP-471 to RCP-473): `check fritz-exporter --level deploys`
+- AC-510 (RCP-510 to RCP-512): `check fritz-exporter --level deploys`
   passes in CI on each Kubernetes minor, and its smoke test reports the
   device `smoke` as unreachable. The Include snippet without
   `applications.fritz-exporter.config` stops the compile with
@@ -11314,4 +11314,4 @@ feature's design (OQ-6).
 | kube-prometheus-stack | chart `kube-prometheus-stack` 94.4.2 of prometheus-community/helm-charts, Prometheus Operator v0.95.2, Prometheus v3.16.0, Alertmanager v0.35.1, no Grafana, exporters, default rules or admission webhooks (DEC-387 to DEC-389), requires `kube-prometheus-stack-crds` (DEC-390), `kubernetes` generator 1.16.0, `prometheus-operator` generator 1.1.7, level `deploys` (RCP-467 to RCP-469) |
 | alloy | chart `alloy` 1.16.0 of grafana/helm-charts, Alloy v1.22.0 as a syslog receiver on 1514/TCP and 1514/UDP pushing to the Service `loki`, one Deployment without the PodLogs CRD and RBAC (DEC-400), reloader image by tag in `tests/values.yaml` (DEC-401), tenant `fake` (DEC-402), `kubernetes` generator 1.16.0, level `deploys` (RCP-480, RCP-481) |
 | grafana | chart `grafana` 14.7.1 of grafana-community/helm-charts, Grafana 13.3.2 without sidecars, data sources from `applications.grafana.datasources` and dashboards from the ConfigMap `grafana-dashboards-default` (DEC-440), admin password from the target (DEC-441), option `oidc` through `GF_AUTH_GENERIC_OAUTH_*` (DEC-442), `kubernetes` generator 1.16.0, level `deploys` (RCP-520 to RCP-522) |
-| fritz-exporter | `docker.io/pdreker/fritz_exporter` 4.0.3, designed on the image (DEC-391), UID 65534 of the image under `restricted`, the config file from `applications.fritz-exporter.config` in the Secret `fritz-exporter` (DEC-392), `kubernetes` generator 1.14.0, level `deploys` (RCP-471 to RCP-473) |
+| fritz-exporter | `docker.io/pdreker/fritz_exporter` 4.0.3, designed on the image (DEC-430), UID 65534 of the image under `restricted`, the config file from `applications.fritz-exporter.config` in the Secret `fritz-exporter` (DEC-431), `kubernetes` generator 1.14.0, level `deploys` (RCP-510 to RCP-512) |

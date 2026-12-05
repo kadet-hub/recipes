@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RCP-473: the exporter's /metrics through the Service fritz-exporter on port
+# RCP-512: the exporter's /metrics through the Service fritz-exporter on port
 # 9787 reports the device "smoke" of tests/target.yml as unreachable. The name
 # comes only from the config file in the Secret, and the exporter answers on
 # the pod's address only with that file's listen_address. The pod passes Pod
