@@ -9780,14 +9780,14 @@ The pod annotation `checksum/config` is the chart's hash for
   `loki-runtime` and the ServiceAccount `loki` (DEC-391, DEC-393).
 
   - Test: `check loki --level renders`; CI `check` job
-  - Since: tbd
+  - Since: #216
 
 - RCP-472: `loki` MUST NOT render the gateway, the caches, the canary,
   the rules sidecar or a role (DEC-392).
 
   - Test: `check loki --level renders`, report lines
     `objects outside RBAC` and `permissions`
-  - Since: tbd
+  - Since: #216
 
 - RCP-473: `loki` MUST interpolate `${namespace}` into
   `common.compactor_grpc_address` and `memberlist.join_members` of its
@@ -9796,7 +9796,7 @@ The pod annotation `checksum/config` is the chart's hash for
   Loki stops at start when it cannot join the memberlist it names.
 
   - Test: CI `check` job, report line `smoke`
-  - Since: tbd
+  - Since: #216
 
 - RCP-474: The `tests/smoke` of `loki` MUST push a line for the tenant
   `smoke` through the Service `loki` and get it back from a query of that
@@ -9810,7 +9810,7 @@ The pod annotation `checksum/config` is the chart's hash for
   line after the restart shows that the claim keeps the data.
 
   - Test: CI `check` job, report line `smoke`
-  - Since: tbd
+  - Since: #216
 
 - AC-471 (RCP-471 to RCP-474): `check loki --level deploys` passes in CI
   on each Kubernetes minor, with differences of the classes Selector
