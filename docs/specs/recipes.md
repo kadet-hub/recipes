@@ -9998,8 +9998,8 @@ compile would point at the missing setting.
 
 - RCP-502: The `tests/smoke` of `opnsense-exporter` MUST check that the
   pod passes Pod Security `restricted`, get `/metrics` through the
-  Service `opnsense-exporter` with series of the recipe's
-  `opnsense_instance`, and find the exporter's request to a fake API with
+  Service `opnsense-exporter` with series of the compose example's
+  `opnsense_instance` `instance1`, and find the exporter's request to a fake API with
   the key and secret of `tests/target.yml` as HTTP basic auth.
 
   - Test: CI `check` job, report line `smoke`

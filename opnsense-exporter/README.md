@@ -93,8 +93,8 @@ which `tests/smoke` starts.
 
 - the pod passes the Pod Security level `restricted`
 - `/metrics` answers on port 8080 through the Service
-  `opnsense-exporter`, with series labelled with the recipe's
-  `opnsense_instance`
+  `opnsense-exporter`, with series labelled with the compose example's
+  `opnsense_instance` `instance1`
 - the scrape calls the fake API with the key and secret of
   `tests/target.yml` as HTTP basic auth.
 
