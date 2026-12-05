@@ -10363,8 +10363,8 @@ argument as a literal `${...}` and reads nothing.
   whose bundle download fails gets a warning in the job `tools` and goes
   through the API as well, so `check` reports its own error for it. An
   artifact belongs to its run, unlike a cache, which RCP-20 rules out for
-  pull request runs. The job `tools` logs the core rate limit before its downloads, which
-  shows the actual budget.
+  pull request runs. The job `tools` logs the core rate limit before its
+  downloads, which shows the actual budget.
 
   - Test: `check/tests/test_check.py` (`AttestationBundle`); CI `tools`
     job
