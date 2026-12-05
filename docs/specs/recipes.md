@@ -9809,7 +9809,7 @@ unchanged tag.
   12345, `syslog-tcp` 1514/TCP and `syslog-udp` 1514/UDP (DEC-400).
 
   - Test: `check alloy --level renders`
-  - Since: tbd
+  - Since: #217
 
 - RCP-481: The `tests/smoke` of `alloy` MUST send one RFC 5424 message
   over TCP and one over UDP to port 1514 of the Service `alloy` and find
@@ -9822,7 +9822,7 @@ unchanged tag.
   not exist, the smoke test fails.
 
   - Test: CI `check` job, report line `smoke`
-  - Since: tbd
+  - Since: #217
 
 Not proven: a configuration other than the recipe's, the reloader applying
 a changed configuration, more than one replica, and Pod Security
