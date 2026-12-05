@@ -2,7 +2,7 @@
 # RCP-502: the pod under Pod Security restricted, then /metrics on port 8080
 # through the Service opnsense-exporter with the instance label of the
 # recipe, and the exporter's request to a fake OPNsense API with the key and
-# secret of the Secret opnsense-exporter as HTTP basic auth.
+# secret of tests/target.yml as HTTP basic auth.
 set -euo pipefail
 ns=$(kubectl config view --minify -o jsonpath='{..namespace}')
 fake=opnsense-exporter-smoke
@@ -24,9 +24,8 @@ trap 'kubectl delete pod,service "$fake" --wait=false >/dev/null' EXIT
 kubectl expose pod "$fake" --port=80 --target-port=8080 >/dev/null
 kubectl wait pod/"$fake" --for=condition=Ready --timeout=120s >/dev/null
 
-secret() { kubectl get secret opnsense-exporter -o jsonpath="{.data.$1}" | base64 -d; }
-auth="Authorization: Basic $(printf '%s:%s' "$(secret OPNSENSE_EXPORTER_OPS_API_KEY)" \
-  "$(secret OPNSENSE_EXPORTER_OPS_API_SECRET)" | base64 | tr -d '\n')"
+# The key and secret of tests/target.yml.
+auth="Authorization: Basic $(printf 'smoke-key:smoke-secret' | base64)"
 # nc logs each request line with its CR, which tr drops.
 requested() { local logs; logs=$(kubectl logs "$fake" | tr -d '\r'); grep -qxF "$auth" <<<"$logs"; }
 instance=$(kubectl get deployment opnsense-exporter -o jsonpath='{.spec.template.spec.containers[0].args}' |
@@ -42,9 +41,9 @@ done
 grep -q "opnsense_instance=\"$instance\"" <<<"$metrics" ||
   { echo "/metrics through the Service has no series with opnsense_instance=\"$instance\"" >&2; exit 1; }
 requested || {
-  echo "the fake API got no request with the Secret's credentials" >&2
+  echo "the fake API got no request with the key and secret of tests/target.yml" >&2
   kubectl logs "$fake" --tail=20 >&2
   kubectl logs deployment/opnsense-exporter --tail=20 >&2
   exit 1
 }
-echo "/metrics through the Service with opnsense_instance=\"$instance\", the API called with the Secret's key and secret. The pod passes Pod Security restricted."
+echo "/metrics through the Service with opnsense_instance=\"$instance\", the API called with the key and secret of tests/target.yml. The pod passes Pod Security restricted."

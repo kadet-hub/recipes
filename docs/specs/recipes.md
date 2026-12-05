@@ -10000,7 +10000,7 @@ compile would point at the missing setting.
   pod passes Pod Security `restricted`, get `/metrics` through the
   Service `opnsense-exporter` with series of the recipe's
   `opnsense_instance`, and find the exporter's request to a fake API with
-  the key and secret of the Secret `opnsense-exporter` as HTTP basic auth.
+  the key and secret of `tests/target.yml` as HTTP basic auth.
 
   - Test: CI `check` job, report line `smoke`
   - Since: tbd
