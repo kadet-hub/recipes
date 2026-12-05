@@ -117,17 +117,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/attestations"
-          mapfile -t refs < <(git grep -hoE 'ghcr\.io/kadet-hub/[a-z0-9-]+(:[^@" ]+)?@sha256:[0-9a-f]{64}' HEAD HEAD^1 -- '*.yml' check/check.py | sed -E 's/:[^@/]*@/@/' | sort -u)
+          mapfile -t refs < <(git grep -hoE 'ghcr\.io/kadet-hub/[a-z0-9-]+(:[^@" ]+)?@sha256:[0-9a-f]{64}' HEAD HEAD^1 -- '*.yml' '*.yaml' check/check.py check/convert.py | sed -E 's/:[^@/]*@/@/' | sort -u)
           refs+=("ghcr.io/kadet-hub/index@$(oras resolve ghcr.io/kadet-hub/index:latest)")
           cd "$RUNNER_TEMP/attestations"
-          for ref in "${refs[@]}"; do gh attestation download "oci://$ref" --owner kadet-hub; done
+          for ref in "${refs[@]}"; do gh attestation download "oci://$ref" --owner kadet-hub || echo "::warning::no attestation bundle for $ref"; done
           tar -cf "$RUNNER_TEMP/tools.tar" -C "$RUNNER_TEMP" bin attestations
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tools
           path: ${{ runner.temp }}/tools.tar
           if-no-files-found: error
-          retention-days: 1
 
   lint:
     needs: [select, tools]

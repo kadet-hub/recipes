@@ -10357,11 +10357,13 @@ argument as a literal `${...}` and reads nothing.
   checks the bundle's signature, certificate identity and owner offline,
   against the trust root it fetches from tuf-repo.github.com, outside the
   API. The bundles are those of the index `check` resolves as `latest`
-  and of every digest a recipe or `check/check.py` pins at the head and
-  at the base. A digest without a bundle, such as an index published
-  during the run, goes through the API as before. An artifact belongs to
-  its run, unlike a cache, which RCP-20 rules out for pull request runs.
-  The job `tools` logs the core rate limit before its downloads, which
+  and of every digest a recipe, `check/check.py` or `check/convert.py`
+  pins at the head and at the base. A digest without a bundle, such as an
+  index published during the run, goes through the API as before. A pin
+  whose bundle download fails gets a warning in the job `tools` and goes
+  through the API as well, so `check` reports its own error for it. An
+  artifact belongs to its run, unlike a cache, which RCP-20 rules out for
+  pull request runs. The job `tools` logs the core rate limit before its downloads, which
   shows the actual budget.
 
   - Test: `check/tests/test_check.py` (`AttestationBundle`); CI `tools`
