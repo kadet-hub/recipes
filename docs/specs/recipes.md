@@ -9708,6 +9708,70 @@ reads the same ones.
   - Test: `check kube-prometheus-stack-crds --level renders`
   - Since: #221
 
+DEC-387: The recipe covers the operator, one Prometheus and one
+Alertmanager with their Services, ServiceMonitors and RBAC. It requires
+`kube-prometheus-stack-crds` for the CRDs (DEC-390). `tests/values.yaml`
+switches off the subcharts, the default PrometheusRules, the dashboard and datasource ConfigMaps, the
+ServiceMonitors and Services of the cluster's components and the admission
+webhooks. The deployment the recipe was written for runs its own exporters
+and its own rules, and adds cluster monitors later by allowlist. Each of
+these parts can follow as an option or an included recipe.
+
+DEC-388: Grafana is not part of the recipe yet. With the sidecars that
+kube-prometheus-stack enables, the grafana chart puts the containers
+`grafana-sc-dashboard` and `grafana-sc-datasources` before `grafana`.
+The `kubernetes` generator renders a component's main container first, up
+to 1.16.0, and `check` compares containers by position. The chart also
+writes `shareProcessNamespace: false`, which the generator renders from
+1.15.0 on, while every recipe pins 1.14.0 (RCP-48). A Grafana recipe without
+the sidecars follows once the recipes move to 1.16.0. Including Grafana with
+the sidecars would need a generator change first.
+
+DEC-389: The admission webhooks are off. The chart creates their
+certificate with two Jobs that are Helm hooks, which a recipe does not
+keep, or with cert-manager, which would make `cert-manager` a prerequisite
+of every target. Without them the operator still skips a PrometheusRule whose
+rules do not parse and logs it, so a broken rule does not stop Prometheus. The operator's TLS is off with them
+(`prometheusOperator.tls.enabled: false`), because the chart takes its
+certificate from the same source.
+
+- RCP-467: `kube-prometheus-stack` MUST render the Deployment
+  `kube-prometheus-stack-operator` with the chart's ClusterRole, the
+  Prometheus `kube-prometheus-stack-prometheus` and the Alertmanager
+  `kube-prometheus-stack-alertmanager` with their ServiceAccounts, Services
+  and ServiceMonitors, and the Alertmanager configuration Secret
+  `alertmanager-kube-prometheus-stack-alertmanager` from
+  `applications.kube-prometheus-stack.alertmanager_config` (DEC-387).
+
+  - Test: `check kube-prometheus-stack --level renders`
+  - Since: #222
+
+- RCP-468: Prometheus MUST select ServiceMonitors, PodMonitors, Probes,
+  ScrapeConfigs and PrometheusRules in every namespace by the label
+  `release` with the value `applications.kube-prometheus-stack.release`,
+  default `kube-prometheus-stack`, and the recipe's ServiceMonitors MUST
+  carry it.
+
+  - Test: RCP-469
+  - Since: #222
+
+- RCP-469: The `tests/smoke` of `kube-prometheus-stack` MUST wait for the
+  StatefulSets the operator creates, find the jobs of the operator,
+  Prometheus and Alertmanager up in Prometheus, and find the alert of a
+  PrometheusRule with the label `release: kube-prometheus-stack` in
+  Alertmanager.
+
+  - Test: CI `check` job, report line `smoke`
+  - Since: #222
+
+- AC-467 (RCP-467 to RCP-469): `check kube-prometheus-stack --level
+  deploys` passes in CI on each Kubernetes minor, with only the classes
+  Selector scheme and Derived name left.
+
+Not proven: Grafana, the default rules and dashboards, the exporters, the
+admission webhooks, storage for Prometheus and Alertmanager, more than one
+replica, and an Alertmanager configuration with receivers.
+
 ## Migration
 
 Replacing a running Helm release cannot be a plain `kubectl apply`:
@@ -10920,3 +10984,4 @@ feature's design (OQ-6).
 | linkding | `docker-compose.yml` of linkding v1.47.0 at `24b5ad6` with `.env.sample` as `.env`, SQLite and the secret key on the claim `data`, UID 33 under `restricted` (DEC-339), background tasks off (DEC-340), first superuser from required parameters (DEC-341), `kubernetes` generator 1.14.0, level `deploys` (RCP-413 to RCP-416) |
 | gotify | `docker.io/gotify/server` 3.1.1, designed on the image (DEC-342), UID 1234 under `restricted` on port 80 by the sysctl `net.ipv4.ip_unprivileged_port_start` (DEC-343), the admin's password from `applications.gotify.admin_password` (DEC-344), SQLite database on the claim `data`, `kubernetes` generator 1.14.0, level `deploys` (RCP-418 to RCP-420) |
 | kube-prometheus-stack-crds | the ten CRDs of the subchart `crds` of chart `kube-prometheus-stack` 94.4.2, Prometheus Operator v0.95.2 (DEC-390), no generator, level `renders` (RCP-470) |
+| kube-prometheus-stack | chart `kube-prometheus-stack` 94.4.2 of prometheus-community/helm-charts, Prometheus Operator v0.95.2, Prometheus v3.16.0, Alertmanager v0.35.1, no Grafana, exporters, default rules or admission webhooks (DEC-387 to DEC-389), requires `kube-prometheus-stack-crds` (DEC-390), `kubernetes` generator 1.14.0, `prometheus-operator` generator 1.1.7, level `deploys` (RCP-467 to RCP-469) |
