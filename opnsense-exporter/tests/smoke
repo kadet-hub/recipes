@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # RCP-502: the pod under Pod Security restricted, then /metrics on port 8080
 # through the Service opnsense-exporter with the instance label of the
-# recipe, and the exporter's request to a fake OPNsense API with the key and
+# compose example, and the exporter's request to a fake OPNsense API with the key and
 # secret of tests/target.yml as HTTP basic auth.
 set -euo pipefail
 ns=$(kubectl config view --minify -o jsonpath='{..namespace}')
@@ -28,8 +28,8 @@ kubectl wait pod/"$fake" --for=condition=Ready --timeout=120s >/dev/null
 auth="Authorization: Basic $(printf 'smoke-key:smoke-secret' | base64)"
 # nc logs each request line with its CR, which tr drops.
 requested() { local logs; logs=$(kubectl logs "$fake" | tr -d '\r'); grep -qxF "$auth" <<<"$logs"; }
-instance=$(kubectl get deployment opnsense-exporter -o jsonpath='{.spec.template.spec.containers[0].args}' |
-  grep -o 'exporter.instance-label=[^"]*' | cut -d= -f2)
+# The instance label of the compose example in the exporter's README.
+instance=instance1
 
 # Each scrape calls the API. The Services get their ready pods as endpoints
 # a moment after the pods are ready, so this retries for up to a minute.
