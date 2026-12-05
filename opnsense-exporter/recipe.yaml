@@ -1,0 +1,12 @@
+backends:
+  - omegaconf
+required:
+  - path: applications.opnsense-exporter.address
+    description: Host name or address of the OPNsense API, with a port where it is not 443.
+    secret: false
+  - path: applications.opnsense-exporter.api_key
+    description: Key of an OPNsense API key, OPNSENSE_EXPORTER_OPS_API_KEY.
+    secret: true
+  - path: applications.opnsense-exporter.api_secret
+    description: Secret of that API key, OPNSENSE_EXPORTER_OPS_API_SECRET.
+    secret: true
