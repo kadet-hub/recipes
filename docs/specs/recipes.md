@@ -9711,9 +9711,9 @@ reads the same ones.
 DEC-387: The recipe covers the operator, one Prometheus and one
 Alertmanager with their Services, ServiceMonitors and RBAC. It requires
 `kube-prometheus-stack-crds` for the CRDs (DEC-390). `tests/values.yaml`
-switches off the subcharts, the default PrometheusRules, the dashboard and datasource ConfigMaps, the
-ServiceMonitors and Services of the cluster's components and the admission
-webhooks. The deployment the recipe was written for runs its own exporters
+switches off the subcharts, the default PrometheusRules, the dashboard and
+datasource ConfigMaps, the ServiceMonitors and Services of the cluster's
+components and the admission webhooks. The deployment the recipe was written for runs its own exporters
 and its own rules, and adds cluster monitors later by allowlist. Each of
 these parts can follow as an option or an included recipe.
 
@@ -9730,8 +9730,9 @@ the sidecars would need a generator change first.
 DEC-389: The admission webhooks are off. The chart creates their
 certificate with two Jobs that are Helm hooks, which a recipe does not
 keep, or with cert-manager, which would make `cert-manager` a prerequisite
-of every target. Without them the operator still skips a PrometheusRule whose
-rules do not parse and logs it, so a broken rule does not stop Prometheus. The operator's TLS is off with them
+of every target. Without them the operator still skips a PrometheusRule
+whose rules do not parse and logs it, so a broken rule does not stop
+Prometheus. The operator's TLS is off with them
 (`prometheusOperator.tls.enabled: false`), because the chart takes its
 certificate from the same source.
 
