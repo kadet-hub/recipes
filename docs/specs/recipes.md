@@ -1,7 +1,7 @@
 # Recipes
 
 ```text
-Status: Draft. check 0.24.2 implements renders and deploys, for charts
+Status: Draft. check 0.24.3 implements renders and deploys, for charts
         from OCI and HTTP repositories, for release manifests (RCP-59) and
         for compose sources and designed recipes (RCP-38, RCP-44, RCP-58),
         included recipes and prerequisites (RCP-47 to RCP-50, RCP-54,
@@ -889,8 +889,13 @@ For a compose source and a designed recipe, `renders`, also as part of
   the labels the API server adds to the pod template of a Job
   (`controller-uid`, `batch.kubernetes.io/controller-uid`, `job-name`,
   `batch.kubernetes.io/job-name`), also on a Job whose labels equal its
-  template's, and image digests on the recipe side.
+  template's, and image digests on the recipe side, a custom resource's
+  `spec.image` included.
   Secrets the chart generates are compared by key.
+
+  A custom resource such as Prometheus Operator's Prometheus names the image
+  its operator runs in `spec.image`. A recipe pins it by digest (RCP-6),
+  while a chart usually writes the tag only.
 
   Keeping the identifying labels would force a recipe to copy the chart's
   label scheme. What selects on them is checked by RCP-10 instead. Every
@@ -921,7 +926,7 @@ For a compose source and a designed recipe, `renders`, also as part of
 
   - Test: `check/tests/test_compare.py`; CI `check` job
   - Since: #2; `chart`, `release`, `heritage`, `component`: #29; the
-    labels of a Job: #127
+    labels of a Job: #127; a custom resource's `spec.image`: #220
 
 - RCP-10: Every selector on both sides MUST select the same objects, judged
   on the labels before normalization: a workload's selector its own pods, a

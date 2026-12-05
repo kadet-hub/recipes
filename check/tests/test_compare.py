@@ -387,6 +387,12 @@ class Normalize(unittest.TestCase):
         container = compare.normalize(recipe, "chart")["spec"]["template"]["spec"]["containers"][0]
         self.assertIn("@sha256:", container["image"])
 
+    def test_digest_of_a_custom_resources_image_on_the_recipe_side(self):
+        image = "quay.io/prometheus/prometheus:v3.16.0@sha256:" + "0" * 64
+        prom = {"apiVersion": "monitoring.coreos.com/v1", "kind": "Prometheus", "metadata": {"name": "p"}, "spec": {"image": image}}
+        self.assertEqual(compare.normalize(prom, "recipe")["spec"]["image"], "quay.io/prometheus/prometheus:v3.16.0")
+        self.assertEqual(compare.normalize(prom, "chart")["spec"]["image"], image)
+
     def test_secrets_by_key(self):
         secret = {"apiVersion": "v1", "kind": "Secret", "metadata": {"name": "s"}, "data": {"password": "c2VjcmV0"}}
         self.assertEqual(compare.normalize(secret, "chart")["data"], {"password": ""})

@@ -115,6 +115,9 @@ def normalize(obj, side):
                         container["image"] = DIGEST.sub("", container["image"])
                     if "args" in container:
                         container["args"] = [DIGEST.sub("", a) for a in container["args"]]
+    # A custom resource's image, such as a Prometheus's, which the operator runs.
+    if side == "recipe" and isinstance((obj.get("spec") or {}).get("image"), str):
+        obj["spec"]["image"] = DIGEST.sub("", obj["spec"]["image"])
     if obj.get("kind") == "Secret":
         for key in ("data", "stringData"):
             if key in obj:
