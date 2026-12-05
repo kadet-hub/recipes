@@ -1,26 +1,25 @@
 #!/usr/bin/env bash
 # Syslog through the Service alloy reaches Loki: one RFC 5424 message over TCP
 # and one over UDP on port 1514, each with its own marker, found in Loki by
-# the label job="syslog". Loki runs only for this test, as the Service loki
-# the recipe's config pushes to.
+# the label job="syslog" for the tenant fake. Loki runs only for this test,
+# with auth on, as the Service loki the recipe's config pushes to.
 set -euo pipefail
-ns=$(kubectl config view --minify -o jsonpath='{..namespace}')
 loki=docker.io/grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
 busybox=docker.io/library/busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
 kubectl run loki --image="$loki" --port=3100 --expose \
-  --overrides='{"spec":{"containers":[{"name":"loki","image":"'"$loki"'","args":["-config.file=/etc/loki/local-config.yaml"],"readinessProbe":{"httpGet":{"path":"/ready","port":3100}}}]}}' >/dev/null
+  --overrides='{"spec":{"containers":[{"name":"loki","image":"'"$loki"'","args":["-config.file=/etc/loki/local-config.yaml","-auth.enabled=true"],"readinessProbe":{"httpGet":{"path":"/ready","port":3100}}}]}}' >/dev/null
 kubectl wait --for=condition=Ready pod/loki --timeout=180s >/dev/null
 run=$(date +%s)
 msg() { local m="<14>1 2026-01-01T00:00:00Z smoke alloy-smoke - - - $1"; printf '%s %s' "${#m}" "$m"; }
 tcp=$(msg "tcp-$run")
 udp="<14>1 2026-01-01T00:00:00Z smoke alloy-smoke - - - udp-$run"
-query='{job="syslog"}'
+query=$(printf '%s' '{job="syslog"}' | jq -sRr @uri)
 for _ in $(seq 30); do
-  kubectl run "send-$run-$RANDOM" --image="$busybox" --restart=Never --rm -i --quiet -- \
-    sh -c "printf '%s' '$tcp' | nc -w 2 alloy 1514; printf '%s' '$udp' | nc -u -w 1 alloy 1514" >/dev/null 2>&1 || true
-  out=$(kubectl get --raw "/api/v1/namespaces/$ns/services/loki:3100/proxy/loki/api/v1/query_range?query=$(printf '%s' "$query" | jq -sRr @uri)&since=1h&limit=1000" || true)
+  out=$(kubectl run "send-$run-$RANDOM" --image="$busybox" --restart=Never --rm -i --quiet -- \
+    sh -c "printf '%s' '$tcp' | nc -w 2 alloy 1514; printf '%s' '$udp' | nc -u -w 1 alloy 1514; sleep 2
+      wget -qO- --header 'X-Scope-OrgID: fake' 'http://loki:3100/loki/api/v1/query_range?query=$query&since=1h&limit=1000'" 2>&1 || true)
   if grep -q "tcp-$run" <<<"$out" && grep -q "udp-$run" <<<"$out"; then
-    echo "Loki holds tcp-$run and udp-$run under job=syslog, sent over TCP and UDP to the Service alloy on 1514."
+    echo "Loki holds tcp-$run and udp-$run under job=syslog for the tenant fake, sent over TCP and UDP to the Service alloy on 1514."
     exit 0
   fi
   sleep 5

@@ -12,3 +12,7 @@ parameters:
           - lib/kubernetes
         output_path: manifests/
         output_type: yml
+  applications:
+    alloy:
+      # Sent as X-Scope-OrgID. "fake" is Loki's tenant when auth is off (DEC-402).
+      tenant: fake

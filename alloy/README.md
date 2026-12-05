@@ -56,8 +56,12 @@ No parameter has to be set.
 | `controller.nodeSelector`, `tolerations`, `affinity` | `<c>.node_selector`, `<c>.tolerations`, `<c>.affinity` |
 
 The configuration pushes to `http://loki:3100/loki/api/v1/push`, the
-Service `loki` in the same namespace. A target with Loki elsewhere
-replaces the whole configuration. Each `listener` of the configuration
+Service `loki` in the same namespace, with the tenant
+`applications.alloy.tenant` in the header `X-Scope-OrgID`. The tenant is
+`fake`, Loki's tenant when auth is off, unless the target sets another.
+The Grafana data source that reads these logs sends the same
+`X-Scope-OrgID`. A target with Loki elsewhere replaces the whole
+configuration. Each `listener` of the configuration
 needs a port of the same number and protocol in `<c>.ports`, so that the
 Service `alloy` passes it on. The sidecar `config-reloader` makes Alloy
 reload a changed configuration without a restart.
@@ -101,10 +105,10 @@ in these classes:
 - Port by name: the Service's `targetPort`s are `http-metrics`,
   `syslog-tcp` and `syslog-udp`, the chart's 12345 and 1514.
 
-Neither side binds a role. `tests/smoke` starts a Loki 3.7.11 pod as the
-Service `loki`, sends one RFC 5424 message over TCP and one over UDP to
-port 1514 of the Service `alloy`, and finds both in Loki under
-`job="syslog"`.
+Neither side binds a role. `tests/smoke` starts a Loki 3.7.11 pod with
+auth on as the Service `loki`, sends one RFC 5424 message over TCP and
+one over UDP to port 1514 of the Service `alloy`, and finds both in Loki
+under `job="syslog"` for the tenant `fake`.
 
 ## Replacing a Helm release
 
