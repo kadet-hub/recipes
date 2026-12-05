@@ -9696,7 +9696,7 @@ subcharts are `crds`, `grafana` of grafana-community/helm-charts 14.7.1,
 `prometheus-windows-exporter`.
 
 DEC-390: The subchart `crds` is the recipe `kube-prometheus-stack-crds`,
-as DEC-12 makes every subchart a recipe of its own.
+as DEC-4 makes every subchart a recipe of its own.
 `kube-prometheus-stack` requires it (RCP-54) instead of including it,
 because CRDs exist once per cluster and every Prometheus Operator in it
 reads the same ones.

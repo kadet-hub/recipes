@@ -22,10 +22,6 @@ kubeProxy:
   enabled: false
 prometheusOperator:
   enabled: false
-  admissionWebhooks:
-    enabled: false
-  tls:
-    enabled: false
 prometheus:
   enabled: false
 alertmanager:
