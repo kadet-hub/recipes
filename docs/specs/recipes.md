@@ -9688,6 +9688,29 @@ Ingress in front of the Service with `GOTIFY_SERVER_TRUSTEDPROXIES`,
 plugins, OIDC, MySQL or PostgreSQL in place of SQLite, and TLS in gotify
 itself.
 
+## kube-prometheus-stack
+
+kube-prometheus-stack of prometheus-community/helm-charts installs
+Prometheus Operator and lets it run Prometheus and Alertmanager from
+custom resources. Chart 94.4.2 was the newest on 2026-12-04, with Prometheus
+Operator v0.95.2, Prometheus v3.16.0 and Alertmanager v0.35.1. Its
+subcharts are `crds`, `grafana` of grafana-community/helm-charts 14.7.1,
+`kube-state-metrics`, `prometheus-node-exporter` and
+`prometheus-windows-exporter`.
+
+DEC-390: The subchart `crds` is the recipe `kube-prometheus-stack-crds`,
+as DEC-4 makes every subchart a recipe of its own.
+`kube-prometheus-stack` requires it (RCP-54) instead of including it,
+because CRDs exist once per cluster and every Prometheus Operator in it
+reads the same ones.
+
+- RCP-470: `kube-prometheus-stack-crds` MUST copy the ten CRDs of the
+  chart's `charts/crds/crds/` unchanged, one file each, with its SHA-256
+  in `init.yml`.
+
+  - Test: `check kube-prometheus-stack-crds --level renders`
+  - Since: #221
+
 ## Migration
 
 Replacing a running Helm release cannot be a plain `kubectl apply`:
@@ -10899,3 +10922,4 @@ feature's design (OQ-6).
 | ntfy | `docker.io/binwiederhier/ntfy` v2.37.2, designed on the image (DEC-335), UID 1000 under `restricted` on port 80 by the sysctl `net.ipv4.ip_unprivileged_port_start` (DEC-336), private instance with `deny-all` and users from `applications.ntfy.auth_users` (DEC-337), `NTFY_BASE_URL` required (DEC-338), message cache, users and attachments on the claim `data`, `kubernetes` generator 1.16.0, level `deploys` (RCP-410 to RCP-412) |
 | linkding | `docker-compose.yml` of linkding v1.47.0 at `24b5ad6` with `.env.sample` as `.env`, SQLite and the secret key on the claim `data`, UID 33 under `restricted` (DEC-339), background tasks off (DEC-340), first superuser from required parameters (DEC-341), `kubernetes` generator 1.16.0, level `deploys` (RCP-413 to RCP-416) |
 | gotify | `docker.io/gotify/server` 3.1.1, designed on the image (DEC-342), UID 1234 under `restricted` on port 80 by the sysctl `net.ipv4.ip_unprivileged_port_start` (DEC-343), the admin's password from `applications.gotify.admin_password` (DEC-344), SQLite database on the claim `data`, `kubernetes` generator 1.16.0, level `deploys` (RCP-418 to RCP-420) |
+| kube-prometheus-stack-crds | the ten CRDs of the subchart `crds` of chart `kube-prometheus-stack` 94.4.2, Prometheus Operator v0.95.2 (DEC-390), no generator, level `renders` (RCP-470) |
