@@ -14,8 +14,8 @@ element-hq publishes Synapse's image as `ghcr.io/element-hq/synapse` and
 `docker.io/matrixdotorg/synapse`, built for amd64 and arm64, and documents
 it in `docker/README.md` of element-hq/synapse. Its Kubernetes chart, the
 Element Server Suite Community chart `matrix-stack` of element-hq/ess-helm,
-renders fields the `kubernetes` generator cannot express, so the recipe is
-designed on the image (DEC-280 in [docs/specs/recipes.md](../docs/specs/recipes.md)).
+has no value for the extra object that registers the first admin, so the
+recipe is designed on the image (DEC-280 in [docs/specs/recipes.md](../docs/specs/recipes.md)).
 The recipe follows Synapse's releases. Synapse and Element Web are
 AGPL-3.0. The recipe copies no text of either. `postgresql` requires
 `cnpg`, so install `cnpg` first, in a target of its own.
