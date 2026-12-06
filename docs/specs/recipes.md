@@ -10334,8 +10334,9 @@ argument as a literal `${...}` and reads nothing.
   `check` MUST verify that digest's attestation against the bundle, and
   through the API otherwise.
 
-  The `GITHUB_TOKEN` of every job draws on one budget per repository, 1,000
-  REST requests per hour according to GitHub's documentation. In run
+  The `GITHUB_TOKEN` of every job draws on one budget per repository.
+  GitHub documents 1,000 REST requests per hour for it. The job `tools` of
+  run 47556761661 on #223 logged a core limit of 5,000 per hour. In run
   47544875411 of #216, 12 legs of other recipes failed with `HTTP 403: API
   rate limit exceeded for installation`, in the tools step, where
   `gh release download` reports it as `release not found`, or in
@@ -10350,8 +10351,8 @@ argument as a literal `${...}` and reads nothing.
   recipe, its base, its included recipes and its prerequisites, and that
   of the `next` image: about 1,670. A `zulip` leg made 25 of those. The
   job `tools` makes about 20. Run 47544875411 took 52 minutes and its
-  first 403 came after 50, so the repository's budget is larger than
-  documented or not every request counts against it.
+  first 403 came after 50. About 3,400 requests of one run plus those of
+  parallel pull request runs within an hour exceed the observed 5,000.
 
   The verification stays in every job. `gh attestation verify --bundle`
   checks the bundle's signature, certificate identity and owner offline,
@@ -10368,7 +10369,7 @@ argument as a literal `${...}` and reads nothing.
 
   - Test: `check/tests/test_check.py` (`AttestationBundle`); CI `tools`
     job
-  - Since: tbd
+  - Since: #223
 
 - RCP-68: CI MUST fail when pip-audit reports an advisory for a package in
   `check/uv.lock`, or zizmor a finding in `.github/`.
