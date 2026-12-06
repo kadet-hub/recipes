@@ -3,7 +3,7 @@
 Synapse 1.164.2, the Matrix homeserver, with federation and open
 registration off and its first admin registered by a Job, with Element
 Web and OpenID Connect as options, rendered by the kadet-hub `kubernetes`
-generator 1.14.0 from Synapse's image. The database is the included recipe
+generator 1.16.0 from Synapse's image. The database is the included recipe
 `postgresql`.
 
 Source: `ghcr.io/element-hq/synapse:v1.164.2@sha256:f0df87cff259872637b4b5e5174b9977e5e3046dd421505407803b5e45c5f842`
@@ -14,8 +14,8 @@ element-hq publishes Synapse's image as `ghcr.io/element-hq/synapse` and
 `docker.io/matrixdotorg/synapse`, built for amd64 and arm64, and documents
 it in `docker/README.md` of element-hq/synapse. Its Kubernetes chart, the
 Element Server Suite Community chart `matrix-stack` of element-hq/ess-helm,
-renders fields the `kubernetes` generator cannot express, so the recipe is
-designed on the image (DEC-280 in [docs/specs/recipes.md](../docs/specs/recipes.md)).
+has no value for the extra object that registers the first admin, so the
+recipe is designed on the image (DEC-280 in [docs/specs/recipes.md](../docs/specs/recipes.md)).
 The recipe follows Synapse's releases. Synapse and Element Web are
 AGPL-3.0. The recipe copies no text of either. `postgresql` requires
 `cnpg`, so install `cnpg` first, in a target of its own.
