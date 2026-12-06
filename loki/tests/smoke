@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Through the Service loki on 3100: a line pushed for the tenant smoke comes
+# back from a query of that tenant and not of another, survives a restart of
+# the pod on its claim, buildinfo reports the image tag's version, and the pod
+# passes Pod Security restricted.
+set -euo pipefail
+image=$(kubectl get statefulset loki -o jsonpath='{.spec.template.spec.containers[?(@.name=="loki")].image}')
+tag=${image#*:}
+tag=${tag%@*}
+pf=
+forward() {
+  kubectl port-forward service/loki 13100:3100 >/dev/null &
+  pf=$!
+  for _ in $(seq 60); do
+    kill -0 "$pf" 2>/dev/null || { echo "kubectl port-forward to the Service loki ended" >&2; return 1; }
+    curl -fsS -o /dev/null http://localhost:13100/ready 2>/dev/null && return
+    sleep 2
+  done
+  echo "the Service loki is not ready" >&2
+  return 1
+}
+trap 'kill $pf 2>/dev/null' EXIT
+forward
+url=http://localhost:13100
+line="smoke $(date +%s%N)"
+start=$(( $(date +%s) - 300 ))
+body=$(jq -nc --arg ts "$(date +%s%N)" --arg line "$line" \
+  '{streams: [{stream: {job: "smoke"}, values: [[$ts, $line]]}]}')
+curl -fsS -H 'Content-Type: application/json' -H 'X-Scope-OrgID: smoke' \
+  --data "$body" "$url/loki/api/v1/push"
+lines() {
+  curl -fsS -G -H "X-Scope-OrgID: $1" "$url/loki/api/v1/query_range" \
+    --data-urlencode 'query={job="smoke"}' --data-urlencode "start=$start" |
+    jq -r '.data.result[].values[][1]'
+}
+found() {
+  for _ in $(seq 30); do
+    grep -Fxq -- "$line" <<<"$(lines smoke)" && return
+    sleep 2
+  done
+  echo "the query of tenant smoke returned: $(lines smoke)" >&2
+  return 1
+}
+found
+other=$(lines other)
+[[ -z $other ]] || { echo "tenant other sees: $other" >&2; exit 1; }
+version=$(curl -fsS "$url/loki/api/v1/status/buildinfo" | jq -r .version)
+[[ $version == "$tag" ]] || { echo "buildinfo version $version, image tag $tag" >&2; exit 1; }
+
+# A new pod on the same claim replays the WAL and finds the line again.
+kill "$pf"
+kubectl delete pod loki-0 --wait=true >/dev/null
+kubectl wait pod/loki-0 --for=create --timeout=60s >/dev/null
+kubectl wait pod/loki-0 --for=condition=Ready --timeout=300s >/dev/null
+forward
+found
+
+# PodSecurity admission warns on a dry run of the label when a running pod violates the level.
+namespace=$(kubectl config view --minify -o jsonpath='{..namespace}')
+warnings=$(kubectl label --dry-run=server --overwrite namespace "$namespace" \
+  pod-security.kubernetes.io/enforce=restricted 2>&1 >/dev/null)
+[[ -z $warnings ]] || { echo "$warnings" >&2; exit 1; }
+# check reports the last line.
+echo "loki $version returned a pushed line to its tenant only, again after the pod restarted on its claim, through the Service loki. The pod passes Pod Security restricted."
