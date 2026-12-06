@@ -9685,6 +9685,85 @@ Ingress in front of the Service with `GOTIFY_SERVER_TRUSTEDPROXIES`,
 plugins, OIDC, MySQL or PostgreSQL in place of SQLite, and TLS in gotify
 itself.
 
+## opnsense-exporter
+
+opnsense-exporter of AthennaMind reads the state of an OPNsense firewall
+from its REST API and exports it as Prometheus metrics. v0.0.22 was the
+newest release on 2026-12-04. The project ships no chart and no Kustomize
+base. `deploy/k8s/deployment.yaml` holds a Deployment and a Service as
+plain manifests, which no source type of DEC-9 takes. The README has two
+compose examples under "Docker Compose", and the recipe takes the first,
+"With environment variables", from the README at the tag `v0.0.22`
+(DEC-28). The second, "With docker secrets", names Swarm secrets the file
+does not define, and `docker compose config` stops on it with
+`refers to undefined secret opnsense-api-key`.
+
+The exporter starts and serves `/metrics` without reaching the firewall.
+Each scrape calls the API once per enabled collector and counts failed
+calls in `opnsense_exporter_endpoint_errors_total`.
+
+DEC-420: `opnsense-exporter` runs as UID and GID 65534, `nobody` in the
+image's `/etc/passwd`, under `security_profile: restricted`. The compose
+example sets no `user`, and the distroless image has no `USER`, so it
+starts as root. The project's own manifest runs the exporter as UID 65534
+with `runAsNonRoot`. The exporter listens on port 8080 and writes no file.
+Root was considered. Pod Security `restricted` refuses it, and the
+exporter needs no privilege.
+
+DEC-421: `--opnsense.address` takes the required parameter
+`applications.opnsense-exporter.address`. The compose example writes the
+placeholder `ops.example.com`, which every installation replaces. Keeping
+the placeholder as a default was considered. The exporter would then start
+and fail every call to a host that does not exist, and nothing in the
+compile would point at the missing setting.
+
+- RCP-500: `opnsense-exporter` MUST run the Deployment
+  `opnsense-exporter` with UID and GID 65534 under
+  `security_profile: restricted` (DEC-420), the compose example's command
+  as the `args` keys `protocol`, `address`, `instance-label` and
+  `listen-address`, and port 8080 of the Service `opnsense-exporter`.
+
+  - Test: `check lint`; RCP-502
+  - Since: #219
+
+- RCP-501: `opnsense-exporter` MUST take `--opnsense.address` from
+  `applications.opnsense-exporter.address` (DEC-421), and
+  `OPNSENSE_EXPORTER_OPS_API_KEY` and `OPNSENSE_EXPORTER_OPS_API_SECRET`
+  from the Secret `opnsense-exporter`, whose values are
+  `applications.opnsense-exporter.api_key` and `api_secret`. It MUST
+  leave the three parameters unset.
+
+  - Test: `check lint`; RCP-502
+  - Since: #219
+
+- RCP-502: The `tests/smoke` of `opnsense-exporter` MUST check that the
+  pod passes Pod Security `restricted`, get `/metrics` through the
+  Service `opnsense-exporter` with series of the compose example's
+  `opnsense_instance` `instance1`, and find the exporter's request to a
+  fake API with the key and secret of `tests/target.yml` as HTTP basic
+  auth.
+
+  - Test: CI `check` job, report line `smoke`
+  - Since: #219
+
+- RCP-503: The `Source` line of `opnsense-exporter` MUST name `README.md`
+  of AthennaMind/opnsense-exporter at the commit of the release tag
+  `v<version>` whose version the image's tag names, with the file's
+  SHA-256, and `opnsense-exporter` MUST run
+  `ghcr.io/athennamind/opnsense-exporter` with that tag, pinned to its
+  index.
+
+  - Test: `check lint`; CI `check` job, report line `compose`
+  - Since: #219
+
+- AC-500 (RCP-500 to RCP-503): `check opnsense-exporter --level
+  deploys` passes in CI on each Kubernetes minor. `tests/target.yml`
+  without `applications.opnsense-exporter.address` stops the compile with
+  `Interpolation key` and that key.
+
+Not proven: a real OPNsense, HTTPS to the firewall, and the metrics of
+each collector.
+
 ## Migration
 
 Replacing a running Helm release cannot be a plain `kubectl apply`:
@@ -10896,3 +10975,4 @@ feature's design (OQ-6).
 | ntfy | `docker.io/binwiederhier/ntfy` v2.37.2, designed on the image (DEC-335), UID 1000 under `restricted` on port 80 by the sysctl `net.ipv4.ip_unprivileged_port_start` (DEC-336), private instance with `deny-all` and users from `applications.ntfy.auth_users` (DEC-337), `NTFY_BASE_URL` required (DEC-338), message cache, users and attachments on the claim `data`, `kubernetes` generator 1.14.0, level `deploys` (RCP-410 to RCP-412) |
 | linkding | `docker-compose.yml` of linkding v1.47.0 at `24b5ad6` with `.env.sample` as `.env`, SQLite and the secret key on the claim `data`, UID 33 under `restricted` (DEC-339), background tasks off (DEC-340), first superuser from required parameters (DEC-341), `kubernetes` generator 1.14.0, level `deploys` (RCP-413 to RCP-416) |
 | gotify | `docker.io/gotify/server` 3.1.1, designed on the image (DEC-342), UID 1234 under `restricted` on port 80 by the sysctl `net.ipv4.ip_unprivileged_port_start` (DEC-343), the admin's password from `applications.gotify.admin_password` (DEC-344), SQLite database on the claim `data`, `kubernetes` generator 1.14.0, level `deploys` (RCP-418 to RCP-420) |
+| opnsense-exporter | compose example "With environment variables" in the README of AthennaMind/opnsense-exporter v0.0.22 (DEC-28), UID 65534 under `restricted` (DEC-420), the API's address, key and secret from required parameters (DEC-421), `kubernetes` generator 1.14.0, level `deploys` (RCP-500 to RCP-503) |

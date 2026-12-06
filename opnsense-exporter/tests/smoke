@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# RCP-502: the pod under Pod Security restricted, then /metrics on port 8080
+# through the Service opnsense-exporter with the instance label of the
+# compose example, and the exporter's request to a fake OPNsense API with
+# the key and secret of tests/target.yml as HTTP basic auth.
+set -euo pipefail
+ns=$(kubectl config view --minify -o jsonpath='{..namespace}')
+fake=opnsense-exporter-smoke
+
+# PodSecurity admission warns on a dry run of the label when a running pod
+# violates the level, so this runs before the fake API's pod.
+warnings=$(kubectl label --dry-run=server --overwrite namespace "$ns" \
+  pod-security.kubernetes.io/enforce=restricted 2>&1 >/dev/null)
+[[ -z $warnings ]] || { echo "$warnings" >&2; exit 1; }
+
+# The fake API is busybox nc on port 8080 behind the Service port 80 that
+# tests/target.yml names. It answers each request with an empty JSON object
+# and logs the request.
+busybox=docker.io/library/busybox:1.36.1@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+answer='HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}'
+kubectl run "$fake" --image="$busybox" --restart=Never --command -- \
+  sh -c "while true; do printf '$answer' | nc -l -p 8080; done" >/dev/null
+trap 'kubectl delete pod,service "$fake" --wait=false >/dev/null' EXIT
+kubectl expose pod "$fake" --port=80 --target-port=8080 >/dev/null
+kubectl wait pod/"$fake" --for=condition=Ready --timeout=120s >/dev/null
+
+# The key and secret of tests/target.yml.
+auth="Authorization: Basic $(printf 'smoke-key:smoke-secret' | base64)"
+# nc logs each request line with its CR, which tr drops.
+requested() { local logs; logs=$(kubectl logs "$fake" | tr -d '\r'); grep -qxF "$auth" <<<"$logs"; }
+# The instance label of the compose example in the exporter's README.
+instance=instance1
+
+# Each scrape calls the API. The Services get their ready pods as endpoints
+# a moment after the pods are ready, so this retries for up to a minute.
+for _ in $(seq 30); do
+  metrics=$(kubectl get --raw "/api/v1/namespaces/$ns/services/opnsense-exporter:http/proxy/metrics" 2>/dev/null || true)
+  grep -q "opnsense_instance=\"$instance\"" <<<"$metrics" && requested && break
+  sleep 2
+done
+grep -q "opnsense_instance=\"$instance\"" <<<"$metrics" ||
+  { echo "/metrics through the Service has no series with opnsense_instance=\"$instance\"" >&2; exit 1; }
+requested || {
+  echo "the fake API got no request with the key and secret of tests/target.yml" >&2
+  kubectl logs "$fake" --tail=20 >&2
+  kubectl logs deployment/opnsense-exporter --tail=20 >&2
+  exit 1
+}
+echo "/metrics through the Service with opnsense_instance=\"$instance\", the API called with the key and secret of tests/target.yml. The pod passes Pod Security restricted."
