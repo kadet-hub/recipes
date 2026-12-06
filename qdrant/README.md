@@ -62,9 +62,9 @@ defaults Qdrant sends anonymous usage statistics to Qdrant, which
 `QDRANT__TELEMETRY_DISABLED: "true"` turns off.
 
 The recipe runs one node. `replicaCount` is not a setting, because the
-generator cannot render the chart's `podManagementPolicy: Parallel`, and
-with the API default `OrderedReady` the chart warns that the nodes of a
-cluster wait for each other forever.
+recipe keeps the API default `OrderedReady` in place of the chart's
+`Parallel`, and with `OrderedReady` the chart warns that the nodes of a
+cluster wait for each other forever (DEC-231).
 
 The pod annotation `checksum/config` is the chart's hash for the values in
 `tests/values.yaml`. It does not change with the ConfigMap `qdrant`, so after

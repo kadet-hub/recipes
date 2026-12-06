@@ -6983,8 +6983,8 @@ mail when the certificate is not publicly valid.
 DEC-266: The Service is `ClusterIP`, and the README describes how to expose
 it. Stalwart checks SPF, its rate limits and its bans by the client's
 address, which a load balancer keeps only with `externalTrafficPolicy:
-Local` or the PROXY protocol. The `kubernetes` generator 1.14.0, and 1.15.0
-as well, renders no `externalTrafficPolicy`. Stalwart reads the PROXY
+Local` or the PROXY protocol. The `kubernetes` generator renders no
+`externalTrafficPolicy`, in 1.16.0 neither. Stalwart reads the PROXY
 header from `SystemSettings.proxyTrustedNetworks`, which it reads only at
 start. `hostNetwork` breaks Pod Security `baseline`. kind has no load
 balancer, so none of these is proven.
@@ -7347,15 +7347,18 @@ port of distributed mode answered without authentication, so a pod that
 reached port 6335 could add a peer and receive the stored data.
 
 DEC-231: `qdrant` runs one node. The chart's StatefulSet sets
-`podManagementPolicy: Parallel`, which the `kubernetes` generator cannot
-render, in 1.14.0 or in 1.15.0. `tests/values.yaml` sets `OrderedReady`,
-the API default that the recipe gets. With one replica both policies
+`podManagementPolicy: Parallel`, which the `kubernetes` generator renders
+from 1.16.0 on (`pod_management_policy`, K8S-23 in kadet-hub/generators).
+`tests/values.yaml` sets `OrderedReady`, the API default that the recipe
+gets. With one replica both policies
 start the same pod. The chart's values warn that with `OrderedReady` the
 nodes of a cluster wait for each other's readiness forever, so the README
 does not offer the number of replicas as a setting. The recipe keeps the
-chart's distributed mode, which runs on one node as well. Stopping on the gap,
-as Compose sources stop on one, was considered. The chart's default is one
-node, and one node is what the recipe proves.
+chart's distributed mode, which runs on one node as well. The recipe keeps
+`OrderedReady`, because the API rejects a change of the field on an
+existing StatefulSet, which then has to be deleted with `--cascade=orphan`
+first. The chart's default is one node, and one node is what the recipe
+proves.
 
 DEC-232: `qdrant` runs `docker.io/qdrant/qdrant:v1.20.0-unprivileged`
 under Pod Security `restricted`. Qdrant builds this variant of every
