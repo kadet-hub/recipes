@@ -2,7 +2,7 @@
 
 Grafana Alloy 1.22.0 as one Deployment that receives syslog on port 1514
 over TCP and UDP and pushes it to the Service `loki`, rendered by the
-kadet-hub `kubernetes` generator 1.14.0 from the grafana chart `alloy`
+kadet-hub `kubernetes` generator 1.16.0 from the grafana chart `alloy`
 1.16.0.
 
 Source: `oci://ghcr.io/grafana/helm-charts/alloy:1.16.0@sha256:b55a879497d59b66b65c9147d1e4fe3d25f93e18aff046bdf014fbcf8871ea87`
