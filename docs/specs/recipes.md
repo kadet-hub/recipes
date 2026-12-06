@@ -9726,8 +9726,8 @@ kube-prometheus-stack enables, the grafana chart puts the containers
 The `kubernetes` generator renders a component's main container first, up
 to 1.16.0, and `check` compares containers by position. The chart also
 writes `shareProcessNamespace: false`, which the generator renders from
-1.15.0 on, while every recipe pins 1.14.0 (RCP-48). A Grafana recipe without
-the sidecars follows once the recipes move to 1.16.0. Including Grafana with
+1.15.0 on. Every recipe pins 1.16.0 since #183 (RCP-48), so a Grafana recipe
+without the sidecars can follow. Including Grafana with
 the sidecars would need a generator change first.
 
 DEC-389: The admission webhooks are off. The chart creates their
@@ -10988,4 +10988,4 @@ feature's design (OQ-6).
 | linkding | `docker-compose.yml` of linkding v1.47.0 at `24b5ad6` with `.env.sample` as `.env`, SQLite and the secret key on the claim `data`, UID 33 under `restricted` (DEC-339), background tasks off (DEC-340), first superuser from required parameters (DEC-341), `kubernetes` generator 1.16.0, level `deploys` (RCP-413 to RCP-416) |
 | gotify | `docker.io/gotify/server` 3.1.1, designed on the image (DEC-342), UID 1234 under `restricted` on port 80 by the sysctl `net.ipv4.ip_unprivileged_port_start` (DEC-343), the admin's password from `applications.gotify.admin_password` (DEC-344), SQLite database on the claim `data`, `kubernetes` generator 1.16.0, level `deploys` (RCP-418 to RCP-420) |
 | kube-prometheus-stack-crds | the ten CRDs of the subchart `crds` of chart `kube-prometheus-stack` 94.4.2, Prometheus Operator v0.95.2 (DEC-390), no generator, level `renders` (RCP-470) |
-| kube-prometheus-stack | chart `kube-prometheus-stack` 94.4.2 of prometheus-community/helm-charts, Prometheus Operator v0.95.2, Prometheus v3.16.0, Alertmanager v0.35.1, no Grafana, exporters, default rules or admission webhooks (DEC-387 to DEC-389), requires `kube-prometheus-stack-crds` (DEC-390), `kubernetes` generator 1.14.0, `prometheus-operator` generator 1.1.7, level `deploys` (RCP-467 to RCP-469) |
+| kube-prometheus-stack | chart `kube-prometheus-stack` 94.4.2 of prometheus-community/helm-charts, Prometheus Operator v0.95.2, Prometheus v3.16.0, Alertmanager v0.35.1, no Grafana, exporters, default rules or admission webhooks (DEC-387 to DEC-389), requires `kube-prometheus-stack-crds` (DEC-390), `kubernetes` generator 1.16.0, `prometheus-operator` generator 1.1.7, level `deploys` (RCP-467 to RCP-469) |
