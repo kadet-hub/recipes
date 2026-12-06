@@ -1,0 +1,48 @@
+# One Alloy as a Deployment that receives syslog on 1514 over TCP and UDP
+# and pushes it to the Service loki. The chart's PodLogs CRD and its
+# ClusterRole for Kubernetes discovery are off, because the syslog
+# listeners need neither (DEC-400).
+crds:
+  create: false
+controller:
+  type: deployment
+rbac:
+  create: false
+# The chart pins the reloader by tag and digest. check drops digests on the
+# recipe side only, so the chart renders the tag, and the recipe pins the
+# same digest (RCP-6).
+configReloader:
+  image:
+    tag: v0.94.2
+alloy:
+  configMap:
+    content: |-
+      loki.source.syslog "syslog" {
+        listener {
+          address = "0.0.0.0:1514"
+          protocol = "tcp"
+          labels = { job = "syslog" }
+        }
+        listener {
+          address = "0.0.0.0:1514"
+          protocol = "udp"
+          labels = { job = "syslog" }
+        }
+        forward_to = [loki.write.default.receiver]
+      }
+
+      loki.write "default" {
+        endpoint {
+          url = "http://loki:3100/loki/api/v1/push"
+          tenant_id = "fake"
+        }
+      }
+  extraPorts:
+    - name: syslog-tcp
+      port: 1514
+      targetPort: 1514
+      protocol: TCP
+    - name: syslog-udp
+      port: 1514
+      targetPort: 1514
+      protocol: UDP
