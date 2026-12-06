@@ -2311,7 +2311,7 @@ the Cluster. The chart renders the same statement from
 the option has no effect, and a superuser runs the statement by hand, as
 the README says. A `Database` object with `extensions` was considered.
 The operator would reconcile it on a running Cluster as well, and both the
-`cloudnative-pg` generator 1.1.0 and the chart's `databases` value render
+`cloudnative-pg` generator 1.1.2 and the chart's `databases` value render
 it. Its `spec.template` is the name of a database template, a string,
 and `check` reads every `spec.template` as a pod template. `lint_output`
 in `check/lint.py` and `pod_templates` in `check/compare.py` stop on it
