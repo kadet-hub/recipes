@@ -17,9 +17,8 @@ env:
       secretKeyRef:
         name: qdrant-apikey
         key: api-key
-# The kubernetes generator cannot set podManagementPolicy, so the proof
-# runs the API default. With one replica both policies start the same pod
-# (DEC-230).
+# The recipe keeps the API default, so the proof runs it. With one replica
+# both policies start the same pod (DEC-231).
 podManagementPolicy: OrderedReady
 # The generator puts the label name on each claim template, and the chart
 # puts app on it.
