@@ -84,8 +84,52 @@ jobs:
           set -euo pipefail
           curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$URL" | jq -r '"kind=\(.kind | tojson)", "kubernetes=\(.kubernetes | tojson)"' | tee -a "$GITHUB_OUTPUT"
 
-  lint:
+  # The tools, kind and the attestations check verifies, downloaded once per run:
+  # every job's GITHUB_TOKEN draws on one API budget per repository (RCP-423).
+  tools:
     needs: select
+    if: needs.select.outputs.recipes != '[]'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api rate_limit --jq .resources.core
+      - uses: ./.github/actions/tools # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
+      # The kind release that built the node images (RCP-70).
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          KIND_VERSION: ${{ fromJSON(needs.select.outputs.kind).version }}
+          KIND_SHA256: ${{ fromJSON(needs.select.outputs.kind).sha256['linux-amd64'] }}
+        run: |
+          gh release download "$KIND_VERSION" -R kubernetes-sigs/kind -p kind-linux-amd64 -O "$RUNNER_TEMP/bin/kind"
+          echo "$KIND_SHA256  $RUNNER_TEMP/bin/kind" | sha256sum -c --quiet
+          chmod +x "$RUNNER_TEMP/bin/kind"
+      # The bundles of the latest index and of every digest a recipe or check pins, at the head and the base.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/attestations"
+          mapfile -t refs < <(git grep -hoE 'ghcr\.io/kadet-hub/[a-z0-9-]+(:[^@" ]+)?@sha256:[0-9a-f]{64}' HEAD HEAD^1 -- '*.yml' '*.yaml' check/check.py check/convert.py | sed -E 's/:[^@/]*@/@/' | sort -u)
+          refs+=("ghcr.io/kadet-hub/index@$(oras resolve ghcr.io/kadet-hub/index:latest)")
+          cd "$RUNNER_TEMP/attestations"
+          for ref in "${refs[@]}"; do gh attestation download "oci://$ref" --owner kadet-hub || echo "::warning::no attestation bundle for $ref"; done
+          tar -cf "$RUNNER_TEMP/tools.tar" -C "$RUNNER_TEMP" bin attestations
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tools
+          path: ${{ runner.temp }}/tools.tar
+          if-no-files-found: error
+
+  lint:
+    needs: [select, tools]
     if: needs.select.outputs.recipes != '[]'
     runs-on: ubuntu-24.04
     permissions:
@@ -104,14 +148,22 @@ jobs:
         with:
           version: 0.13.10
           enable-cache: false
-      - uses: ./.github/actions/tools # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
+      # The tools, kind and the attestation bundles of the job tools (RCP-423).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tools
+          path: ${{ runner.temp }}
+      - run: | # zizmor: ignore[github-env] it appends only $RUNNER_TEMP/bin to GITHUB_PATH
+          tar -xf "$RUNNER_TEMP/tools.tar" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - env:
           GH_TOKEN: ${{ github.token }}
           RECIPE: ${{ matrix.recipe.name }}
+          ATTESTATION_BUNDLES: ${{ runner.temp }}/attestations
         run: uv run --locked --project check check/check.py lint "$RECIPE"
 
   check:
-    needs: [select, lint]
+    needs: [select, tools, lint]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -135,16 +187,14 @@ jobs:
         with:
           version: 0.13.10
           enable-cache: false
-      - uses: ./.github/actions/tools # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
-      # The kind release that built the node images (RCP-70).
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          KIND_VERSION: ${{ fromJSON(needs.select.outputs.kind).version }}
-          KIND_SHA256: ${{ fromJSON(needs.select.outputs.kind).sha256['linux-amd64'] }}
-        run: |
-          gh release download "$KIND_VERSION" -R kubernetes-sigs/kind -p kind-linux-amd64 -O "$RUNNER_TEMP/bin/kind"
-          echo "$KIND_SHA256  $RUNNER_TEMP/bin/kind" | sha256sum -c --quiet
-          chmod +x "$RUNNER_TEMP/bin/kind"
+      # The tools, kind and the attestation bundles of the job tools (RCP-423).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tools
+          path: ${{ runner.temp }}
+      - run: | # zizmor: ignore[github-env] it appends only $RUNNER_TEMP/bin to GITHUB_PATH
+          tar -xf "$RUNNER_TEMP/tools.tar" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       # Runners on AWS start with 17 GB free, too little for paperless-ai's
       # image in kind (RCP-271, DEC-195).
       - run: |
@@ -159,6 +209,7 @@ jobs:
           LEVEL: ${{ matrix.recipe.level }}
           NODE_IMAGE: ${{ matrix.kubernetes.node_image }}
           EVENT: ${{ github.event_name }}
+          ATTESTATION_BUNDLES: ${{ runner.temp }}/attestations
         run: |
           status=0
           # The report lists what changed against the pull request's base, HEAD^1 of the merge commit (RCP-21).
@@ -174,7 +225,7 @@ jobs:
   # kadet-convert on podinfo, proven on kind on the newest minor, whenever every recipe is checked
   # (converter.md CNV-19).
   convert:
-    needs: select
+    needs: [select, tools]
     if: needs.select.outputs.all == '1'
     runs-on: ubuntu-24.04
     permissions:
@@ -189,18 +240,18 @@ jobs:
         with:
           version: 0.13.10
           enable-cache: false
-      - uses: ./.github/actions/tools # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/; the workspace is the main checkout
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          KIND_VERSION: ${{ fromJSON(needs.select.outputs.kind).version }}
-          KIND_SHA256: ${{ fromJSON(needs.select.outputs.kind).sha256['linux-amd64'] }}
-        run: |
-          gh release download "$KIND_VERSION" -R kubernetes-sigs/kind -p kind-linux-amd64 -O "$RUNNER_TEMP/bin/kind"
-          echo "$KIND_SHA256  $RUNNER_TEMP/bin/kind" | sha256sum -c --quiet
-          chmod +x "$RUNNER_TEMP/bin/kind"
+      # The tools, kind and the attestation bundles of the job tools (RCP-423).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tools
+          path: ${{ runner.temp }}
+      - run: | # zizmor: ignore[github-env] it appends only $RUNNER_TEMP/bin to GITHUB_PATH
+          tar -xf "$RUNNER_TEMP/tools.tar" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - env:
           GH_TOKEN: ${{ github.token }}
           NODE_IMAGE: ${{ fromJSON(needs.select.outputs.kubernetes)[0].node_image }}
+          ATTESTATION_BUNDLES: ${{ runner.temp }}/attestations
           CHART: oci://ghcr.io/stefanprodan/charts/podinfo@sha256:258d0da545724b4eea8de5d5e724cd9a75aab3de79a87ba8d82ec402745cea58
         run: |
           status=0
@@ -260,7 +311,7 @@ jobs:
 
   # The one required check of the main ruleset (RCP-65, RCP-65a).
   ci:
-    needs: [test, select, lint, check, convert, deps, version]
+    needs: [test, select, tools, lint, check, convert, deps, version]
     if: always()
     runs-on: ubuntu-24.04
     permissions: {}

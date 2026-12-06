@@ -33,7 +33,7 @@ import yaml
 import compare
 import lint
 
-VERSION = "0.24.4"
+VERSION = "0.25.1"
 # kapicorp/kapitan master plus open pull requests, built by kadet-hub/kapitan
 # (RCP-24). Renovate moves the digest of the tag next (RCP-29).
 # renovate: datasource=docker depName=ghcr.io/kadet-hub/kapitan
@@ -110,11 +110,20 @@ def generator_sources(recipe):
     return out
 
 
+def verify_attestation(ref, identity):
+    """gh attestation verify of an oci:// reference, offline against the bundle of its digest in
+    $ATTESTATION_BUNDLES when there is one, through the API otherwise (RCP-423)."""
+    cmd = ["gh", "attestation", "verify", ref, "--owner", "kadet-hub", "--cert-identity", identity]
+    bundles = os.environ.get("ATTESTATION_BUNDLES")
+    if bundles and (bundle := Path(bundles) / f"{ref.rpartition('@')[2]}.jsonl").is_file():
+        cmd += ["--bundle", str(bundle)]
+    run(cmd)
+
+
 def fetch_generators(recipe, project, work):
     """Pull each generator as the consumers guide verifies it (RCP-27)."""
     index_digest = run(["oras", "resolve", f"{INDEX}:latest"]).strip()
-    verify = ["gh", "attestation", "verify", "--owner", "kadet-hub", "--cert-identity", RELEASE_IDENTITY]
-    run(verify[:3] + [f"oci://{INDEX}@{index_digest}"] + verify[3:])
+    verify_attestation(f"oci://{INDEX}@{index_digest}", RELEASE_IDENTITY)
     run(["oras", "pull", "-o", str(work / "index"), f"{INDEX}@{index_digest}"])
     index = json.loads((work / "index" / "index.json").read_text())
     pulled = []
@@ -128,7 +137,7 @@ def fetch_generators(recipe, project, work):
         if entry.get("yanked"):
             raise Failed(f"{source}: yanked: {entry['yanked']}")
         ref = f"ghcr.io/kadet-hub/{name}@{digest}"
-        run(verify[:3] + [f"oci://{ref}"] + verify[3:])
+        verify_attestation(f"oci://{ref}", RELEASE_IDENTITY)
         run(["oras", "pull", "-o", str(work / "oci" / name), ref])
         target = project / output_path
         target.mkdir(parents=True, exist_ok=True)
@@ -292,8 +301,7 @@ def compile_next(project, out):
     attestation verified; a failed verification fails the check (RCP-29a)."""
     out.mkdir()
     image, _, digest = KAPITAN_NEXT.partition("@")
-    run(["gh", "attestation", "verify", f"oci://{image.rpartition(':')[0]}@{digest}",
-         "--owner", "kadet-hub", "--cert-identity", NEXT_IDENTITY])
+    verify_attestation(f"oci://{image.rpartition(':')[0]}@{digest}", NEXT_IDENTITY)
     try:
         run(["docker", "run", "--rm", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}",
              "-v", f"{project}:/src:ro,z", "-v", f"{out}:/out:z", KAPITAN_NEXT,

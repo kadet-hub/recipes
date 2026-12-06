@@ -1,7 +1,7 @@
 # Recipes
 
 ```text
-Status: Draft. check 0.24.4 implements renders and deploys, for charts
+Status: Draft. check 0.25.1 implements renders and deploys, for charts
         from OCI and HTTP repositories, for release manifests (RCP-59) and
         for compose sources and designed recipes (RCP-38, RCP-44, RCP-58),
         included recipes and prerequisites (RCP-47 to RCP-50, RCP-54,
@@ -10398,8 +10398,9 @@ argument as a literal `${...}` and reads nothing.
   `check lint` on every pull request. Every action MUST be pinned by commit
   SHA, and every tool CI downloads by version and SHA-256.
 
-  The tools are installed by `.github/actions/tools`, kind by the `check`
-  job (RCP-70), uv by `astral-sh/setup-uv` with its cache off.
+  The tools are installed by `.github/actions/tools` and kind from the file
+  of RCP-70, both once per run in the job `tools` (RCP-423), uv by
+  `astral-sh/setup-uv` with its cache off.
 
   The workflows and `.github/actions/tools` MUST fetch what they download
   from GitHub with the job's `GITHUB_TOKEN`.
@@ -10416,6 +10417,50 @@ argument as a literal `${...}` and reads nothing.
 
   - Test: CI `test` and `lint` jobs; actionlint (`test`) and zizmor (`deps`)
   - Since: #2; downloads with the job's token: #145
+
+- RCP-423: CI MUST download the tools of RCP-28, kind and the attestations
+  `check` verifies once per run, in the job `tools`, and hand them to
+  `lint`, `check` and `convert` as an artifact of the run. When
+  `ATTESTATION_BUNDLES` names a directory with a bundle for a digest,
+  `check` MUST verify that digest's attestation against the bundle, and
+  through the API otherwise.
+
+  The `GITHUB_TOKEN` of every job draws on one budget per repository.
+  GitHub documents 1,000 REST requests per hour for it. The job `tools` of
+  run 47556761661 on #223 logged a core limit of 5,000 per hour. In run
+  47544875411 of #216, 12 legs of other recipes failed with `HTTP 403: API
+  rate limit exceeded for installation`, in the tools step, where
+  `gh release download` reports it as `release not found`, or in
+  `gh attestation verify`. The budget is shared, so a run that checks
+  every recipe also fails the runs of other pull requests.
+
+  A run that checks every recipe made about 3,400 REST requests by our own
+  count of 58 recipes on three minors. Each `lint` job and each `check`
+  leg downloaded oras, gh and cloud-provider-kind, each leg kind as well, at
+  two requests per asset: about 1,750. Each leg also looked up the
+  attestation of the index and of every generator once per compile of the
+  recipe, its base, its included recipes and its prerequisites, and that
+  of the `next` image: about 1,670. A `zulip` leg made 25 of those. The
+  job `tools` makes about 20. Run 47544875411 took 52 minutes and its
+  first 403 came after 50. About 3,400 requests of one run plus those of
+  parallel pull request runs within an hour exceed the observed 5,000.
+
+  The verification stays in every job. `gh attestation verify --bundle`
+  checks the bundle's signature, certificate identity and owner offline,
+  against the trust root it fetches from tuf-repo.github.com, outside the
+  API. The bundles are those of the index `check` resolves as `latest`
+  and of every digest a recipe, `check/check.py` or `check/convert.py`
+  pins at the head and at the base. A digest without a bundle, such as an
+  index published during the run, goes through the API as before. A pin
+  whose bundle download fails gets a warning in the job `tools` and goes
+  through the API as well, so `check` reports its own error for it. An
+  artifact belongs to its run, unlike a cache, which RCP-20 rules out for
+  pull request runs. The job `tools` logs the core rate limit before its
+  downloads, which shows the actual budget.
+
+  - Test: `check/tests/test_check.py` (`AttestationBundle`); CI `tools`
+    job
+  - Since: #223
 
 - RCP-68: CI MUST fail when pip-audit reports an advisory for a package in
   `check/uv.lock`, or zizmor a finding in `.github/`.
@@ -10854,6 +10899,11 @@ feature's design (OQ-6).
   that no other recipe includes or requires, `ci` runs `lint` once and
   `check` once per minor for that recipe and passes. A second push to a
   pull request cancels the run of the first head.
+- AC-421 (RCP-28, RCP-423): on a pull request that changes
+  `.github/workflows/ci.yml`, only the jobs `test`, `deps` and `tools`
+  download release assets or attestations, and every `lint` job and
+  `check` leg reports its generators with `attestation and index
+  verified` and passes.
 
 ## Open questions
 
@@ -10904,7 +10954,7 @@ feature's design (OQ-6).
 | `check/compare.py` | Normalization, pairing, classes, selectors, can-i (RCP-9 to RCP-12, RCP-243); changes against the base (RCP-21) |
 | `check/tests/` | AC-1, AC-2, AC-5, AC-6, AC-9, AC-10, AC-13, AC-19, AC-21, AC-24, AC-26, AC-414 without a cluster |
 | `check/pyproject.toml`, `check/uv.lock` | Kapitan 0.36.3, omegaconf 2.4.0.dev4, PyYAML; pip-audit in the group `audit` (RCP-68); the entry point `kadet-convert` ([converter.md](converter.md)) |
-| `.github/workflows/ci.yml` | RCP-13, RCP-20, RCP-21, RCP-28, RCP-68, RCP-70, RCP-271, RCP-406 |
+| `.github/workflows/ci.yml` | RCP-13, RCP-20, RCP-21, RCP-28, RCP-68, RCP-70, RCP-271, RCP-406, RCP-423 |
 | `.github/workflows/request-review.yml` | requests `neat-bot` (RCP-57) |
 | `.github/ISSUE_TEMPLATE/recipe-request.yml` | Recipe requests, listed on kadet-hub.org/wanted/ (CAT-41 in kadet-hub/registry) |
 | Rulesets `tag creation`, `release tags` | RCP-31, applied with `gh api` |
