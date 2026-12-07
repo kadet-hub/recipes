@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# RCP-522: Grafana answers /api/health with the version of the image tag. The
+# local admin of the Secret grafana reads the data source testdata, which
+# answers its health check, and the dashboard smoke, both provisioned from
+# files. The option oidc shows in /api/admin/settings with the client secret
+# set, and /login/generic_oauth redirects to the authorization endpoint with
+# the client ID and the redirect URI below root_url.
+set -euo pipefail
+image=$(kubectl get deployment grafana -o jsonpath='{.spec.template.spec.containers[0].image}')
+tag=${image%@*}
+tag=${tag##*:}
+version=${tag%-distroless}
+
+kubectl port-forward service/grafana 13000:80 >/dev/null &
+trap 'kill $!' EXIT
+url=http://127.0.0.1:13000
+for _ in $(seq 30); do
+  curl -fsS -o /dev/null "$url/api/health" 2>/dev/null && break
+  sleep 2
+done
+curl -fsS "$url/api/health" | jq -e --arg v "$version" '.database == "ok" and .version == $v' >/dev/null
+
+user=$(kubectl get secret grafana -o jsonpath='{.data.admin-user}' | base64 -d)
+password=$(kubectl get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d)
+api() { curl -fsS -u "$user:$password" "$url$1"; }
+api /api/datasources/uid/testdata | jq -e '.type == "grafana-testdata-datasource"' >/dev/null
+api /api/datasources/uid/testdata/health | jq -e '.status == "OK"' >/dev/null
+api /api/dashboards/uid/smoke | jq -e '.meta.provisioned and .dashboard.title == "Smoke"' >/dev/null
+
+api /api/admin/settings | jq -e '."auth.generic_oauth" | .enabled == "true" and .client_id == "grafana" and .client_secret != ""' >/dev/null
+location=$(curl -sS -o /dev/null -w '%{redirect_url}' "$url/login/generic_oauth")
+auth=https://keycloak.example.com/realms/staff/protocol/openid-connect/auth
+redirect=https%3A%2F%2Fgrafana.example.com%2Flogin%2Fgeneric_oauth
+[[ $location == "$auth?"* && $location == *client_id=grafana* && $location == *"redirect_uri=$redirect"* ]] || {
+  echo "/login/generic_oauth redirects to $location" >&2
+  exit 1
+}
+echo "/api/health ok with $version, admin $user reads data source testdata (health OK) and dashboard smoke, both provisioned; generic_oauth on with client grafana and its secret, /login/generic_oauth redirects to $auth"

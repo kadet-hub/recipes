@@ -1,0 +1,55 @@
+# Grafana without the sidecars, its data sources and dashboard providers
+# from the chart's provisioning files (DEC-440). The dashboards come from a
+# ConfigMap the chart mounts per provider, so the chart renders no
+# download-dashboards init container. extraObjects stands for that ConfigMap
+# and for the Secret with the OIDC client secret, which the recipe renders.
+adminPassword: smoke-admin-password
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: TestData
+        type: grafana-testdata-datasource
+        uid: testdata
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: default
+        orgId: 1
+        folder: ""
+        type: file
+        disableDeletion: false
+        editable: true
+        options:
+          path: /var/lib/grafana/dashboards/default
+dashboardsConfigMaps:
+  default: grafana-dashboards-default
+extraObjects:
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: grafana-dashboards-default
+    data:
+      smoke.json: |
+        {"uid": "smoke", "title": "Smoke", "panels": [], "schemaVersion": 41}
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: grafana-oidc
+    stringData:
+      client-secret: smoke-client-secret
+# The option oidc.
+envValueFrom:
+  GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+    secretKeyRef:
+      name: grafana-oidc
+      key: client-secret
+env:
+  GF_SERVER_ROOT_URL: https://grafana.example.com
+  GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
+  GF_AUTH_GENERIC_OAUTH_CLIENT_ID: grafana
+  GF_AUTH_GENERIC_OAUTH_SCOPES: openid email profile
+  GF_AUTH_GENERIC_OAUTH_AUTH_URL: https://keycloak.example.com/realms/staff/protocol/openid-connect/auth
+  GF_AUTH_GENERIC_OAUTH_TOKEN_URL: https://keycloak.example.com/realms/staff/protocol/openid-connect/token
+  GF_AUTH_GENERIC_OAUTH_API_URL: https://keycloak.example.com/realms/staff/protocol/openid-connect/userinfo

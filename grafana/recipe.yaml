@@ -1,0 +1,30 @@
+backends:
+  - omegaconf
+required:
+  - path: applications.grafana.admin_password
+    description: Password of Grafana's local admin account admin, which stays as the login next to single sign-on.
+    secret: true
+  - path: applications.grafana.oidc.client_id
+    description: Client ID of Grafana at the OpenID Connect provider.
+    secret: false
+    option: oidc
+  - path: applications.grafana.oidc.client_secret
+    description: Client secret of Grafana at the OpenID Connect provider.
+    secret: true
+    option: oidc
+  - path: applications.grafana.oidc.auth_url
+    description: Authorization endpoint of the OpenID Connect provider.
+    secret: false
+    option: oidc
+  - path: applications.grafana.oidc.token_url
+    description: Token endpoint of the OpenID Connect provider.
+    secret: false
+    option: oidc
+  - path: applications.grafana.oidc.api_url
+    description: Userinfo endpoint of the OpenID Connect provider.
+    secret: false
+    option: oidc
+  - path: applications.grafana.oidc.root_url
+    description: The URL users open Grafana at. Grafana derives the redirect URI <root_url>/login/generic_oauth from it.
+    secret: false
+    option: oidc
