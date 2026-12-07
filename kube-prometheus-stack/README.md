@@ -74,7 +74,8 @@ parts of the chart's defaults are off there and not rendered:
   ConfigMaps for it. The `kubernetes` generator renders a component's main
   container first and the chart puts the sidecars that load dashboards and
   datasources before it. Grafana's chart also sets `shareProcessNamespace`,
-  which the generator renders from 1.15.0 on. A Grafana recipe follows.
+  which the generator renders from 1.15.0 on. The recipe `grafana` deploys
+  Grafana without the sidecars.
 - The subcharts `kube-state-metrics` and `prometheus-node-exporter`.
   Their recipes are separate and include their own Services.
 - The default PrometheusRules (`defaultRules.create`) and the
