@@ -1,0 +1,31 @@
+classes:
+  - recipes.grafana
+  - recipes.grafana.oidc
+parameters:
+  namespace: monitoring
+  kapitan:
+    vars:
+      target: grafana
+  applications:
+    grafana:
+      admin_password: smoke-admin-password
+      datasources:
+        datasources:
+          - name: TestData
+            type: grafana-testdata-datasource
+            uid: testdata
+      oidc:
+        client_id: grafana
+        client_secret: smoke-client-secret
+        auth_url: https://keycloak.example.com/realms/staff/protocol/openid-connect/auth
+        token_url: https://keycloak.example.com/realms/staff/protocol/openid-connect/token
+        api_url: https://keycloak.example.com/realms/staff/protocol/openid-connect/userinfo
+        root_url: https://grafana.example.com
+  generators:
+    kubernetes:
+      configs:
+        grafana-dashboards-default:
+          data:
+            smoke.json:
+              value: |
+                {"uid": "smoke", "title": "Smoke", "panels": [], "schemaVersion": 41}
