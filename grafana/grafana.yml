@@ -1,0 +1,165 @@
+parameters:
+  components:
+    grafana:
+      application: grafana
+      image: docker.io/grafana/grafana:13.3.2-distroless@sha256:d9425e704fa9dff189966b827fbc9b63befc5b443999c7b82193f1b1a73c74f7
+      env:
+        POD_IP:
+          fieldRef:
+            fieldPath: status.podIP
+        GF_SECURITY_ADMIN_USER:
+          secretKeyRef:
+            name: grafana
+            key: admin-user
+        GF_SECURITY_ADMIN_PASSWORD:
+          secretKeyRef:
+            name: grafana
+            key: admin-password
+        GF_PATHS_DATA: /var/lib/grafana/
+        GF_PATHS_LOGS: /var/log/grafana
+        GF_PATHS_PLUGINS: /var/lib/grafana/plugins
+        GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+        GF_UNIFIED_STORAGE_INDEX_PATH: /var/lib/grafana-search/bleve
+      ports:
+        grafana:
+          container_port: 3000
+        gossip-tcp:
+          container_port: 9094
+        gossip-udp:
+          container_port: 9094
+          protocol: UDP
+        profiling:
+          container_port: 6060
+      healthcheck:
+        liveness:
+          type: http
+          port: grafana
+          path: /healthz
+          initial_delay_seconds: 60
+          timeout_seconds: 30
+          failure_threshold: 10
+        readiness:
+          type: http
+          port: grafana
+          path: /api/health
+          timeout_seconds: 1
+      security_context:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        privileged: false
+        readOnlyRootFilesystem: true
+        seccompProfile:
+          type: RuntimeDefault
+      workload_security_context:
+        fsGroup: 472
+        runAsGroup: 472
+        runAsNonRoot: true
+        runAsUser: 472
+      share_process_namespace: false
+      enable_service_links: true
+      automount_service_account_token: true
+      service_account:
+        create: true
+      # The chart's hashes of its configuration and admin Secret, rendered
+      # with tests/values.yaml. They do not follow a change of the recipe.
+      pod_annotations:
+        checksum/config: b3e7de989c475ca69f8e9403ce15ff954b2897df58eff8fc0443569c6bce0a89
+        checksum/sc-dashboard-provider-config: e70bf6a851099d385178a76de9757bb0bef8299da6d8443602590e44f05fdf24
+        checksum/secret: 2c56fb207c319f0cccda5c24271d47b5950015cfab6e08f52f65969eeda6cbdb
+        kubectl.kubernetes.io/default-container: grafana
+      volume_mounts:
+        tmp:
+          mount_path: /tmp
+        grafana-ini:
+          volume: config
+          mount_path: /etc/grafana/grafana.ini
+          sub_path: grafana.ini
+        storage:
+          mount_path: /var/lib/grafana
+        search:
+          mount_path: /var/lib/grafana-search
+        dashboards-default:
+          mount_path: /var/lib/grafana/dashboards/default
+        datasources:
+          volume: config
+          mount_path: /etc/grafana/provisioning/datasources/datasources.yaml
+          sub_path: datasources.yaml
+        dashboard-providers:
+          volume: config
+          mount_path: /etc/grafana/provisioning/dashboards/dashboardproviders.yaml
+          sub_path: dashboardproviders.yaml
+      volumes:
+        tmp:
+          emptyDir: {}
+        config:
+          configMap:
+            name: grafana
+        dashboards-default:
+          configMap:
+            name: grafana-dashboards-default
+        storage:
+          emptyDir: {}
+        search:
+          emptyDir: {}
+  generators:
+    kubernetes:
+      services:
+        grafana:
+          selector:
+            name: grafana
+          ports:
+            service:
+              service_port: 80
+              container_port: grafana
+      secrets:
+        grafana:
+          string_data:
+            admin-user:
+              value: admin
+            admin-password:
+              value: ${applications.grafana.admin_password}
+            # The chart writes the key empty while LDAP is off.
+            ldap-toml:
+              value: ""
+      configs:
+        grafana:
+          data:
+            # grafana.ini as templates/_config.tpl of the chart grafana
+            # 14.7.1 renders it from its values.yaml, Apache-2.0
+            # (grafana.yml.LICENSE).
+            grafana.ini:
+              value: |
+                [analytics]
+                check_for_updates = true
+                [log]
+                mode = console
+                [paths]
+                data = /var/lib/grafana/
+                logs = /var/log/grafana
+                plugins = /var/lib/grafana/plugins
+                provisioning = /etc/grafana/provisioning
+                [plugins]
+                preinstall_auto_update = false
+                [server]
+                domain = ''
+                [unified_storage]
+                index_path = /var/lib/grafana-search/bleve
+            datasources.yaml:
+              value: ${yaml:applications.grafana.datasources}
+            dashboardproviders.yaml:
+              value: |
+                apiVersion: 1
+                providers:
+                - disableDeletion: false
+                  editable: true
+                  folder: ""
+                  name: default
+                  options:
+                    path: /var/lib/grafana/dashboards/default
+                  orgId: 1
+                  type: file
+        # A target adds one key <name>.json per dashboard.
+        grafana-dashboards-default:
+          data: {}

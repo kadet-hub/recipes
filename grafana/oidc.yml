@@ -1,0 +1,29 @@
+parameters:
+  applications:
+    grafana:
+      oidc:
+        scopes: openid email profile
+  components:
+    grafana:
+      application: grafana
+      # Grafana reads GF_<SECTION>_<KEY> as the key of grafana.ini's section,
+      # here [auth.generic_oauth] and [server].
+      env:
+        GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+          secretKeyRef:
+            name: grafana-oidc
+            key: client-secret
+        GF_AUTH_GENERIC_OAUTH_API_URL: ${applications.grafana.oidc.api_url}
+        GF_AUTH_GENERIC_OAUTH_AUTH_URL: ${applications.grafana.oidc.auth_url}
+        GF_AUTH_GENERIC_OAUTH_CLIENT_ID: ${applications.grafana.oidc.client_id}
+        GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
+        GF_AUTH_GENERIC_OAUTH_SCOPES: ${applications.grafana.oidc.scopes}
+        GF_AUTH_GENERIC_OAUTH_TOKEN_URL: ${applications.grafana.oidc.token_url}
+        GF_SERVER_ROOT_URL: ${applications.grafana.oidc.root_url}
+  generators:
+    kubernetes:
+      secrets:
+        grafana-oidc:
+          string_data:
+            client-secret:
+              value: ${applications.grafana.oidc.client_secret}
