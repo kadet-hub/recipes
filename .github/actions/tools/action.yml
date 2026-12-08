@@ -17,8 +17,8 @@ runs:
         HELM_VERSION: v4.3.1
         HELM_SHA256: 0403a88ae20913d11b10a2467b50087721fea7581736da6b9d3992f5357fe54b
         # renovate: datasource=github-release-attachments depName=oras-project/oras
-        ORAS_VERSION: v1.3.6
-        ORAS_SHA256: 66fb0ad7206f3f6fa77ed5b552049d364ccf4b50b1684554f731f76302b52ca0
+        ORAS_VERSION: v1.4.0
+        ORAS_SHA256: d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1
         # renovate: datasource=github-release-attachments depName=cli/cli
         GH_VERSION: v2.106.0
         GH_SHA256: a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033
