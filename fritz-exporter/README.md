@@ -3,7 +3,7 @@
 fritz_exporter 4.0.3, a Prometheus exporter for the metrics of Fritz!Box
 routers and repeaters over TR-064 and their web interface, designed in
 kadet-hub on the project's image and rendered by the kadet-hub
-`kubernetes` generator 1.14.0.
+`kubernetes` generator 1.16.0.
 
 Source: `docker.io/pdreker/fritz_exporter:4.0.3@sha256:abe49b0f6b9d6e951c2b926ad030c5a771011abddb8a2018416ba6f7fbcafd4c`
 
@@ -11,7 +11,7 @@ Level: `deploys`
 
 pdreker/fritz_exporter keeps a Helm chart in its repository, but publishes
 only the image, a PyPI package and the documentation. No Helm repository
-serves the chart, so the recipe is designed on the image (DEC-430 in
+serves the chart, so the recipe is designed on the image (DEC-462 in
 [docs/specs/recipes.md](../docs/specs/recipes.md)) and follows the chart's
 Deployment where the [documentation](https://fritz-exporter.readthedocs.io/)
 leaves a choice. fritz_exporter is Apache-2.0. The digest is that of the
@@ -46,7 +46,7 @@ in the format of the documentation's
 [config file](https://fritz-exporter.readthedocs.io/en/latest/configuration/#config-file)
 section. It holds the devices' passwords, so set it as a ref. The recipe
 writes it as `config.yaml` of the Secret `fritz-exporter`, mounted at
-`/etc/fritz` (DEC-431 in the spec). It has to set
+`/etc/fritz` (DEC-463 in the spec). It has to set
 `listen_address: 0.0.0.0`, or the exporter listens on 127.0.0.1 only and
 the Service gets no answer:
 

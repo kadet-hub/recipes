@@ -14,7 +14,7 @@ parameters:
           service_port: 9787
       service:
         type: ClusterIP
-      # The whole config file, with the devices' passwords (DEC-431).
+      # The whole config file, with the devices' passwords (DEC-463).
       secrets:
         config:
           mount: /etc/fritz
