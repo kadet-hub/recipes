@@ -1,7 +1,7 @@
 # gitlab
 
 GitLab CE 19.5.5 in sameersbn's image, rendered by the kadet-hub
-`kubernetes` generator 1.16.0 from the Docker Compose file of
+`kubernetes` generator 1.18.0 from the Docker Compose file of
 sameersbn/docker-gitlab. The database is the included recipe `postgresql`,
 the cache, sessions and job queues `valkey`.
 
