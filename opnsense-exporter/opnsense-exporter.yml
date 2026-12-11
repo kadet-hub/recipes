@@ -6,7 +6,7 @@ parameters:
       image: ghcr.io/athennamind/opnsense-exporter:0.0.22@sha256:401499b59154d320de6a48875caea06483139b9cfda8940380daf3a987d3d4d5
       security_profile: restricted
       # nobody, UID and GID 65534 in the distroless image's /etc/passwd, as
-      # the project's Kubernetes manifest runs it (DEC-420).
+      # the project's Kubernetes manifest runs it (DEC-464).
       workload_security_context:
         runAsUser: 65534
         runAsGroup: 65534
@@ -16,7 +16,7 @@ parameters:
           service_port: 8080
       service:
         type: ClusterIP
-      # The compose example's command. The address is a parameter (DEC-421).
+      # The compose example's command. The address is a parameter (DEC-465).
       args:
         protocol: --opnsense.protocol=https
         address: --opnsense.address=${applications.opnsense-exporter.address}

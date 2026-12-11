@@ -1,7 +1,7 @@
 # opnsense-exporter
 
 opnsense-exporter, a Prometheus exporter for the OPNsense firewall's API,
-rendered by the kadet-hub `kubernetes` generator 1.14.0 from the Docker
+rendered by the kadet-hub `kubernetes` generator 1.16.0 from the Docker
 Compose example in the README of AthennaMind/opnsense-exporter v0.0.22.
 
 <!-- renovate: tag=v0.0.22 -->
@@ -70,10 +70,10 @@ The service `opnsense-exporter` becomes the component
 |---|---|
 | service `opnsense-exporter` | Deployment `opnsense-exporter`, Service `opnsense-exporter`, Secret `opnsense-exporter` with `OPNSENSE_EXPORTER_OPS_API_KEY` and `OPNSENSE_EXPORTER_OPS_API_SECRET` |
 | `ghcr.io/athennamind/opnsense-exporter:latest` | `ghcr.io/athennamind/opnsense-exporter:0.0.22@sha256:401499b59154d320de6a48875caea06483139b9cfda8940380daf3a987d3d4d5`, which `latest` was at migration |
-| `command` | `args` with the keys `protocol`, `address`, `instance-label` and `listen-address`. `--opnsense.address` takes `applications.opnsense-exporter.address` in place of `ops.example.com` (DEC-421). |
+| `command` | `args` with the keys `protocol`, `address`, `instance-label` and `listen-address`. `--opnsense.address` takes `applications.opnsense-exporter.address` in place of `ops.example.com` (DEC-465). |
 | `OPNSENSE_EXPORTER_OPS_API_KEY`, `OPNSENSE_EXPORTER_OPS_API_SECRET` | from `applications.opnsense-exporter.api_key` and `api_secret` in the Secret `opnsense-exporter` |
 | port `8080:8080` | Service port `http` on 8080, `ClusterIP` |
-| no `user`, the image runs as root | UID and GID 65534 under `security_profile: restricted` (DEC-420) |
+| no `user`, the image runs as root | UID and GID 65534 under `security_profile: restricted` (DEC-464) |
 | `restart: always`, `container_name`, `version` | not rendered |
 
 The compose example "With docker secrets" next to it reads the credentials

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RCP-502: the pod under Pod Security restricted, then /metrics on port 8080
+# RCP-549: the pod under Pod Security restricted, then /metrics on port 8080
 # through the Service opnsense-exporter with the instance label of the
 # compose example, and the exporter's request to a fake OPNsense API with
 # the key and secret of tests/target.yml as HTTP basic auth.
