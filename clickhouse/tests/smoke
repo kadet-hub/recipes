@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# RCP-556: the pod under Pod Security restricted, then from a pod of the
+# clickhouse image through the Service clickhouse the HTTP and native ports,
+# the user of tests/target.yml, a table and a KeeperMap table, and both again
+# after clickhouse-0 restarted.
+set -euo pipefail
+user=smoke
+password=smoke-password
+image=$(kubectl get statefulset clickhouse -o jsonpath='{.spec.template.spec.containers[?(@.name=="clickhouse")].image}')
+
+# PodSecurity admission warns on a dry run of the label when a running pod
+# violates the level, so this runs before the test pod starts.
+namespace=$(kubectl config view --minify -o jsonpath='{..namespace}')
+warnings=$(kubectl label --dry-run=server --overwrite namespace "$namespace" \
+  pod-security.kubernetes.io/enforce=restricted 2>&1 >/dev/null)
+[[ -z $warnings ]] || { echo "$warnings" >&2; exit 1; }
+
+# The image brings clickhouse-client and wget, so the test needs no other
+# image. The pod is restricted as well.
+kubectl run clickhouse-smoke --image="$image" --restart=Never --command \
+  --overrides='{"spec":{"securityContext":{"runAsNonRoot":true,"runAsUser":101,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"clickhouse-smoke","image":"'"$image"'","command":["sleep","900"],"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}}}]}}' \
+  >/dev/null
+trap 'kubectl delete pod clickhouse-smoke --wait=false >/dev/null' EXIT
+kubectl wait pod/clickhouse-smoke --for=condition=Ready --timeout=300s >/dev/null
+run() { kubectl exec clickhouse-smoke -- "$@"; }
+fail() { echo "$1" >&2; kubectl logs clickhouse-0 --tail=40 >&2 || true; exit 1; }
+# The query over the native port 9000 of the Service, as the user of the recipe.
+query() { run clickhouse-client --host clickhouse --port 9000 --user "$user" --password "$password" --database smoke --query "$1"; }
+
+# The Service gets the ready pod as its endpoint a moment after the pod is
+# ready. The last answer or error goes into the failure.
+reachable() {
+  local out
+  for _ in $(seq 30); do
+    out=$(run wget -q -O - http://clickhouse:8123/ping 2>&1) && [[ $out == Ok.* ]] && return
+    sleep 2
+  done
+  fail "/ping through the Service clickhouse on 8123: ${out:-no answer}"
+}
+
+reachable
+# HTTP port: the user and the password of the recipe, and a refused password.
+[[ $(run wget -q -O - "http://clickhouse:8123/?user=$user&password=$password&query=SELECT%201") == 1 ]] \
+  || fail "SELECT 1 over 8123 as $user failed"
+run wget -q -O /dev/null "http://clickhouse:8123/?user=$user&password=wrong&query=SELECT%201" 2>/dev/null \
+  && fail "a wrong password was accepted over 8123"
+# Native port: the database of the recipe is the default one of the user.
+[[ $(query 'SELECT currentDatabase()') == smoke ]] || fail "the default database of $user is not smoke"
+query 'CREATE TABLE IF NOT EXISTS t (k UInt32, v String) ENGINE = MergeTree ORDER BY k'
+query "INSERT INTO t VALUES (1, 'one'), (2, 'two')"
+[[ $(query 'SELECT count() FROM t') == 2 ]] || fail "the table t does not hold 2 rows"
+# The config.d files of the recipe and the option keeper: KeeperMap needs the
+# embedded Keeper and the path prefix of keeper.xml.
+query "CREATE TABLE IF NOT EXISTS m (k String, v String) ENGINE = KeeperMap('/lens/keeper-map/smoke') PRIMARY KEY k"
+query "INSERT INTO m VALUES ('a', 'b')"
+[[ $(query "SELECT v FROM m WHERE k = 'a'") == b ]] || fail "the KeeperMap table m lost its row"
+
+kubectl delete pod clickhouse-0 --wait >/dev/null
+kubectl wait pod/clickhouse-0 --for=create --timeout=60s >/dev/null
+kubectl wait pod/clickhouse-0 --for=condition=Ready --timeout=300s >/dev/null
+reachable
+# Both tables come back from the claim data: the MergeTree parts and the Keeper
+# log and snapshots below /var/lib/clickhouse.
+[[ $(query 'SELECT count() FROM t') == 2 ]] || fail "the table t lost its rows after the restart"
+[[ $(query "SELECT v FROM m WHERE k = 'a'") == b ]] || fail "the KeeperMap table m lost its row after the restart"
+# check reports the last line.
+echo "clickhouse answered over 8123 and 9000 through the Service clickhouse as the user of the recipe, refused a wrong password, stored a table and a KeeperMap table, and after clickhouse-0 restarted it still had both. The pod passes Pod Security restricted."

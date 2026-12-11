@@ -9945,6 +9945,95 @@ permissions on both sides.
 Not proven: a login through an OpenID Connect provider, persistence, the
 sidecars, more than one replica, and data sources other than TestData.
 
+## clickhouse
+
+ClickHouse is a column-oriented SQL database server. Clients send queries over an HTTP port (8123) or its native protocol (9000). ClickHouse/ClickHouse is Apache-2.0 and builds the image `docker.io/clickhouse/clickhouse-server`. The tag `26.9.6.6` is an index for amd64 and arm64, `sha256:eb4870e7ca7ed70c259eebfcfbee6cf797017f6b5436c2926bbbfe3d4d28486e`. It is the version that BerriAI/lens qualified Lens 0.5.0 against, in its compose file and in its Helm chart. The 26.9 line had the patch release v26.9.44.6 on 2026-12-02, so the pin is not the newest patch, and Renovate moves it.
+
+DEC-469: `clickhouse` is a designed recipe on `docker.io/clickhouse/clickhouse-server:26.9.6.6` (Designed recipes). The repository ClickHouse/ClickHouse holds Dockerfiles for the image below `docker/` and no deployment artifact of the server. Its root and `docker/` list none, and a code search for `Chart.yaml`, `kustomization.yaml`, `compose.yaml` and `docker-compose.yml` found none on 2026-12-03. The compose file of BerriAI/lens, `deploy/lens/compose.yaml` at v0.5.0, runs ClickHouse as a service of Lens, and its other services stop Compose sources: `credentials` has `network_mode: none` and bind-mounts the directory `.`. The Helm chart of BerriAI/lens renders a ClickHouse for Lens, which is Lens's artifact and not ClickHouse's (DEC-11). The recipe takes its settings from that compose file, from the chart's `_clickhouse.tpl` and from the entrypoint of the pinned image.
+
+The StatefulSet `clickhouse` runs the image's entrypoint with one replica and the claim `data`, `ReadWriteOnce` with `1Gi`, at `/var/lib/clickhouse`. The Service `clickhouse` has the ports `http` 8123 and `native` 9000. The image also declares 9009, the port that replicas of a table use among themselves. The recipe runs no replicas, so that port has no Service port. The readiness probe runs `clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" --query 'SELECT 1'`, the healthcheck of BerriAI/lens's compose file, every 5 seconds with a timeout of 5 seconds and 30 failures, so it proves the login too. The image has no `HEALTHCHECK`, and there is no liveness probe, as for a compose `healthcheck`.
+
+DEC-470: `clickhouse` mounts the ConfigMap `clickhouse` as the directory `/etc/clickhouse-server/config.d`. A target adds a file with `components.clickhouse.config_maps.config.data.<file>.value`, and the recipe needs no list of file names. The mount hides `docker_related_config.xml` of the image, which sets `listen_host` to `::` and `0.0.0.0` so that other pods reach the server. The recipe's file `listen.xml` sets the same, with `listen_try`. Without it the server listens on the loopback address only. Mounting each file with a `sub_path` was considered. It keeps the image's file, but the recipe would have to know every file name, and the generator has no loop over a mapping. An init container that copies the image's files and the ConfigMap's into an `emptyDir` was considered too. It adds a container and a volume for one file of three lines.
+
+The option `keeper` adds `keeper.xml`, the file `lens-keeper.xml` of the chart of BerriAI/lens 0.5.0: one ClickHouse Keeper in the server on port 9181 with its log and snapshots below `/var/lib/clickhouse/coordination`, the `zookeeper` connection to `127.0.0.1:9181` and `keeper_map_path_prefix` `/lens/keeper-map`. Lens keeps its state in KeeperMap tables, which ClickHouse creates only with a Keeper. The compose file of BerriAI/lens mounts the same content. The file is MIT, so the class file carries its license (RCP-42). The prefix keeps the name of the sources, so a ClickHouse volume of a Compose installation of Lens works with the recipe. It is an option and not part of the base recipe, because a recipe that wants no KeeperMap tables needs no Keeper. `lens` includes it, because only the recipe `lens` knows that it needs it (RCP-18). A `logging` option for `lens-logging.xml` was considered. That file only shortens the system logs, and a target sets it the way it sets any other file.
+
+DEC-471: `clickhouse` requires `applications.clickhouse.user`, `applications.clickhouse.database` and `applications.clickhouse.password`. It sets them as `CLICKHOUSE_USER`, `CLICKHOUSE_DB` and, through the Secret `clickhouse`, `CLICKHOUSE_PASSWORD`. `CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT` is `1`, as in both sources. The Secret also holds the key `url`, `http://<user>:<password>@clickhouse:8123`, as the `-app` Secret of the cnpg Cluster holds `uri` for `postgresql`. A client that takes one connection string, such as the chart of `lens`, reads it there. The password is part of a URL, so the recipe cannot encode a password with reserved characters, and the README says so, because omegaconf has no encoding resolver and a recipe may not register resolvers of its own. A default user `default` without a password was considered. The image's entrypoint then restricts the user to the loopback address. Defaults for the user and the database were considered. Neither source has a name that fits every consumer, and Lens's own name `lens` belongs to `lens`.
+
+DEC-472: `clickhouse` runs as UID, GID and `fsGroup` 101 under `security_profile: restricted`. 101 is the user `clickhouse` of the image. The entrypoint starts as root by default and switches to that user with `clickhouse su`. Started as another user, it skips its `chown` of the data directory and switches to the user it already is (`entrypoint.sh`, `id -u` not 0). The pod then writes only below `/var/lib/clickhouse`, which `fsGroup` opens, and to `/var/log/clickhouse-server`, `/etc/clickhouse-server/users.d` and `/tmp`, which the image makes writable for everyone. The entrypoint writes `users.d/default-user.xml` there from `CLICKHOUSE_USER`. A `readOnlyRootFilesystem` is therefore not set. A target changes the three IDs with `components.clickhouse.workload_security_context`.
+
+- RCP-554: `clickhouse` MUST run the image of its `Source` line as the StatefulSet `clickhouse` with one replica, as UID, GID and `fsGroup` 101 under `security_profile: restricted` (DEC-472), with the claim `data` at `/var/lib/clickhouse`, the Service `clickhouse` with the ports 8123 and 9000, and the readiness probe of DEC-469.
+
+  - Test: `check lint` (RCP-23); RCP-557
+  - Since: #211
+
+- RCP-555: `clickhouse` MUST set `CLICKHOUSE_USER` and `CLICKHOUSE_DB` from `applications.clickhouse.user` and `applications.clickhouse.database`, `CLICKHOUSE_PASSWORD` from the key `password` of the Secret `clickhouse`, whose value is `applications.clickhouse.password`, and `CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT` to `1`. It MUST leave the three parameters unset. The key `url` of the Secret MUST be `http://<user>:<password>@clickhouse:8123` (DEC-471).
+
+  The compile stops with `Interpolation key ... not found` until the target sets each parameter, the password as a ref (RCP-19, RCP-40).
+
+  - Test: `check lint` (RCP-262); RCP-557
+  - Since: #211
+
+- RCP-556: `clickhouse` MUST mount the ConfigMap `clickhouse` at `/etc/clickhouse-server/config.d` with the file `listen.xml`, and a file that a target adds to `components.clickhouse.config_maps.config.data` MUST be a file there (DEC-470). The option `keeper` MUST add `keeper.xml` with the Keeper of DEC-470.
+
+  - Test: RCP-557
+  - Since: #211
+
+- RCP-557: The `tests/smoke` of `clickhouse` MUST require no Pod Security warning from a server-side dry run of the label `pod-security.kubernetes.io/enforce: restricted` on its namespace. From a pod of the ClickHouse image under that profile and through the Service `clickhouse`, it MUST get `/ping` and `SELECT 1` over port 8123 as the user of `tests/target.yml` and get a refusal for a wrong password. Over port 9000 as that user, it MUST find the database of `tests/target.yml` as the user's default database and store 2 rows in a MergeTree table and one row in a KeeperMap table. Once the pod `clickhouse-0` was deleted and its successor is ready, it MUST read the 2 rows and the KeeperMap row again.
+
+  `tests/target.yml` includes the option `keeper`. The MergeTree rows come back after the restart only from the claim `data`, and so do the Keeper's log and snapshots that hold the KeeperMap row.
+
+  - Test: CI `check` job, report line `smoke`
+  - Since: #211
+
+- AC-531 (RCP-554 to RCP-557): `check clickhouse --level deploys` passes in CI on each Kubernetes minor, and its smoke test reads the rows after the restart. `tests/target.yml` without `applications.clickhouse.user`, `applications.clickhouse.database` or `applications.clickhouse.password` stops the compile with `Interpolation key` and that key.
+
+Not proven: replication, more than one replica, TLS on 8443 and 9440, an external Keeper, a client other than `clickhouse-client` and `wget`, a password with URL-reserved characters in the key `url`, and a UID other than 101.
+
+## lens
+
+Lens, BerriAI/lens, records the traces of AI agents and the calls of a LiteLLM gateway, shows them in a web UI and investigates failures. Agents send OTLP traces to it, a gateway sends spend logs, and the API and the UI share port 4318. Lens keeps everything in ClickHouse, and it needs a Keeper there. BerriAI/lens is MIT, except its directory `enterprise/`. It publishes the Helm chart `oci://ghcr.io/berriai/charts/lens` and the image `ghcr.io/berriai/lens`. The chart 0.5.0 is `sha256:cf74775db2fe7d9bb5c3e6f1ebc7789bbee101b140dfe02c9f870debd57bf33d` and pulls without credentials. Its `appVersion` is 0.5.0, whose image tag is an index for amd64 and arm64, `sha256:b9c572dbec3d293c46cbec0d0d968125d63e0cda2cabc254e56d405c805c9496`, built from the commit `cf002c7db96ae4eca1542cf26fee7b083d8d3859` of its label `org.opencontainers.image.revision`. BerriAI/lens had released 0.9.0 on 2026-12-03, so the pin is not the newest release, and Renovate moves it.
+
+DEC-481: `lens` is a chart recipe on `oci://ghcr.io/berriai/charts/lens:0.5.0` (DEC-10). The project ships a chart that it publishes with the image, so the recipe is not designed on the image (DEC-11). The compose file `deploy/lens/compose.yaml` of the same release is no source either, because its service `credentials` has `network_mode: none` and bind-mounts the directory `.`, which Compose sources stop on. The chart's ClickHouse is a template of Lens's own chart and renders as the StatefulSet `lens-clickhouse`. The recipe does not take it. It sets the chart's `clickhouseSecret` in `tests/values.yaml`, which suppresses the bundled ClickHouse and its init container `wait-for-clickhouse` and makes the chart read `CLICKHOUSE_URL` from a Secret. The recipe `clickhouse` runs the server instead (DEC-482).
+
+DEC-482: `lens` includes the recipes `clickhouse` and `clickhouse.keeper` in its `init.yml`, as `nextcloud` includes `postgresql` and `valkey` (Included recipes). Lens does not start without ClickHouse, so the include is no option, unlike `postgresql` of `litellm`, which LiteLLM can run without. The recipe reads `CLICKHOUSE_URL` from the key `url` of the Secret `clickhouse` and `CLICKHOUSE_DATABASE` from `applications.clickhouse.database`. A parent may not write the parameters of an included recipe (RCP-18), so a target sets `applications.clickhouse.user`, `database` and `password` and the README names them (RCP-51). `lens` includes the option `keeper` as well, because Lens creates KeeperMap tables at its start. On a server without a configured KeeperMap it stops with `StateStorage(StateFailed { status: 400, code: Some(36) })`, as the README of the chart documents. The recipe `lens` writes nothing into the component `clickhouse`, which RCP-18 forbids as well. Lens has no init container that waits for ClickHouse. The pod restarts until ClickHouse answers, as the chart's README describes for an external ClickHouse. An external ClickHouse through `clickhouseSecret` of the chart is not part of the recipe. Without the include there is no object to prove it with.
+
+DEC-483: `lens` requires `applications.lens.public_url`, `applications.lens.admin_token`, `applications.lens.gateway_secret` and `applications.lens.service_token`. The chart generates the three secrets at install with `randAlphaNum 64` and `lookup`, which a recipe cannot do. The gateway needs the same values as LiteLLM's `LENS_GATEWAY_SECRET` and `LITELLM_LENS_SERVICE_TOKEN`, and the administrator needs the token, so the recipe takes them from the target as refs and renders the Secrets `lens-admin`, `lens-gateway` and `lens-service` with the keys of the chart. Lens refuses a token of fewer than 32 characters. It stopped with `setup token must contain at least 32 characters` in a first run of the smoke test, and the chart's README asks for 32 for the other two. `public_url` is `LENS_PUBLIC_URL` and, as in the chart, `LITELLM_LENS_PUBLIC_URL`. The chart's default is `http://localhost:4318`, which no pod's browser reaches. The recipe renders the chart's gateway variables, as `gateway.enabled: true` does. An option `gateway` with those two variables and two Secrets was considered. The chart lists them before `CLICKHOUSE_URL`, and a class that an option adds would append them after it. `check` reports a different order of `env` as a difference outside its classes. A Lens without a gateway sets two arbitrary values of 32 characters.
+
+DEC-484: `lens` runs as UID, GID and `fsGroup` 65532 under `security_profile: restricted` with a read-only root filesystem and the memory-backed `emptyDir` `tmp` of 1Gi at `/tmp`, with the probes, the resources and the Service port `otlp` of the chart. 65532 is the user `nonroot` of the image, which the chart sets as well. The recipe sets neither `command` nor `args`, so the image's entrypoint `/usr/local/bin/node /app/agent-chat/dist/supervisor.js` runs. A target sets `components.lens.command` and `components.lens.args` to start Lens differently, such as after a wait for the gateway, and `components.lens.env` for the variables the chart does not set, such as `LENS_GATEWAY_URL`.
+
+- RCP-568: `lens` MUST render the Deployment `lens` and the Service `lens` as the chart of its `Source` line does with `tests/values.yaml`, with the Service port `otlp` 4318, UID, GID and `fsGroup` 65532 and the read-only root filesystem with the `emptyDir` at `/tmp` (DEC-484).
+
+  - Test: `check lens --level renders`; CI `check` job
+  - Since: #214
+
+- RCP-569: `lens` MUST set `CLICKHOUSE_URL` from the key `url` of the Secret `clickhouse` and `CLICKHOUSE_DATABASE` from `applications.clickhouse.database`. It MUST set `LENS_PUBLIC_URL` and `LITELLM_LENS_PUBLIC_URL` from `applications.lens.public_url`, and `LENS_ADMIN_TOKEN`, `LENS_GATEWAY_SECRET` and `LITELLM_LENS_SERVICE_TOKEN` from the Secrets `lens-admin`, `lens-gateway` and `lens-service`, whose values are `applications.lens.admin_token`, `applications.lens.gateway_secret` and `applications.lens.service_token`. It MUST leave the four parameters unset (DEC-483).
+
+  The compile stops with `Interpolation key ... not found` until the target sets each parameter, the three secrets as refs (RCP-19, RCP-40).
+
+  - Test: `check lens --level renders`; `check lint` (RCP-262)
+  - Since: #214
+
+- RCP-570: `lens` MUST include `recipes.clickhouse` and `recipes.clickhouse.keeper`, and its README MUST name `applications.clickhouse.user`, `applications.clickhouse.database` and `applications.clickhouse.password` as required parameters (RCP-51, DEC-482).
+
+  - Test: `check lint` (RCP-47, RCP-261); CI `check` job, report lines `included clickhouse`
+  - Since: #214
+
+- RCP-571: `lens` MUST NOT set `command` or `args` of the component `lens`, and a target that sets them MUST get them in the container (DEC-484).
+
+  - Test: manual: compiled with `components.lens.command` and `components.lens.args` set in a target, the container has both
+  - Since: #214
+
+- RCP-572: The `tests/smoke` of `lens` MUST require no Pod Security warning from a server-side dry run of the label `pod-security.kubernetes.io/enforce: restricted` on its namespace. From a pod of the Lens image under that profile and through the Service `lens`, it MUST get `/health/ready` and `/ui/`, get 401 from `/lens` without the admin token of `tests/target.yml` and an empty list of lenses with it. It MUST create a tracing key, send a trace with it to `/v1/traces` and list that trace with the admin token. Once the pod `clickhouse-0` was deleted and the Deployment `lens` restarted, it MUST list the trace again.
+
+  The trace reaches ClickHouse only through the connection string of the Secret `clickhouse`, and Lens creates its tables with KeeperMap, so the test proves the include of RCP-570. After the restart the trace comes from the claim `data` of the included recipe.
+
+  - Test: CI `check` job, report line `smoke`
+  - Since: #214
+
+- AC-534 (RCP-568 to RCP-572): `check lens --level deploys` passes in CI on each Kubernetes minor, and its smoke test lists the trace after the restart. `tests/target.yml` without `applications.lens.public_url`, `admin_token`, `gateway_secret`, `service_token` or `applications.clickhouse.user`, `database` or `password` stops the compile with `Interpolation key` and that key.
+
+Not proven: the connection of a LiteLLM gateway, the sign-in with LiteLLM, investigations with an analysis model, signals, the calculation sandbox, a route or Ingress in front of the Service, an external ClickHouse, and a Lens without a gateway.
+
 ## Migration
 
 Replacing a running Helm release cannot be a plain `kubectl apply`:
@@ -11210,3 +11299,5 @@ feature's design (OQ-6).
 | kube-prometheus-stack | chart `kube-prometheus-stack` 94.4.2 of prometheus-community/helm-charts, Prometheus Operator v0.95.2, Prometheus v3.16.0, Alertmanager v0.35.1, no Grafana, exporters, default rules or admission webhooks (DEC-387 to DEC-389), requires `kube-prometheus-stack-crds` (DEC-390), `kubernetes` generator 1.16.0, `prometheus-operator` generator 1.1.7, level `deploys` (RCP-467 to RCP-469) |
 | alloy | chart `alloy` 1.16.0 of grafana/helm-charts, Alloy v1.22.0 as a syslog receiver on 1514/TCP and 1514/UDP pushing to the Service `loki`, one Deployment without the PodLogs CRD and RBAC (DEC-400), reloader image by tag in `tests/values.yaml` (DEC-401), tenant `fake` (DEC-402), `kubernetes` generator 1.16.0, level `deploys` (RCP-480, RCP-481) |
 | grafana | chart `grafana` 14.7.1 of grafana-community/helm-charts, Grafana 13.3.2 without sidecars, data sources from `applications.grafana.datasources` and dashboards from the ConfigMap `grafana-dashboards-default` (DEC-440), admin password from the target (DEC-441), option `oidc` through `GF_AUTH_GENERIC_OAUTH_*` (DEC-442), `kubernetes` generator 1.16.0, level `deploys` (RCP-520 to RCP-522) |
+| clickhouse | `docker.io/clickhouse/clickhouse-server` 26.9.6.6, designed on the image (DEC-469), `config.d` as the ConfigMap `clickhouse` and the option `keeper` (DEC-470), `user`, `database` and `password` required, the Secret `clickhouse` with the key `url` (DEC-471), UID 101 under `restricted` (DEC-472), claim `data` 1Gi, `kubernetes` generator 1.16.0, level `deploys` (RCP-554 to RCP-557) |
+| lens | chart `lens` 0.5.0 of BerriAI/lens at `oci://ghcr.io/berriai/charts/lens` (DEC-481), includes `clickhouse` and its option `keeper` (DEC-482), `public_url`, `admin_token`, `gateway_secret` and `service_token` required (DEC-483), UID 65532 under `restricted` with a read-only root filesystem, no `command` or `args` set (DEC-484), `kubernetes` generator 1.16.0, level `deploys` (RCP-568 to RCP-572) |

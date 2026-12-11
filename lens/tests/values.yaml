@@ -1,0 +1,10 @@
+# The chart with an external ClickHouse: the Secret clickhouse of the recipe
+# clickhouse holds the key url.
+clickhouseSecret:
+  name: clickhouse
+  key: url
+image:
+  digest: ""
+publicUrl: https://lens.example.com
+gateway:
+  enabled: true

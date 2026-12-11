@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# RCP-572: the pod under Pod Security restricted, then from a pod of the lens
+# image through the Service lens on port 4318 the readiness endpoint, the UI,
+# the access control, a tracing key and a trace stored in ClickHouse, and the
+# trace again after clickhouse-0 and the pod of lens restarted.
+set -euo pipefail
+url=http://lens:4318
+# The admin token of tests/target.yml.
+token=smoke-admin-token-0123456789abcdef0123456789
+image=$(kubectl get deployment lens -o jsonpath='{.spec.template.spec.containers[?(@.name=="lens")].image}')
+trace_id=11112222333344445555666677778888
+
+# PodSecurity admission warns on a dry run of the label when a running pod
+# violates the level, so this runs before the test pod starts.
+namespace=$(kubectl config view --minify -o jsonpath='{..namespace}')
+warnings=$(kubectl label --dry-run=server --overwrite namespace "$namespace" \
+  pod-security.kubernetes.io/enforce=restricted 2>&1 >/dev/null)
+[[ -z $warnings ]] || { echo "$warnings" >&2; exit 1; }
+
+# The image brings curl, so the test needs no other image. The pod is
+# restricted as well.
+kubectl run lens-smoke --image="$image" --restart=Never --command \
+  --overrides='{"spec":{"securityContext":{"runAsNonRoot":true,"runAsUser":65532,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"lens-smoke","image":"'"$image"'","command":["sleep","900"],"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}}}]}}' \
+  >/dev/null
+trap 'kubectl delete pod lens-smoke --wait=false >/dev/null' EXIT
+kubectl wait pod/lens-smoke --for=condition=Ready --timeout=300s >/dev/null
+run() { kubectl exec lens-smoke -- "$@"; }
+fail() { echo "$1" >&2; kubectl logs deployment/lens --tail=40 >&2 || true; exit 1; }
+# The HTTP status of a GET, without or with the admin token.
+status() { run curl -s -o /dev/null -w '%{http_code}' "$@"; }
+admin() { run curl -fsS -H "Authorization: Bearer $token" "$@"; }
+
+# The Service gets the ready pod as its endpoint a moment after the pod is
+# ready. The last status goes into the failure.
+reachable() {
+  local out=
+  for _ in $(seq 60); do
+    out=$(status "$url/health/ready" 2>&1) && [[ $out == 200 ]] && return
+    sleep 2
+  done
+  fail "/health/ready through the Service lens: ${out:-no answer}"
+}
+traces() { admin "$url/v1/traces?include_internal=true" | jq -r '.data[].trace_id'; }
+
+reachable
+[[ $(run curl -fsS "$url/ui/" | wc -c) -gt 0 ]] || fail "/ui/ is empty"
+[[ $(status "$url/lens") == 401 ]] || fail "/lens without the token was not refused with 401"
+[[ $(admin "$url/lens" | jq '.lenses | length') == 0 ]] || fail "/lens with the token does not list 0 lenses"
+
+key=$(admin -H 'Content-Type: application/json' --data '{"name":"smoke"}' "$url/lens/admin/tracing/keys" | jq -er .key) \
+  || fail "no tracing key"
+now=$(date +%s)000000000
+body=$(jq -n --arg now "$now" --arg id "$trace_id" '{resourceSpans:[{resource:{attributes:[{key:"service.name",value:{stringValue:"smoke"}}]},scopeSpans:[{spans:[{traceId:$id,spanId:"1111222233334444",name:"Smoke trace",startTimeUnixNano:$now,endTimeUnixNano:$now,attributes:[{key:"gen_ai.operation.name",value:{stringValue:"invoke_agent"}},{key:"gen_ai.agent.name",value:{stringValue:"smoke"}}],status:{code:1}}]}]}]}')
+# Lens accepts a trace once its storage is ready, so the first posts may fail.
+for i in $(seq 30); do
+  run curl -fsS -H "Authorization: Bearer $key" -H 'Content-Type: application/json' --data-binary "$body" "$url/v1/traces" >/dev/null && break
+  [[ $i -lt 30 ]] || fail "the trace was not accepted"
+  sleep 2
+done
+for i in $(seq 30); do
+  [[ $(traces) == "$trace_id" ]] && break
+  [[ $i -lt 30 ]] || fail "the trace $trace_id is not listed"
+  sleep 2
+done
+
+# Lens keeps its traces and its state in ClickHouse, whose data is on the claim data.
+kubectl delete pod clickhouse-0 --wait >/dev/null
+kubectl wait pod/clickhouse-0 --for=create --timeout=60s >/dev/null
+kubectl wait pod/clickhouse-0 --for=condition=Ready --timeout=300s >/dev/null
+kubectl rollout restart deployment/lens >/dev/null
+kubectl rollout status deployment/lens --timeout=300s >/dev/null
+reachable
+for i in $(seq 30); do
+  [[ $(traces) == "$trace_id" ]] && break
+  [[ $i -lt 30 ]] || fail "the trace $trace_id is gone after the restart"
+  sleep 2
+done
+# check reports the last line.
+echo "lens served its UI through the Service lens, refused /lens without the token, took a trace with a tracing key and listed it, and after clickhouse-0 and lens restarted it still had the trace. The pod passes Pod Security restricted."
