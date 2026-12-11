@@ -1,0 +1,13 @@
+classes:
+  - recipes.clickhouse
+  - recipes.clickhouse.keeper
+parameters:
+  namespace: clickhouse
+  kapitan:
+    vars:
+      target: clickhouse
+  applications:
+    clickhouse:
+      user: smoke
+      database: smoke
+      password: smoke-password

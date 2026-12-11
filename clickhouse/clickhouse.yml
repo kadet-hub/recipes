@@ -1,0 +1,72 @@
+parameters:
+  components:
+    clickhouse:
+      application: clickhouse
+      type: statefulset
+      # renovate: Source
+      image: docker.io/clickhouse/clickhouse-server:26.9.6.6@sha256:eb4870e7ca7ed70c259eebfcfbee6cf797017f6b5436c2926bbbfe3d4d28486e
+      security_profile: restricted
+      # The image's user clickhouse. The entrypoint skips its chown and user
+      # switch when it does not start as root (DEC-472).
+      workload_security_context:
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+      ports:
+        http:
+          container_port: 8123
+          service_port: 8123
+        native:
+          container_port: 9000
+          service_port: 9000
+      service:
+        type: ClusterIP
+      env:
+        CLICKHOUSE_USER: ${applications.clickhouse.user}
+        CLICKHOUSE_DB: ${applications.clickhouse.database}
+        CLICKHOUSE_PASSWORD:
+          secretKeyRef:
+            key: password
+        CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      secrets:
+        credentials:
+          string_data:
+            password:
+              value: ${applications.clickhouse.password}
+            url:
+              value: http://${applications.clickhouse.user}:${applications.clickhouse.password}@clickhouse:8123
+      healthcheck:
+        readiness:
+          type: command
+          command:
+            - sh
+            - -c
+            - clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" --query 'SELECT 1' >/dev/null
+          period_seconds: 5
+          timeout_seconds: 5
+          failure_threshold: 30
+      # config.d holds the files below and the ones the target adds. A
+      # ConfigMap mounted there hides the image's docker_related_config.xml, so
+      # listen.xml replaces it (DEC-470).
+      config_maps:
+        config:
+          mount: /etc/clickhouse-server/config.d
+          data:
+            listen.xml:
+              value: |
+                <clickhouse>
+                    <listen_host>::</listen_host>
+                    <listen_host>0.0.0.0</listen_host>
+                    <listen_try>1</listen_try>
+                </clickhouse>
+      volume_mounts:
+        data:
+          mount_path: /var/lib/clickhouse
+      volume_claims:
+        data:
+          spec:
+            accessModes:
+              - ReadWriteOnce
+            resources:
+              requests:
+                storage: 1Gi
