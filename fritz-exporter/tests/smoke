@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# RCP-546: the exporter's /metrics through the Service fritz-exporter on port
+# 9787 reports the device "smoke" of tests/target.yml as unreachable. The name
+# comes only from the config file in the Secret, and the exporter answers on
+# the pod's address only with that file's listen_address. The pod passes Pod
+# Security restricted.
+set -euo pipefail
+ns=$(kubectl config view --minify -o jsonpath='{..namespace}')
+metrics() {
+  kubectl get --raw "/api/v1/namespaces/$ns/services/fritz-exporter:metrics/proxy/metrics"
+}
+want='fritz_device_reachable{friendly_name="smoke"} 0.0'
+# The Service gets the pod as its endpoint a moment after it is ready.
+out=
+for _ in $(seq 30); do
+  out=$(metrics 2>&1) && grep -qxF "$want" <<<"$out" && break
+  sleep 2
+done
+grep -qxF "$want" <<<"$out" || {
+  tail -n 20 <<<"$out" >&2
+  kubectl logs deployment/fritz-exporter --tail=40 >&2 || true
+  exit 1
+}
+# PodSecurity admission warns on a dry run of the label when a running pod violates the level.
+warnings=$(kubectl label --dry-run=server --overwrite namespace "$ns" \
+  pod-security.kubernetes.io/enforce=restricted 2>&1 >/dev/null)
+[[ -z $warnings ]] || { echo "$warnings" >&2; exit 1; }
+# check reports the last line.
+echo "/metrics through the Service fritz-exporter reports the device smoke of the config Secret as unreachable. The pod passes Pod Security restricted."
