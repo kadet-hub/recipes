@@ -17,4 +17,5 @@ echo "written by tests/smoke" | get -u "admin:$password" -T - "$url/remote.php/d
 [[ $(get -u "admin:$password" "$url/remote.php/dav/files/admin/smoke.txt") == "written by tests/smoke" ]]
 locking=$(kubectl exec deployment/nextcloud -c nextcloud -- su -s /bin/sh -c "php /var/www/html/occ config:system:get memcache.locking" www-data)
 [[ $locking == '\OC\Memcache\Redis' ]]
-echo "status.php installed, WebDAV write and read through the Gateway, locking in Valkey"
+kubectl wait deployment/nextcloud-imaginary --for=condition=Available --timeout=120s >/dev/null
+echo "status.php installed, WebDAV write and read through the Gateway, locking in Valkey, imaginary available"

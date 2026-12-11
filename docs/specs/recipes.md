@@ -1293,6 +1293,10 @@ What the table does not map is a gap, and so is each of these:
   Revised in #115: an `emptyDir` at `/tmp` of a read-only service that
   writes there, for navidrome (DEC-215). Revised in #141: `-h 127.0.0.1`
   for a `pg_isready` health check, for miniflux (DEC-334).
+  Revised in #198: `gitlab` keeps nginx's port 80 as its
+  Service port and renders no SSH port (DEC-444), and probes
+  `/users/sign_in` in place of its `healthcheck` (DEC-446), exceptions
+  for one recipe.
 
   - Test: manual: review against the compose file
   - Since: #8; included recipe, directory bind mount, `HEALTHCHECK`: #63;
@@ -1300,7 +1304,7 @@ What the table does not map is a gap, and so is each of these:
     `cap_add`: #68; `init`, wait for the database: #91; file the image
     carries: #118; `.env`, configuration directory, `aliases`,
     `read_only`, `tmpfs`: #117; `/tmp` of a read-only service: #115;
-    `pg_isready` over TCP: #141
+    `pg_isready` over TCP: #141; gitlab's ports and probes: #198
 
 - RCP-38: A compose recipe MUST be at level `deploys`. `check lint` MUST
   fail on an RBAC object in the compiled recipe, on a workload whose
@@ -2180,7 +2184,7 @@ files. The rest waits for later recipes or options (OQ-12):
 | SMTP | option `mail` | the chart's `nextcloud.mail` (DEC-347) |
 | notify_push | not rendered | the chart has no support; the Client Push app needs its own daemon (nextcloud/notify_push) behind a path of the route |
 | Office | not rendered | Collabora publishes `oci://ghcr.io/collaboraonline/charts/collabora-online`; ONLYOFFICE-based servers such as Euro-Office also need RabbitMQ |
-| imaginary | not rendered | the chart's `imaginary.enabled` can become an option; previews work without it |
+| imaginary | option `imaginary` | the chart's `imaginary.enabled` (DEC-485); previews work without it |
 | Metrics | not rendered | the chart's `metrics.enabled` can become an option |
 | Backups | not rendered | the object store, the snapshot class and the backup tool belong to the cluster; the README says how (DEC-18, RCP-64) |
 | More replicas | not rendered | the chart's `Recreate` strategy and ReadWriteOnce claims allow one pod |
@@ -2232,6 +2236,40 @@ only in `config.php` on the claim, where no target can declare it.
   - Test: `check nextcloud`; manual: compile of `tests/target.yml`
     without the option, compared with its compile at #173
   - Since: #177
+
+### The option `imaginary`
+
+The option `imaginary`, which a target includes as
+`recipes.nextcloud.imaginary`, renders what the chart renders with
+`imaginary.enabled`: the Deployment and the Service `nextcloud-imaginary`.
+The container runs `docker.io/h2non/imaginary:1.2.4`, the chart's default,
+pinned by digest, on port 9000 as user 1000 and with the chart's `/health`
+probes. The Service listens on port 80, as the chart's does.
+
+DEC-485: The option renders the chart's objects and does not configure
+Nextcloud. The chart's `imaginary.enabled` sets no `preview_imaginary_url`
+and no preview provider, and the image has no variable for the provider
+list. `enabledPreviewProviders` is an array in `config.php`, and the
+`NC_` variables that Nextcloud reads take only strings (`Config.php` of
+nextcloud/server `stable35`). A target therefore sets
+`NC_preview_imaginary_url` in `components.nextcloud.env` and lists
+`OC\Preview\Imaginary` in `enabledPreviewProviders`, as the README says.
+Rendering a ConfigMap with that list was considered. It would write a
+`*.config.php` that overrides the admin's settings, as the option `mail`
+does for the mail server, for a setting that the chart leaves alone.
+
+- RCP-573: With the option `imaginary`, `nextcloud` MUST render the
+  Deployment and the Service `nextcloud-imaginary` that the chart renders
+  with `imaginary.enabled`. Without the option, it MUST compile to the
+  same files as before the option existed.
+
+  `tests/target.yml` includes the option, and `tests/values.yaml` sets
+  `imaginary.enabled`. The smoke test waits for the Deployment to be
+  available and does not request a preview.
+
+  - Test: `check nextcloud`; manual: compile of `tests/target.yml`
+    without the option, compared with its compile at #177
+  - Since: #210
 
 ### Backups
 
@@ -2395,6 +2433,38 @@ lists the two statements in the same order.
   Kubernetes minor, and its smoke test reports `earthdistance`. On a
   cluster kept with `--keep`, `tests/smoke` fails after
   `DROP EXTENSION earthdistance` as superuser.
+
+### The option `createdb`
+
+GitLab's setup on an empty database runs Rails' `db:create` before it
+loads the schema (`gitlab:setup` in `lib/tasks/gitlab/setup.rake` of
+GitLab 19.5.5). PostgreSQL checks the role attribute `CREATEDB` before it
+looks for the database, so for `app` the command failed on kind with
+`permission denied to create database`, although the database existed,
+and the image's start stopped. With the attribute, Rails reported
+`Database 'app' already exists` and went on. GitLab's installation from
+source creates its database user with `CREATEDB`.
+
+The option `createdb`, included as `recipes.postgresql.createdb`, adds
+`ALTER ROLE <owner> CREATEDB` to the Cluster's `postInitApplicationSQL`, as
+DEC-46 does for `vector`, with the owner from
+`applications.postgresql.owner`. On a Cluster that exists already it does
+nothing, and a superuser runs the statement by hand. `tests/target.yml`
+includes it after `earthdistance`, and `tests/values.yaml` lists the
+statement third.
+
+- RCP-528: With the option `createdb`, `postgresql` MUST render its Cluster
+  with `ALTER ROLE <owner> CREATEDB` in
+  `bootstrap.initdb.postInitApplicationSQL`, and without it MUST NOT. Its
+  `tests/smoke` MUST, as the owner, require `rolcreatedb` in `pg_roles`.
+
+  - Test: `check postgresql`; CI `check` job, report line `smoke`;
+    manual: a compile of `tests/target.yml` without the option
+  - Since: #198
+
+- AC-522 (RCP-528): `check postgresql --level deploys` passes in CI on each
+  Kubernetes minor, and its smoke test reports that `app` may create
+  databases.
 
 ## Immich
 
@@ -9912,7 +9982,7 @@ permissions on both sides.
   Service `grafana` on port 80 (DEC-440, DEC-441).
 
   - Test: `check grafana --level renders`
-  - Since: tbd
+  - Since: #234
 
 - RCP-521: The option `oidc` MUST set `GF_AUTH_GENERIC_OAUTH_ENABLED`, the
   client ID, the scopes, the authorization, token and userinfo endpoints
@@ -9922,7 +9992,7 @@ permissions on both sides.
 
   - Test: `check grafana --level renders`, whose target includes the
     option; RCP-522
-  - Since: tbd
+  - Since: #234
 
 - RCP-522: The `tests/smoke` of `grafana` MUST find `/api/health` ok with
   the version of the image tag, read the provisioned data source, its
@@ -9936,7 +10006,7 @@ permissions on both sides.
   and that Grafana holds a client secret, not a login.
 
   - Test: CI `check` job, report line `smoke`
-  - Since: tbd
+  - Since: #234
 
 - AC-520 (RCP-520 to RCP-522): `check grafana --level deploys` passes in
   CI on each Kubernetes minor, with only the classes Selector scheme and
@@ -10065,6 +10135,376 @@ measurement of a busy node.
 Not proven: the metric families other than `memory`, nodes with the Docker
 runtime or CRI-O, cgroup v1, the resources on a node with many containers,
 and a pod on a node with a `NoSchedule` taint.
+## GitLab
+
+GitLab is a Git server with issues, merge requests and CI. GitLab Inc.
+ships GitLab CE as the Omnibus image `gitlab/gitlab-ce`, which runs it
+with its own PostgreSQL and Redis in one container, and as the chart
+`gitlab` of `https://charts.gitlab.io/`. sameersbn/docker-gitlab, MIT,
+builds GitLab CE from source into the image `docker.io/sameersbn/gitlab`.
+It runs nginx, Puma, Sidekiq, Workhorse, Gitaly, gitlab-shell, sshd and
+cron under supervisord in one container, with PostgreSQL and Redis
+outside it. Its tag `19.5.5`, commit
+`d03fbcedffc0c3eb76e5a13120ad772e6c110383` of 2026-11-12, was the newest
+with an image on 2026-11-18. The tag `19.5.6` of that morning had no image
+on Docker Hub yet. The image tag `19.5.5` is one manifest for linux/amd64,
+`sha256:65b58defc2d1bf864b32532a28a848f88e6459ab7dcee43ba046c19ff1e9db04`,
+1.87 GiB compressed and 7.08 GB unpacked, without `HEALTHCHECK` and
+`USER`. Its label `org.label-schema.vcs-ref` is `19.5.5`. Docker Hub
+listed 980 tags of `sameersbn/gitlab` on 2026-11-18, fewer than the 1000
+past which Renovate gets no release timestamps, so the image needs no
+package rule yet.
+
+DEC-443: `gitlab` takes `docker-compose.yml` at the root of
+sameersbn/docker-gitlab at the tag `19.5.5`, SHA-256
+`bbffbaf5513e923529fbb157dd0186b7e2874503e7048d8535c9effa8eacf31a`, which
+runs `sameersbn/gitlab:19.5.5`. That is a third party's packaging of
+GitLab, and the reason DEC-11 gives against a third party's chart applies
+to it: the recipe carries sameersbn's choices, such as one container for
+every GitLab process, and follows releases that GitLab does not make. The
+recipe is for installations that run this image already. It keeps the
+image's data directory `/home/git/data`, its variables and its keys, so
+such an installation moves to a cluster with its data directory and its
+database as they are. A designed recipe on GitLab's Omnibus image was
+considered. It would follow GitLab's own releases, but the image keeps its
+data in `/etc/gitlab`, `/var/opt/gitlab` and `/var/log/gitlab` and takes
+its settings as Ruby in `GITLAB_OMNIBUS_CONFIG`, so the data of this image
+reaches it only through a backup and restore. GitLab's chart was
+considered too. Chart 10.5.7 for GitLab 19.5.6 lists 14 dependencies,
+among them cert-manager, Prometheus, GitLab Runner, an NGINX ingress
+controller, Traefik, HAProxy and Envoy Gateway, and every enabled one
+would be a recipe of its own (DEC-12). The recipe takes the name
+`gitlab`, so a recipe on GitLab's own image or chart would need another.
+
+The service `gitlab` becomes the StatefulSet `gitlab` with the claim
+template `data` at `/home/git/data`, the compose file's named volume
+`gitlab-data`, so its claim is `data-gitlab-0`. The services `postgresql`
+and `redis` become the included recipes `postgresql`, with its option
+`createdb` (DEC-448), and `valkey` (DEC-20). GitLab reads the database's
+host, name, user and password from the Secret `<cluster>-app` of
+`postgresql`, where the compose file sets `postgresql`,
+`gitlabhq_production`, `gitlab` and `password`. GitLab 19.5.5 needs
+PostgreSQL 17 or later (`MINIMUM_POSTGRES_VERSION` in
+`lib/gitlab/database.rb`), and the image has tested up to 17.11
+(`POSTGRESQL_SERVER_TESTED_VERSION_MAXIMUM` in its `Dockerfile`).
+`postgresql` runs 18.6, for which the image logs a warning and starts.
+GitLab's `db/structure.sql` creates the extensions `btree_gist` and
+`pg_trgm`, which the compose file's `DB_EXTENSION` names. PostgreSQL trusts
+both, so the database's owner creates them. The compose file's
+`PG_PARAM_MAX_LOCKS_PER_TRANSACTION=128` is a setting of its PostgreSQL
+image, which `postgresql` does not take (DEC-12). PostgreSQL's default is
+64, and a target sets 128 in the Cluster's `postgresql.parameters`.
+
+`gitlab` sets each variable of the service's `environment` with its value,
+as `linkding` does with `.env.sample`, except where a Secret or the
+cluster gives another. The compose file's example values stay, such as
+`TZ=Asia/Kolkata`, `GITLAB_BACKUP_SCHEDULE=daily` and the SMTP and IMAP
+servers of Gmail. `SMTP_PASS`, `IMAP_PASS`, the OAuth providers' secrets
+and `GITLAB_ROOT_PASSWORD` are credentials that the image reads only with
+SMTP, IMAP and OAuth on, or that the compose file leaves empty, so the
+recipe leaves them out, as DEC-306 leaves out a credential that no service
+uses. The image starts as root, configures the container and drops to the
+user `git` for GitLab, while nginx, sshd and cron stay root, so the
+target's namespace needs the Pod Security level `baseline`.
+
+`gitlab` requires the six `GITLAB_SECRETS_*` of the compose file as
+parameters. The image stops without `GITLAB_SECRETS_DB_KEY_BASE`,
+`GITLAB_SECRETS_SECRET_KEY_BASE` and `GITLAB_SECRETS_OTP_KEY_BASE`
+(`gitlab_configure_secrets` in `assets/runtime/functions`). It writes all
+six into `config/secrets.yml` at every start, which is not on the claim.
+Without the three `GITLAB_SECRETS_ACTIVE_RECORD_ENCRYPTION_*`, GitLab
+generates new keys at each start, and its README warns that the data
+encrypted with the old ones becomes unreadable.
+
+DEC-444: `gitlab` renders nginx's port 80 as the port `http` and the
+Service `gitlab` on port 80, and no port for SSH. The compose file
+publishes port 80 as 10080 and sshd's port 22 as 10022, and sets
+`GITLAB_PORT` and `GITLAB_SSH_PORT` to those host ports for the URLs that
+GitLab generates. The recipe sets both variables empty, so the image
+derives 80, or 443 with `GITLAB_HTTPS`, and 22 (`env-defaults`), the
+ports of a route or Ingress in front of the Service. Git over SSH needs a
+TCP route or a LoadBalancer for port 22, which only the target can choose,
+and Git over HTTP covers clone and push. sshd still runs in the pod, and
+the Service does not reach it. The Service port 10080 was considered. It
+is the compose file's host port, which says nothing in a cluster. An
+option `ssh` was considered too. It would add the port that a target sets
+as `components.gitlab.ports.ssh` as well.
+
+DEC-445: GitLab authenticates to Valkey with the password of `valkey`,
+which it reads from `REDIS_PASSWORD` through a template of `resque.yml`
+that the ConfigMap `gitlab` mounts over the image's. The image has no
+setting for a Redis password. Its template
+`assets/runtime/config/gitlabhq/resque.yml`, SHA-256
+`685f143b6435c93d6e80970b425635db3d7489d569b9c39e7c0863064fafd357`, holds
+`redis://{{REDIS_HOST}}:{{REDIS_PORT}}/{{REDIS_DB_NUMBER}}`, and its start
+waits for `redis-cli ping` without a password, which `redis-cli` 7.0.15 of
+the image ends with status 0 also on `NOAUTH`, so that wait needs no
+password. Every Redis client of
+GitLab 19.5.5 takes its URL from `config/resque.yml` unless
+`config/redis.yml` or `config/redis.<store>.yml` exist, which the image
+does not write, and evaluates the file with ERB (`read_yaml` in
+`lib/gitlab/redis/wrapper.rb`). ActionCable connects through the same
+class (`config/initializers/action_cable.rb`). The recipe's template
+writes the password into the URL with
+`<%= ERB::Util.url_encode(ENV["REDIS_PASSWORD"]) %>`, and `REDIS_PASSWORD`
+comes from the Secret `valkey-auth`. The password therefore stays out of
+the ConfigMap and may contain any character. At every start the image
+copies the template to `config/resque.yml` and fills in the placeholders
+(`install_template` and `update_template` in `assets/runtime/functions`).
+Valkey without a password, as the compose file runs Redis, was
+considered. `valkey` requires one, and a parent does not change an
+included recipe (DEC-12). A Secret with the whole `resque.yml` and the
+password interpolated was considered too. The URL would carry the
+password unencoded, so it would have to consist of letters and digits, as
+for `open-webui` (DEC-78). The image's own directory for templates,
+`/home/git/data/config`, was considered as well. It is on the claim, which
+a moved installation brings along. Without the template, on kind,
+`/users/sign_in` answered 500 with `NOAUTH Authentication required`, and
+the pod did not become ready.
+
+DEC-446: `gitlab` gets `/users/sign_in` on port `http` as its readiness
+probe, with the compose file's interval of 5 minutes, timeout of 10
+seconds and 3 retries, and as its startup probe every 10 seconds with up
+to 360 failures, an hour. The compose file's `healthcheck` runs
+`/usr/local/sbin/healthcheck`, which the image writes at start: `curl` on
+`/-/liveness` of `127.0.0.1`, over HTTPS when `GITLAB_HTTPS` is `true` and
+`SSL_SELF_SIGNED` is `false` (`generate_healthcheck_script` in
+`assets/runtime/functions`). Behind a load balancer that terminates TLS,
+the image's README sets `GITLAB_HTTPS` to `true` with no certificate in
+the container, and nginx then listens on port 80 only, so that check fails
+on a working GitLab. In the pod of the proof, `curl` on
+`https://127.0.0.1/-/liveness` failed with `Connection refused`. As a probe
+it would keep the pod out of the Service behind such a route or Ingress.
+`/users/sign_in` answers 200 without a login once nginx, Workhorse, Puma
+and the database answer, with either setting. `/-/liveness` and
+`/-/readiness` answer only GitLab's monitoring IP whitelist,
+`127.0.0.0/8` by default, which the kubelet is not in.
+
+The first start sets up the database with `gitlab:setup`. On kind with
+the image pulled, `/users/sign_in` first answered 200 four minutes and 11
+seconds after the container started. Without the startup probe the
+readiness probe would run every 5 minutes from the container's start, and
+the pod would become ready up to 5 minutes after GitLab. The kubelet runs
+the readiness probe as soon as the startup probe has passed: nginx logged
+both requests in the same second, and the pod was ready then. The image
+runs `gitlab:setup` only on a database without tables, so a container
+ended while it runs leaves a database that the next start does not set up.
+The hour leaves room for slower nodes and for the migrations of an
+upgrade on a large database. There is no liveness probe, as for a compose
+`healthcheck`.
+
+DEC-447: `gitlab` leaves `GITLAB_ROOT_PASSWORD` unset and requires no
+parameter for it. The compose file sets it empty, and GitLab then gives
+`root` a random password that it does not print
+(`db/fixtures/production/003_admin.rb`). GitLab reads the variable only in
+`gitlab:setup`, which the image runs on a database without tables, so for
+an installation that brings its database it does nothing. A target sets it
+before the first start, or sets root's password in the pod with the rake
+task `gitlab:password:reset`. A required parameter, as `linkding` and
+`gotify` have for their first user (DEC-341, DEC-344), was considered. It
+would be a credential that every moved installation sets without effect.
+
+DEC-448: `gitlab` includes `postgresql` with its option `createdb`, so
+the owner `app` may create databases (PostgreSQL with pgvector). The
+image's `gitlab:setup` runs Rails' `db:create`, which stopped the first
+start on kind without the attribute, although the database existed. The
+superuser of `postgresql`'s Secret `<cluster>-superuser` was considered.
+GitLab would own its tables as superuser. A target-level
+`postInitApplicationSQL` was considered too. Every new installation would
+have to know it, while the option is one class line in the recipe.
+
+- RCP-523: The `Source` line of `gitlab` MUST name `docker-compose.yml` of
+  sameersbn/docker-gitlab at the commit of the tag `<version>`, with the
+  file's SHA-256, and `gitlab` MUST run `docker.io/sameersbn/gitlab` with
+  that tag, pinned to the digest of its linux/amd64 image.
+
+  Renovate moves tag and commit of the `Source` line and the image in one
+  pull request (RCP-16), and the SHA-256 by hand.
+
+  - Test: `check lint`; CI `check` job, report line `compose`
+  - Since: #198
+
+- RCP-524: `gitlab` MUST run the StatefulSet `gitlab` with one claim
+  template, `data`, at `/home/git/data`, the container port 80 named
+  `http`, the Service `gitlab` of type `ClusterIP` on port 80 and no port
+  22 (DEC-444), and the probes of DEC-446.
+
+  A target that moves an installation prepares the claim `data-gitlab-0`
+  and routes to the Service by these names.
+
+  - Test: `check lint`; RCP-527
+  - Since: #198
+
+- RCP-525: `gitlab` MUST include `postgresql` with its option `createdb`
+  (DEC-448). It MUST set each variable of the compose service
+  `gitlab`'s `environment` with its value, except `SMTP_PASS`, `IMAP_PASS`,
+  `GITLAB_ROOT_PASSWORD` and the OAuth providers' secrets. `DB_HOST`,
+  `DB_NAME`, `DB_USER` and `DB_PASS` MUST come from the Secret
+  `<cluster>-app` of `postgresql`, `REDIS_HOST` MUST be `valkey`,
+  `GITLAB_HOST` MUST be `applications.gitlab.host`, and `GITLAB_PORT` and
+  `GITLAB_SSH_PORT` MUST be empty.
+
+  - Test: manual: review against the compose file; RCP-527
+  - Since: #198
+
+- RCP-526: `gitlab` MUST set the six `GITLAB_SECRETS_*` from the Secret
+  `gitlab`, whose values are `applications.gitlab.db_key_base`,
+  `.secret_key_base`, `.otp_key_base`,
+  `.active_record_encryption_primary_key`,
+  `.active_record_encryption_deterministic_key` and
+  `.active_record_encryption_key_derivation_salt`, and MUST leave these
+  parameters and `applications.gitlab.host` unset. It MUST set
+  `REDIS_PASSWORD` from the Secret `valkey-auth` and mount the template of
+  DEC-445 over the image's `resque.yml`.
+
+  The compile stops with `Interpolation key ... not found` until the target
+  sets each parameter, the six keys as refs (RCP-19, RCP-40).
+
+  - Test: `check lint` (RCP-262); RCP-527
+  - Since: #198
+
+- RCP-527: The `tests/smoke` of `gitlab` MUST require no Pod Security
+  warning from a server-side dry run of the label
+  `pod-security.kubernetes.io/enforce: baseline` on its namespace. From a
+  pod of the gitlab image and through the cluster IP of the Service
+  `gitlab` on port 80, it MUST get `/users/sign_in`, get 401 from
+  `/api/v4/user` without a session, log in as `root` through the sign-in
+  form and get `root` from `/api/v4/user` in that session. It
+  MUST create the project `root/smoke` with a push over HTTP and clone it.
+  Once the pod `gitlab-0` was deleted and its successor is ready, it MUST
+  clone `root/smoke` again.
+
+  GitLab keeps its sessions in Valkey, so the login needs the password of
+  DEC-445. `tests/target.yml` sets a Valkey password with `:`, `@` and `/`,
+  which the URL carries only encoded. The push needs Workhorse, Gitaly and
+  the database. After the restart the repository comes from
+  `/home/git/data/repositories` on the claim `data`.
+
+  - Test: CI `check` job, report line `smoke`
+  - Since: #198
+
+- AC-521 (RCP-523 to RCP-527): `check gitlab --level deploys` passes in CI
+  on each Kubernetes minor, and its smoke test clones `root/smoke` after
+  the restart. `tests/target.yml` without one of the parameters of
+  `recipe.yaml` stops the compile with `Interpolation key` and that key.
+
+Not proven: Git over SSH, mail through SMTP and IMAP, OAuth and LDAP, the
+backups and their schedule, an upgrade from an older image, a route or
+Ingress in front of the Service with `GITLAB_HTTPS`, the container
+registry, Pages, CI with a runner, and a move of an existing
+installation's data.
+
+## kube-state-metrics
+
+kube-state-metrics watches objects of the Kubernetes API, such as Pods,
+Deployments and Nodes, and serves their state as metrics on port 8080, for
+example `kube_pod_container_status_restarts_total` per container. Its own
+metrics are on the telemetry port 8081. `kube-state-metrics` deploys it
+from the chart `kube-state-metrics` 9.1.0 of
+prometheus-community/helm-charts, Apache-2.0, which runs kube-state-metrics
+2.20.0 as `registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0`.
+Chart 9.1.0 of 2026-11-22 was the newest on 2026-11-24, and 2.20.0 of
+2026-08-18 the newest release of kubernetes/kube-state-metrics. The
+`Source` line takes the OCI form, as for `blackbox-exporter`. The archive
+that `helm pull` takes from
+`oci://ghcr.io/prometheus-community/charts/kube-state-metrics` has the
+SHA-256 of the release asset in the HTTP repository.
+
+kube-state-metrics 2.20.0 is built with client-go 0.36, and the running pod
+reports `client_go_version="v0.36.3"`. The compatibility matrix in its
+README lists client-go 1.36 for 2.20.0. The matrix on `main` lists 1.37
+for the unreleased `main` only, so no release covers Kubernetes 1.37 yet.
+client-go's README says that older client-go versions work with many
+cluster versions, because Kubernetes is backwards compatible with clients.
+The recipe stays on the newest release, and the proof deploys it on 1.37.0
+as on the two older minors.
+
+`tests/values.yaml` keeps the chart's defaults. The chart then renders a
+Deployment with one replica, its Service on port 8080, a ServiceAccount, a
+ClusterRole and its ClusterRoleBinding, all named `kube-state-metrics` with
+the release name `kube-state-metrics`, which is also the component's name.
+The chart adds the telemetry port to the Service only with
+`selfMonitor.enabled`, so the recipe declares 8081 as a container port
+without a `service_port`. The pod runs as UID 65534 with every capability
+dropped, a read-only root file system and the seccomp profile
+`RuntimeDefault`, the chart's defaults, which pass Pod Security
+`restricted`. The ClusterRole grants `list` and `watch` on the 28 kinds
+that `--resources` names, Secrets among them. The chart's ServiceMonitor,
+ScrapeConfig, NetworkPolicy, PodDisruptionBudget, VerticalPodAutoscaler,
+kube-rbac-proxy, custom resource state, kubeconfig Secret, autosharding and
+extra manifests are off by default and not part of the recipe.
+
+DEC-449: The ClusterRole of `kube-state-metrics` is the entry
+`generators.kubernetes.rbac.kube-state-metrics` with the chart's rules as a
+list, and the container's arguments are the mapping of RCP-43 with the keys
+`port` and `resources`. A target that runs fewer collectors changes
+`args.resources`, adds arguments such as `args.metric-allowlist` and
+replaces the rules. A class included after the recipe sets `rules` to `~`,
+and the target sets the new list. The README shows this for a target that
+keeps only `kube_pod_container_status_restarts_total` with a ClusterRole
+that lists and watches pods. The omegaconf backend extends a class's list
+with the target's, so without that class the target's rule for pods is
+merged into the 28 and the ClusterRole keeps all of them.
+
+| Alternative | Why it was not taken |
+|---|---|
+| The component's `cluster_role` | The generator names that ClusterRole and its binding `<namespace>-kube-state-metrics`, the chart `kube-state-metrics`, so a replaced Helm release would get new names. |
+| An option class `recipes.kube-state-metrics.pods` with the arguments and the rule for pods | The chart takes any subset of collectors, and an option covers one subset. The README's class and target do the same in the consumer's inventory. |
+| The rules as a mapping that a target changes by key, as `args` | The generator passes `rules` through unchanged, so the ClusterRole would carry a mapping where its schema requires a list. |
+
+- RCP-529: `kube-state-metrics` MUST run the image
+  `registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0` as the
+  Deployment `kube-state-metrics` with one replica, UID 65534, every
+  capability dropped, a read-only root file system and the seccomp profile
+  `RuntimeDefault`, with the Service of the same name on port 8080 and the
+  ServiceAccount, ClusterRole and ClusterRoleBinding of the same name.
+
+  - Test: `check kube-state-metrics --level renders` (RCP-12); RCP-530
+  - Since: #205
+
+- RCP-530: The `tests/smoke` of `kube-state-metrics` MUST require, through
+  the Service, `kube_pod_info` for a pod `coredns-*` and a non-zero
+  `kube_deployment_status_replicas_available` for the Deployment `coredns`
+  in `kube-system`. It MUST require `kube_state_metrics_build_info` with
+  the version of the Deployment's image on port 8081 of the pod, and no
+  Pod Security warning from a server-side dry run of the label
+  `pod-security.kubernetes.io/enforce: restricted` on its namespace.
+
+  kubeadm sets up CoreDNS in every kind cluster, and the recipe renders
+  neither its pods nor its Deployment, so the two metrics show that the
+  ClusterRole lets kube-state-metrics list and watch the cluster. On kind
+  1.37.0, with the rule for pods removed from the running ClusterRole and
+  the pod restarted, `kube_pod_info` was missing and the test failed. With
+  `seccompProfile` removed from the running Deployment, the dry run warned
+  about it and the test failed.
+
+  - Test: CI `check` job, report line `smoke`
+  - Since: #205
+
+- RCP-531: A target MUST be able to replace the `--resources` argument of
+  `kube-state-metrics` by `args.resources`, add arguments by new keys of
+  `args`, and replace the ClusterRole's rules with a class that sets
+  `generators.kubernetes.rbac.kube-state-metrics.rules` to `~` (DEC-449).
+  The README MUST show this for pods only.
+
+  The README's target compiled to the arguments `--port=8080`,
+  `--resources=pods` and
+  `--metric-allowlist=kube_pod_container_status_restarts_total` and a
+  ClusterRole with the one rule for pods, as the chart renders them with
+  `collectors: [pods]` and that `metricAllowlist`. Applied over the recipe
+  on kind 1.37.0, the pod served only
+  `kube_pod_container_status_restarts_total`, could list pods but not
+  Deployments, Nodes or Secrets, logged no `forbidden` and passed the dry
+  run of RCP-530.
+
+  - Test: manual: compile and deploy of the README's target
+  - Since: #205
+
+- AC-523 (RCP-529, RCP-530): `check kube-state-metrics --level deploys`
+  passes in CI on each Kubernetes minor.
+
+Not proven: the opt-in collectors, custom resource state, autosharding, the
+replacement of a Helm release, and the target of RCP-531 in CI.
 
 ## Migration
 
@@ -11226,9 +11666,9 @@ feature's design (OQ-6).
   can be attacked by a chart while `check` renders it. `template` has no
   cluster access, which limits functions like `lookup`, but that is not
   verified.
-- OQ-12: Do notify_push, an office server and imaginary become recipes
-  that `nextcloud` includes, options of `nextcloud`, or recipes of their
-  own that the target combines with it?
+- OQ-12: Do notify_push and an office server become recipes that
+  `nextcloud` includes, options of `nextcloud`, or recipes of their own
+  that the target combines with it?
 
 ## Implementation inventory
 
@@ -11277,6 +11717,7 @@ feature's design (OQ-6).
 | cnpg | chart `cloudnative-pg` 0.29.1, CloudNativePG 1.30.1, `kubernetes` generator 1.16.0, level `deploys` |
 | postgresql option `pgvector` | `recipes.postgresql.pgvector`, `CREATE EXTENSION IF NOT EXISTS vector` in `bootstrap.initdb.postInitApplicationSQL`, pgvector 0.8.7 of the pinned image (RCP-100, RCP-101) |
 | postgresql option `earthdistance` | `recipes.postgresql.earthdistance`, `CREATE EXTENSION IF NOT EXISTS earthdistance CASCADE` in the same list, with `cube` (RCP-102) |
+| postgresql option `createdb` | `recipes.postgresql.createdb`, `ALTER ROLE <owner> CREATEDB` in the same list, for GitLab's `db:create` (RCP-528) |
 | `gateway-api` | cloud-provider-kind 0.12.0, Gateway API 1.6.1 standard CRDs, Gateway `gateway/gateway`, listener `http` |
 | keycloak-operator | chart `keycloak-operator-helm` 26.8.1 of keycloak/keycloak, Keycloak Operator 26.8.1, cluster-wide, CRDs of keycloak/keycloak-k8s-resources 26.8.1, level `deploys` |
 | keycloak | `quay.io/keycloak/keycloak` 26.8.1, `keycloak` generator 1.1.2, `certmanager` generator 1.1.0, includes postgresql, requires `keycloak-operator`, `cert-manager` and `gateway-api`, level `deploys` |
@@ -11332,3 +11773,5 @@ feature's design (OQ-6).
 | alloy | chart `alloy` 1.16.0 of grafana/helm-charts, Alloy v1.22.0 as a syslog receiver on 1514/TCP and 1514/UDP pushing to the Service `loki`, one Deployment without the PodLogs CRD and RBAC (DEC-400), reloader image by tag in `tests/values.yaml` (DEC-401), tenant `fake` (DEC-402), `kubernetes` generator 1.16.0, level `deploys` (RCP-480, RCP-481) |
 | grafana | chart `grafana` 14.7.1 of grafana-community/helm-charts, Grafana 13.3.2 without sidecars, data sources from `applications.grafana.datasources` and dashboards from the ConfigMap `grafana-dashboards-default` (DEC-440), admin password from the target (DEC-441), option `oidc` through `GF_AUTH_GENERIC_OAUTH_*` (DEC-442), `kubernetes` generator 1.16.0, level `deploys` (RCP-520 to RCP-522) |
 | cadvisor | `ghcr.io/google/cadvisor` 0.61.1, designed on the image although google/cadvisor ships a Kustomize base (DEC-466), DaemonSet as root with the node's `/`, `/sys` and `/run/containerd` read-only under Pod Security `privileged` (DEC-467), memory metrics labelled with pod, namespace and container (DEC-468), `kubernetes` generator 1.16.0, level `deploys` (RCP-551 to RCP-553) |
+| gitlab | `docker-compose.yml` of sameersbn/docker-gitlab 19.5.5 at `d03fbce`, a third party's packaging (DEC-443), `docker.io/sameersbn/gitlab` 19.5.5 for linux/amd64, root under `baseline`, includes postgresql and valkey, claim `data` at `/home/git/data`, Service `gitlab` on port 80 without SSH (DEC-444), Valkey's password through a template of `resque.yml` (DEC-445), probes on `/users/sign_in` with an hour's startup probe (DEC-446), the six `GITLAB_SECRETS_*` required, `GITLAB_ROOT_PASSWORD` optional (DEC-447), `kubernetes` generator 1.16.0, level `deploys` (RCP-523 to RCP-527) |
+| kube-state-metrics | chart `kube-state-metrics` 9.1.0 of prometheus-community/helm-charts with its defaults, kube-state-metrics 2.20.0 as a Deployment under Pod Security `restricted`, the chart's ClusterRole as `generators.kubernetes.rbac.kube-state-metrics`, collectors and rules replaceable by a target (DEC-449), `kubernetes` generator 1.16.0, level `deploys` (RCP-529 to RCP-531) |
