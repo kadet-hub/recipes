@@ -9912,7 +9912,7 @@ permissions on both sides.
   Service `grafana` on port 80 (DEC-440, DEC-441).
 
   - Test: `check grafana --level renders`
-  - Since: tbd
+  - Since: #234
 
 - RCP-521: The option `oidc` MUST set `GF_AUTH_GENERIC_OAUTH_ENABLED`, the
   client ID, the scopes, the authorization, token and userinfo endpoints
@@ -9922,7 +9922,7 @@ permissions on both sides.
 
   - Test: `check grafana --level renders`, whose target includes the
     option; RCP-522
-  - Since: tbd
+  - Since: #234
 
 - RCP-522: The `tests/smoke` of `grafana` MUST find `/api/health` ok with
   the version of the image tag, read the provisioned data source, its
@@ -9936,7 +9936,7 @@ permissions on both sides.
   and that Grafana holds a client secret, not a login.
 
   - Test: CI `check` job, report line `smoke`
-  - Since: tbd
+  - Since: #234
 
 - AC-520 (RCP-520 to RCP-522): `check grafana --level deploys` passes in
   CI on each Kubernetes minor, with only the classes Selector scheme and
