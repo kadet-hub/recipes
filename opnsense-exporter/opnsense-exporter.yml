@@ -1,0 +1,38 @@
+parameters:
+  components:
+    opnsense-exporter:
+      application: opnsense-exporter
+      # renovate: upstream
+      image: ghcr.io/athennamind/opnsense-exporter:0.0.22@sha256:401499b59154d320de6a48875caea06483139b9cfda8940380daf3a987d3d4d5
+      security_profile: restricted
+      # nobody, UID and GID 65534 in the distroless image's /etc/passwd, as
+      # the project's Kubernetes manifest runs it (DEC-464).
+      workload_security_context:
+        runAsUser: 65534
+        runAsGroup: 65534
+      ports:
+        http:
+          container_port: 8080
+          service_port: 8080
+      service:
+        type: ClusterIP
+      # The compose example's command. The address is a parameter (DEC-465).
+      args:
+        protocol: --opnsense.protocol=https
+        address: --opnsense.address=${applications.opnsense-exporter.address}
+        instance-label: --exporter.instance-label=instance1
+        listen-address: --web.listen-address=:8080
+      env:
+        OPNSENSE_EXPORTER_OPS_API_KEY:
+          secretKeyRef:
+            key: OPNSENSE_EXPORTER_OPS_API_KEY
+        OPNSENSE_EXPORTER_OPS_API_SECRET:
+          secretKeyRef:
+            key: OPNSENSE_EXPORTER_OPS_API_SECRET
+      secrets:
+        credentials:
+          string_data:
+            OPNSENSE_EXPORTER_OPS_API_KEY:
+              value: ${applications.opnsense-exporter.api_key}
+            OPNSENSE_EXPORTER_OPS_API_SECRET:
+              value: ${applications.opnsense-exporter.api_secret}
