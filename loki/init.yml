@@ -1,0 +1,14 @@
+classes:
+  - .loki
+parameters:
+  kapitan:
+    dependencies:
+      - type: oci
+        source: ghcr.io/kadet-hub/kubernetes:1.18.0@sha256:24f4056c6ea9c4566223834d47d0ddb952564ed4a1b53f930059322b3ec2b4f5
+        output_path: lib/kubernetes
+    compile:
+      - input_type: kadet
+        input_paths:
+          - lib/kubernetes
+        output_path: manifests/
+        output_type: yml
