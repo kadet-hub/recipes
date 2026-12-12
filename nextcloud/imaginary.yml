@@ -1,0 +1,40 @@
+parameters:
+  # The chart's imaginary.enabled. It renders the Deployment and the Service
+  # and leaves Nextcloud's configuration to the target (DEC-485).
+  components:
+    nextcloud-imaginary:
+      application: nextcloud
+      # The chart leaves it unset on the default ServiceAccount.
+      automount_service_account_token: true
+      image: docker.io/h2non/imaginary:1.2.4@sha256:7facb4221047a5e79b9e902f380247f4e5bf4376400d0badbeb738d3e1c2f654
+      env:
+        PORT: "9000"
+      ports:
+        http:
+          container_port: 9000
+      healthcheck:
+        readiness:
+          type: http
+          port: 9000
+          path: /health
+          timeout_seconds: 1
+        liveness:
+          type: http
+          port: 9000
+          path: /health
+          timeout_seconds: 1
+      security_context:
+        runAsUser: 1000
+        runAsNonRoot: true
+  generators:
+    kubernetes:
+      services:
+        nextcloud-imaginary:
+          type: ClusterIP
+          selector:
+            name: nextcloud-imaginary
+          ports:
+            http:
+              service_port: 80
+              container_port: 9000
+              app_protocol: ""

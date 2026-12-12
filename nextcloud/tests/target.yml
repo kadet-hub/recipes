@@ -1,6 +1,7 @@
 classes:
   - recipes.nextcloud
   - recipes.nextcloud.mail
+  - recipes.nextcloud.imaginary
 parameters:
   namespace: nextcloud
   kapitan:
