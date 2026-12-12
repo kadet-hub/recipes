@@ -1,6 +1,6 @@
 # cadvisor
 
-cAdvisor 0.61.1 as a DaemonSet that serves the memory metrics of every container on its node, labelled with pod, namespace and container, designed in kadet-hub on cAdvisor's image and rendered by the kadet-hub `kubernetes` generator 1.18.0.
+cAdvisor 0.61.1 as a DaemonSet that serves the memory metrics of every container on its node, labelled with pod, namespace and container, designed in kadet-hub on cAdvisor's image and rendered by the kadet-hub `kubernetes` generator 1.16.0.
 
 Source: `ghcr.io/google/cadvisor:0.61.1@sha256:4929b70e82079d001d0028b85d6a4dd25ad4666b719455c9542b983489963916`
 

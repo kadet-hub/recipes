@@ -2,7 +2,7 @@
 
 Prometheus Operator with one Prometheus and one Alertmanager, their Services,
 ServiceMonitors and RBAC, rendered by the kadet-hub `kubernetes` generator
-1.18.0 and `prometheus-operator` generator 1.1.7.
+1.16.0 and `prometheus-operator` generator 1.1.7.
 
 Derived from the prometheus-community chart kube-prometheus-stack 94.4.2:
 
