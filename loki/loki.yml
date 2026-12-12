@@ -1,0 +1,254 @@
+parameters:
+  components:
+    loki:
+      application: loki
+      type: statefulset
+      image: docker.io/grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+      pod_management_policy: Parallel
+      # The governing Service is the standalone loki-headless below.
+      statefulset_service_name: loki-headless
+      service: null
+      # The chart's labels, which its Services and its anti-affinity select.
+      pod_labels:
+        app.kubernetes.io/name: loki
+        app.kubernetes.io/instance: loki
+        app.kubernetes.io/component: single-binary
+        app.kubernetes.io/part-of: memberlist
+      # The chart's hash of its rendered config.yaml. It does not follow a
+      # change of the recipe's config.
+      pod_annotations:
+        checksum/config: c48a14fcd5cebd5a1ae0eae507542e382f3fd8ccd0d120ecc9aaeb9f4ff7b8d7
+        storage/size: ${components.loki.volume_claims.storage.spec.resources.requests.storage}
+        kubectl.kubernetes.io/default-container: loki
+      args:
+        config-file: -config.file=/etc/loki/config/config.yaml
+        expand-env: -config.expand-env=true
+        advertise-addr: -memberlist.advertise-addr=$(POD_IP)
+        target: -target=all
+      env:
+        GOGC: "80"
+        POD_IP:
+          fieldRef:
+            fieldPath: status.podIP
+      ports:
+        http-metrics:
+          container_port: 3100
+        grpc:
+          container_port: 9095
+        http-memberlist:
+          container_port: 7946
+      healthcheck:
+        liveness:
+          type: http
+          port: http-metrics
+          path: /loki/api/v1/status/buildinfo
+          period_seconds: 30
+          timeout_seconds: 1
+          failure_threshold: 10
+        readiness:
+          type: http
+          port: http-metrics
+          path: /ready
+          initial_delay_seconds: 15
+          timeout_seconds: 1
+      enable_service_links: true
+      automount_service_account_token: true
+      service_account:
+        create: true
+        automount_service_account_token: true
+      workload_security_context:
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      security_context:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        readOnlyRootFilesystem: true
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: ${generators.kubernetes.services.loki.selector}
+              topologyKey: kubernetes.io/hostname
+      volume_mounts:
+        config:
+          mount_path: /etc/loki/config
+        runtime-config:
+          mount_path: /etc/loki/runtime-config
+        storage:
+          mount_path: /var/loki
+        temp:
+          mount_path: /tmp
+      volumes:
+        temp:
+          emptyDir: {}
+        config:
+          configMap:
+            name: loki
+            items:
+              - key: config.yaml
+                path: config.yaml
+        runtime-config:
+          configMap:
+            name: loki-runtime
+      volume_claim_name_label: false
+      volume_claims:
+        storage:
+          spec:
+            accessModes:
+              - ReadWriteOnce
+            resources:
+              requests:
+                storage: 10Gi
+  generators:
+    kubernetes:
+      configs:
+        loki:
+          data:
+            # templates/config.yaml of the grafana-community loki chart
+            # 21.6.5, rendered with tests/values.yaml, Apache-2.0
+            # (loki.yml.LICENSE).
+            config.yaml:
+              value: |
+
+                auth_enabled: true
+                bloom_build:
+                  builder:
+                    planner_address: ""
+                  enabled: false
+                bloom_gateway:
+                  client:
+                    addresses: ""
+                  enabled: false
+                common:
+                  compactor_grpc_address: 'loki.${namespace}.svc.cluster.local:9095'
+                  path_prefix: /var/loki
+                  replication_factor: 1
+                  storage:
+                    filesystem:
+                      chunks_directory: /var/loki/chunks
+                      rules_directory: /var/loki/rules
+                frontend:
+                  scheduler_address: ""
+                  tail_proxy_url: ""
+                frontend_worker:
+                  scheduler_address: ""
+                index_gateway:
+                  mode: simple
+                ingester:
+                  wal:
+                    flush_on_shutdown: true
+                limits_config:
+                  max_cache_freshness_per_query: 10m
+                  query_timeout: 300s
+                  reject_old_samples: true
+                  reject_old_samples_max_age: 168h
+                  split_queries_by_interval: 15m
+                  volume_enabled: true
+                memberlist:
+                  abort_if_cluster_join_fails: true
+                  advertise_port: 7946
+                  bind_port: 7946
+                  join_members:
+                  - loki-memberlist.${namespace}.svc.cluster.local
+                  max_join_backoff: 1m
+                  max_join_retries: 10
+                  min_join_backoff: 1s
+                  rejoin_interval: 90s
+                pattern_ingester:
+                  enabled: false
+                query_range:
+                  align_queries_with_step: true
+                ruler:
+                  storage:
+                    type: local
+                  wal:
+                    dir: /var/loki/ruler-wal
+                runtime_config:
+                  file: /etc/loki/runtime-config/runtime-config.yaml
+                schema_config:
+                  configs:
+                  - from: "2024-04-01"
+                    index:
+                      period: 24h
+                      prefix: index_
+                    object_store: filesystem
+                    schema: v13
+                    store: tsdb
+                server:
+                  graceful_shutdown_timeout: 5s
+                  grpc_listen_port: 9095
+                  grpc_server_max_concurrent_streams: 1000
+                  grpc_server_max_recv_msg_size: 104857600
+                  grpc_server_max_send_msg_size: 104857600
+                  grpc_server_min_time_between_pings: 10s
+                  grpc_server_ping_without_stream_allowed: true
+                  http_listen_port: 3100
+                  http_server_idle_timeout: 30s
+                  http_server_read_timeout: 10m0s
+                  http_server_write_timeout: 10m0s
+                  log_level: info
+                storage_config:
+                  bloom_shipper:
+                    working_directory: /var/loki/data/bloomshipper
+                  boltdb_shipper:
+                    index_gateway_client:
+                      server_address: ""
+                  hedging:
+                    at: 250ms
+                    max_per_second: 20
+                    up_to: 3
+                  tsdb_shipper:
+                    index_gateway_client:
+                      server_address: ""
+                  use_thanos_objstore: false
+                tracing:
+                  enabled: false
+        loki-runtime:
+          data:
+            runtime-config.yaml:
+              value: |
+                {}
+      services:
+        loki:
+          selector:
+            app.kubernetes.io/name: loki
+            app.kubernetes.io/instance: loki
+            app.kubernetes.io/component: single-binary
+          publish_not_ready_address: true
+          ports:
+            http-metrics:
+              service_port: 3100
+              container_port: http-metrics
+            grpc:
+              service_port: 9095
+              container_port: grpc
+            grpclb:
+              service_port: 9096
+              container_port: grpc
+        loki-headless:
+          headless: true
+          labels:
+            prometheus.io/service-monitor: "false"
+            variant: headless
+          selector: ${generators.kubernetes.services.loki.selector}
+          publish_not_ready_address: true
+          ports: ${generators.kubernetes.services.loki.ports}
+        loki-memberlist:
+          headless: true
+          selector:
+            app.kubernetes.io/name: loki
+            app.kubernetes.io/instance: loki
+            app.kubernetes.io/part-of: memberlist
+          ports:
+            tcp:
+              service_port: 7946
+              container_port: http-memberlist
