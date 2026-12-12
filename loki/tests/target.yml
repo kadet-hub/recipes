@@ -1,0 +1,7 @@
+classes:
+  - recipes.loki
+parameters:
+  namespace: logging
+  kapitan:
+    vars:
+      target: loki
