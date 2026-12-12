@@ -9235,8 +9235,9 @@ unchanged.
 
 The chart reads its credentials with `envFrom` from the Secret that
 `global.librechat.existingSecretName` names, with `optional: false`. The
-`kubernetes` generator 1.16.0 renders an `envFrom` entry with the name
-only, so the comparison would show `optional` as a difference.
+`kubernetes` generator rendered an `envFrom` entry with the name only up
+to 1.16.0, so the comparison showed `optional` as a difference. 1.18.0
+renders `optional` (K8S-29), and the recipe keeps the setup below.
 `tests/values.yaml` sets `existingSecretName: ""` and reads `CREDS_KEY`,
 `CREDS_IV`, `JWT_SECRET` and `JWT_REFRESH_SECRET` one by one through
 `global.librechat.env` from the Secret `librechat-credentials-env` that
@@ -9813,9 +9814,9 @@ DEC-388: Grafana is not part of the recipe yet. With the sidecars that
 kube-prometheus-stack enables, the grafana chart puts the containers
 `grafana-sc-dashboard` and `grafana-sc-datasources` before `grafana`.
 The `kubernetes` generator renders a component's main container first, up
-to 1.16.0, and `check` compares containers by position. The chart also
+to 1.18.0, and `check` compares containers by position. The chart also
 writes `shareProcessNamespace: false`, which the generator renders from
-1.15.0 on. Every recipe pins 1.16.0 since #183 (RCP-48), so a Grafana recipe
+1.15.0 on. Every recipe pins 1.18.0 since #229 (RCP-48), so a Grafana recipe
 without the sidecars can follow. Including Grafana with
 the sidecars would need a generator change first.
 
