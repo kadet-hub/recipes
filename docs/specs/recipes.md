@@ -10738,10 +10738,13 @@ follow a change of the ConfigMap.
   `config.yaml` (DEC-461).
 
   Loki stops at start when it cannot join the memberlist it names.
-  `tests/target.yml` sets the namespace `logging`, because in a namespace
-  `loki` the chart's literal addresses would pass as well.
+  `tests/target.yml` sets the namespace `logging`, so the checks catch
+  addresses with the literal namespace `loki`. Addresses with the literal
+  `logging` still pass, because `check` renders the chart in that namespace.
+  A chart bump, which copies the rendered `config.yaml`, needs the review.
 
-  - Test: `check loki --level renders`; CI `check` job, report line `smoke`
+  - Test: `check loki --level renders`; CI `check` job, report line
+    `smoke`; manual: review of the two addresses on a chart bump
   - Since: #216
 
 - RCP-543: The `tests/smoke` of `loki` MUST push a line for the tenant
