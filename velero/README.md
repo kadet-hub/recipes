@@ -2,7 +2,7 @@
 
 The Velero 1.18.4 backup server with the AWS plugin for S3-compatible
 object stores, its RBAC and its CRDs, rendered by the kadet-hub
-`kubernetes` generator 1.16.0 from the vmware-tanzu Helm chart `velero`
+`kubernetes` generator 1.18.0 from the vmware-tanzu Helm chart `velero`
 12.2.5.
 
 Source: `https://vmware-tanzu.github.io/helm-charts/velero:12.2.5@sha256:faf074aacc580ddffa63e85582cafd54b3dde018442af9623a710a3825f644b8`
