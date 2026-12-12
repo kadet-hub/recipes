@@ -104,9 +104,10 @@ is anything `helm pull` takes: `oci://<repo>:<version>`,
 `--version`. A local chart directory or archive is rendered as it is.
 
 - CNV-1: The converter MUST render the chart with
-  `helm template <release> <chart> -n <namespace> --include-crds` and the
-  values files given, and the report MUST name the chart's name and
-  version and the SHA-256 of the archive it rendered.
+  `helm template <release> <chart> -n <namespace> --include-crds`, the flag
+  of RCP-577 for a chart that needs it and the values files given, and the
+  report MUST name the chart's name and version and the SHA-256 of the
+  archive it rendered.
 
   - Test: CI `convert` job, report section `Source`
   - Since: #100

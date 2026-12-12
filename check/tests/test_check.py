@@ -121,14 +121,16 @@ class SchemaFlags(unittest.TestCase):
     """RCP-577."""
 
     def flags(self, files):
-        path = Path(tempfile.mkdtemp()) / "web.tgz"
-        self.addCleanup(shutil.rmtree, path.parent)
-        with tarfile.open(path, "w:gz") as tar:
-            for name, text in files.items():
-                info = tarfile.TarInfo(name)
-                info.size = len(text)
-                tar.addfile(info, io.BytesIO(text.encode()))
-        return check.schema_flags(path)
+        work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, work)
+        for name, text in files.items():
+            (work / name).parent.mkdir(parents=True, exist_ok=True)
+            (work / name).write_text(text)
+        with tarfile.open(work / "web.tgz", "w:gz") as tar:
+            tar.add(work / "web", "web")
+        flags = check.schema_flags(work / "web.tgz")
+        self.assertEqual(check.schema_flags(work / "web"), flags)  # kadet-convert also renders a chart directory
+        return flags
 
     def test_only_an_external_ref_skips_the_validation(self):
         local, remote = '{"$schema": "https://json-schema.org/x", "$ref": "#/$defs/a"}', '{"$ref": "https://example.com/s.json"}'
