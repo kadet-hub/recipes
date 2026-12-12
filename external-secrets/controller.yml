@@ -1,0 +1,100 @@
+parameters:
+  components:
+    external-secrets:
+      application: external-secrets
+      args:
+        concurrent: --concurrent=1
+        metrics-addr: --metrics-addr=:8080
+        loglevel: --loglevel=${applications.external-secrets.log_level}
+        zap-time-encoding: --zap-time-encoding=epoch
+  generators:
+    kubernetes:
+      rbac:
+        external-secrets-controller:
+          cluster_wide: true
+          service_accounts:
+            - ${namespace}/external-secrets
+          rules:
+            - apiGroups: [external-secrets.io]
+              resources:
+                - secretstores
+                - clustersecretstores
+                - externalsecrets
+                - clusterexternalsecrets
+                - pushsecrets
+                - clusterpushsecrets
+              verbs: [get, list, watch]
+            - apiGroups: [external-secrets.io]
+              resources:
+                - externalsecrets
+                - externalsecrets/status
+                - externalsecrets/finalizers
+                - secretstores
+                - secretstores/status
+                - secretstores/finalizers
+                - clustersecretstores
+                - clustersecretstores/status
+                - clustersecretstores/finalizers
+                - clusterexternalsecrets
+                - clusterexternalsecrets/status
+                - clusterexternalsecrets/finalizers
+                - pushsecrets
+                - pushsecrets/status
+                - pushsecrets/finalizers
+                - clusterpushsecrets
+                - clusterpushsecrets/status
+                - clusterpushsecrets/finalizers
+              verbs: [get, update, patch]
+            - apiGroups: [generators.external-secrets.io]
+              resources: [generatorstates]
+              verbs:
+                - get
+                - list
+                - watch
+                - create
+                - update
+                - patch
+                - delete
+                - deletecollection
+            - apiGroups: [generators.external-secrets.io]
+              resources: ${applications.external-secrets.generator_resources}
+              verbs: [get, list, watch]
+            - apiGroups: [generators.external-secrets.io]
+              resources: [stssessiontokens]
+              verbs: [get, list, watch]
+            - apiGroups: [""]
+              resources: [serviceaccounts, namespaces]
+              verbs: [get, list, watch]
+            - apiGroups: [""]
+              resources: [namespaces]
+              verbs: [update, patch]
+            - apiGroups: [""]
+              resources: [configmaps]
+              verbs: [get, list, watch]
+            - apiGroups: [""]
+              resources: [secrets]
+              verbs: [get, list, watch, create, update, delete, patch]
+            - apiGroups: [""]
+              resources: [serviceaccounts/token]
+              verbs: [create]
+            - apiGroups: [""]
+              resources: [events]
+              verbs: [create, patch]
+            - apiGroups: [external-secrets.io]
+              resources: [externalsecrets, pushsecrets]
+              verbs: [create, update, delete]
+        external-secrets-leaderelection:
+          namespace: ${namespace}
+          service_accounts:
+            - ${namespace}/external-secrets
+          rules:
+            - apiGroups: [""]
+              resources: [configmaps]
+              resourceNames: [external-secrets-controller]
+              verbs: [get, update, patch]
+            - apiGroups: [""]
+              resources: [configmaps]
+              verbs: [create]
+            - apiGroups: [coordination.k8s.io]
+              resources: [leases]
+              verbs: [get, create, update, patch]
