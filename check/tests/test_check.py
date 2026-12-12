@@ -117,6 +117,32 @@ class HttpChart(unittest.TestCase):
 RECIPES = Path(__file__).resolve().parents[2]
 
 
+class SchemaFlags(unittest.TestCase):
+    """RCP-577."""
+
+    def flags(self, files):
+        path = Path(tempfile.mkdtemp()) / "web.tgz"
+        self.addCleanup(shutil.rmtree, path.parent)
+        with tarfile.open(path, "w:gz") as tar:
+            for name, text in files.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(text)
+                tar.addfile(info, io.BytesIO(text.encode()))
+        return check.schema_flags(path)
+
+    def test_only_an_external_ref_skips_the_validation(self):
+        local, remote = '{"$schema": "https://json-schema.org/x", "$ref": "#/$defs/a"}', '{"$ref": "https://example.com/s.json"}'
+        for files, skips in (
+            ({"web/Chart.yaml": "name: web"}, False),
+            ({"web/values.schema.json": local}, False),
+            ({"web/values.schema.json": remote}, True),
+            ({"web/values.schema.json": local, "web/charts/common/values.schema.json": remote}, True),
+            ({"web/files/other.json": remote}, False),
+        ):
+            with self.subTest(files=files):
+                self.assertEqual(self.flags(files), ["--skip-schema-validation"] if skips else [])
+
+
 class DropNulls(unittest.TestCase):
     def test_nulls_go_at_every_depth(self):
         cluster = {"spec": {"bootstrap": {"initdb": None}, "postgresql": None, "instances": 3,
@@ -393,6 +419,7 @@ class Migrate(unittest.TestCase):
         mock.patch("check.wait_rollouts", side_effect=lambda c, objs: self.steps.append("rollout")).start()
         mock.patch("time.sleep", side_effect=lambda s: self.steps.append(f"sleep {s}")).start()
         mock.patch("check.helm_labelled", return_value=list(labelled)).start()
+        mock.patch("check.schema_flags", return_value=[]).start()
         self.addCleanup(mock.patch.stopall)
         return check.migrate(cluster, Path("web.tgz"), self.CHART, self.RECIPE, Path("/recipes/web"), "nextcloud",
                              {"nextcloud"}, (), self.report.append)

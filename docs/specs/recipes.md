@@ -1,7 +1,7 @@
 # Recipes
 
 ```text
-Status: Draft. check 0.25.2 implements renders and deploys, for charts
+Status: Draft. check 0.25.3 implements renders and deploys, for charts
         from OCI and HTTP repositories, for release manifests (RCP-59) and
         for compose sources and designed recipes (RCP-38, RCP-44, RCP-58),
         included recipes and prerequisites (RCP-47 to RCP-50, RCP-54,
@@ -754,6 +754,20 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
   - Test: `check lint`; `check/tests/test_lint.py`; release manifest
     download and HTTP repository: `check/tests/test_check.py`
   - Since: #2, #8, #14; release manifest: #22, #25; HTTP repository: #23
+
+- RCP-577: `check` MUST give `helm template` and `helm install` the flag
+  `--skip-schema-validation` for a chart with a `values.schema.json` whose
+  `$ref` points outside its own file, and MUST NOT give it for any other
+  chart.
+
+  helm 4.3.3 no longer resolves such a reference and ends with
+  `external schema $ref resolution is not supported`. immich's chart refers
+  to the schema of bjw-s' common library on GitHub. The flag changes nothing
+  in the rendered objects. The other charts keep helm's check of
+  `tests/values.yaml`.
+
+  - Test: `check/tests/test_check.py`; CI `lint` job of `immich`
+  - Since: #194
 
 - RCP-24: `check` MUST compile every recipe with Kapitan 0.36.3 from its
   lock, and that compile alone decides the level. It MUST also compile the
@@ -11261,8 +11275,9 @@ are the `owners` of the registry entry, set by the maintainer (REC-3).
 
   `<file>` is the unfiltered output of
   `helm template <name> <chart> -n <namespace> -f tests/values.yaml --include-crds`,
-  with the release name and namespace of RCP-23, or the release manifest
-  as downloaded. `check` leaves out the hooks itself (RCP-25).
+  with the flag of RCP-577 and the release name and namespace of RCP-23, or
+  the release manifest as downloaded. `check` leaves out the hooks itself
+  (RCP-25).
 
   `check` rejects the flags at another level, `--compiled` alone for a
   chart or a release manifest, and `--rendered` for a compose source or a
