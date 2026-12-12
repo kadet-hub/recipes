@@ -2745,7 +2745,7 @@ The target sets `applications.keycloak.host` and
 
 The option `route`, which a target includes as `recipes.keycloak.route`,
 renders the HTTPRoute `keycloak` for the host, with one rule to
-`<name>-service` on port 8080 (DEC-17). The `kubernetes` generator 1.16.0
+`<name>-service` on port 8080 (DEC-17). The `kubernetes` generator 1.18.0
 renders it, which the option pins at the source `postgresql` pins
 (RCP-48). As for Nextcloud, TLS, the certificate and the listener belong to
 the Gateway, and the listener must admit routes from the target's
@@ -2997,7 +2997,7 @@ and that one `cert-manager` (Prerequisites).
 ### The operator
 
 The recipe renders the manifest's objects with the `kubernetes` generator
-1.16.0, and its two Certificates and the Issuer with the `certmanager`
+1.18.0, and its two Certificates and the Issuer with the `certmanager`
 generator 1.1.0. That generator sets `privateKey.rotationPolicy: Always`,
 which the manifest leaves to cert-manager (RCP-12). The recipe therefore
 needs cert-manager 1.18 or later with the feature gate
@@ -7070,7 +7070,7 @@ DEC-266: The Service is `ClusterIP`, and the README describes how to expose
 it. Stalwart checks SPF, its rate limits and its bans by the client's
 address, which a load balancer keeps only with `externalTrafficPolicy:
 Local` or the PROXY protocol. The `kubernetes` generator renders no
-`externalTrafficPolicy`, in 1.16.0 neither. Stalwart reads the PROXY
+`externalTrafficPolicy`, in 1.18.0 neither. Stalwart reads the PROXY
 header from `SystemSettings.proxyTrustedNetworks`, which it reads only at
 start. `hostNetwork` breaks Pod Security `baseline`. kind has no load
 balancer, so none of these is proven.
