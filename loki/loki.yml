@@ -17,8 +17,8 @@ parameters:
       # The chart's hash of its rendered config.yaml. It does not follow a
       # change of the recipe's config.
       pod_annotations:
-        checksum/config: b3a366e652ce8449994dfb15573c3401cc25884ea2d39ae35425d271e500d034
-        storage/size: 10Gi
+        checksum/config: c48a14fcd5cebd5a1ae0eae507542e382f3fd8ccd0d120ecc9aaeb9f4ff7b8d7
+        storage/size: ${components.loki.volume_claims.storage.spec.resources.requests.storage}
         kubectl.kubernetes.io/default-container: loki
       args:
         config-file: -config.file=/etc/loki/config/config.yaml
@@ -76,10 +76,7 @@ parameters:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             - labelSelector:
-                matchLabels:
-                  app.kubernetes.io/component: single-binary
-                  app.kubernetes.io/instance: loki
-                  app.kubernetes.io/name: loki
+                matchLabels: ${generators.kubernetes.services.loki.selector}
               topologyKey: kubernetes.io/hostname
       volume_mounts:
         config:
@@ -242,10 +239,7 @@ parameters:
           labels:
             prometheus.io/service-monitor: "false"
             variant: headless
-          selector:
-            app.kubernetes.io/name: loki
-            app.kubernetes.io/instance: loki
-            app.kubernetes.io/component: single-binary
+          selector: ${generators.kubernetes.services.loki.selector}
           publish_not_ready_address: true
           ports: ${generators.kubernetes.services.loki.ports}
         loki-memberlist:

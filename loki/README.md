@@ -23,7 +23,7 @@ ConfigMaps. The pod passes the Pod Security level `restricted`.
 classes:
   - recipes.loki
 parameters:
-  namespace: loki
+  namespace: logging
   kapitan:
     vars:
       target: loki
@@ -40,7 +40,7 @@ No parameter has to be set.
 | `loki.image.tag` | `components.loki.image`, tag and digest |
 | `loki.auth_enabled`, `loki.limits_config`, `loki.compactor`, `loki.schemaConfig` and every other Loki setting | the key `config.yaml` of `generators.kubernetes.configs.loki.data`, the whole file |
 | `loki.runtimeConfig` | the key `runtime-config.yaml` of `generators.kubernetes.configs.loki-runtime.data` |
-| `singleBinary.persistence.size` | `components.loki.volume_claims.storage.spec.resources.requests.storage`, and the pod annotation `storage/size` |
+| `singleBinary.persistence.size` | `components.loki.volume_claims.storage.spec.resources.requests.storage` |
 | `singleBinary.persistence.storageClass` | `components.loki.volume_claims.storage.spec.storageClassName` |
 | `singleBinary.resources` | `components.loki.resources` |
 | `singleBinary.extraArgs` | `components.loki.args.<key>` |

@@ -10706,11 +10706,15 @@ DEC-461: The Loki configuration is the chart's `config.yaml` for
 `${namespace}` in the two addresses that name the namespace. It keeps the
 chart's `auth_enabled: true`, so each client sends its tenant in the
 header `X-Scope-OrgID`, and sets no retention. A target that changes a
-setting sets the whole file. The configuration as a mapping that the
-recipe turns into YAML was considered. Kapitan's omegaconf backend has no
-built-in resolver for that, and custom resolvers are not allowed (DEC-3).
+setting sets the whole file. Kapitan's resolver `yaml`, which `litellm` and
+`grafana` use, could write the file from a mapping, so that a target sets
+only the keys it changes. `check` compares the text of a ConfigMap
+literally, and `renders` would fail on it. For any values the chart starts
+the file with an empty line and writes empty strings and the schema's date
+in double quotes. The resolver writes single quotes and no empty line.
 The pod annotation `checksum/config` is the chart's hash for
-`tests/values.yaml` and does not follow a change of the ConfigMap.
+`tests/values.yaml` in the namespace of `tests/target.yml` and does not
+follow a change of the ConfigMap.
 
 - RCP-540: `loki` MUST render the chart's StatefulSet `loki` with
   `docker.io/grafana/loki:3.7.11` pinned to its index, one replica,
@@ -10734,8 +10738,10 @@ The pod annotation `checksum/config` is the chart's hash for
   `config.yaml` (DEC-461).
 
   Loki stops at start when it cannot join the memberlist it names.
+  `tests/target.yml` sets the namespace `logging`, because in a namespace
+  `loki` the chart's literal addresses would pass as well.
 
-  - Test: CI `check` job, report line `smoke`
+  - Test: `check loki --level renders`; CI `check` job, report line `smoke`
   - Since: #216
 
 - RCP-543: The `tests/smoke` of `loki` MUST push a line for the tenant
