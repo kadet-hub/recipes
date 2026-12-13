@@ -11982,7 +11982,7 @@ feature's design (OQ-6).
 | Registry entry | kadet-hub/registry `recipes/<name>.yaml` |
 | Inventory backend | omegaconf, Kapitan 0.36.3 |
 | First recipe | cert-manager, chart v1.21.2, level `migrates` |
-| Migration (RCP-14) | helm 4.3.1 of `.github/actions/tools`, 10 s from the Services to the ReplicaSets (`SERVICE_SWITCH_WAIT`), leftovers kept: CustomResourceDefinition, Namespace, PersistentVolumeClaim (`KEPT_KINDS`) |
+| Migration (RCP-14) | helm of `.github/actions/tools`, 10 s from the Services to the ReplicaSets (`SERVICE_SWITCH_WAIT`), leftovers kept: CustomResourceDefinition, Namespace, PersistentVolumeClaim (`KEPT_KINDS`) |
 | First recipe from kadet-hub/examples | valkey, chart `valkey` 0.12.0 of valkey-io/valkey-helm, level `deploys` |
 | First compose recipe | miniflux, `contrib/docker-compose/basic.yml` of miniflux 2.3.4, readiness probe `miniflux -healthcheck auto` (DEC-200, RCP-280), migrations without a lock (DEC-201), level `deploys` |
 | First designed recipe | mysql, `container-registry.oracle.com/mysql/community-server` 9.7.4, level `deploys` |

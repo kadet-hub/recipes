@@ -416,12 +416,12 @@ class Migrate(unittest.TestCase):
         cluster.apply.side_effect = lambda objs, *f: self.steps.append(f"apply {[o['kind'] for o in objs]} {f}")
         for target in ("check.prepare", "check.install"):
             mock.patch(target).start()
-        mock.patch("check.run", return_value="v4.3.1+gc0d08d0").start()
+        self.helm = mock.patch("check.run", return_value="v4.3.1+gc0d08d0").start()
         mock.patch("check.smoke", side_effect=smoke).start()
         mock.patch("check.wait_rollouts", side_effect=lambda c, objs: self.steps.append("rollout")).start()
         mock.patch("time.sleep", side_effect=lambda s: self.steps.append(f"sleep {s}")).start()
         mock.patch("check.helm_labelled", return_value=list(labelled)).start()
-        mock.patch("check.schema_flags", return_value=[]).start()
+        mock.patch("check.schema_flags", side_effect=lambda chart: [f"flags of {chart}"]).start()
         self.addCleanup(mock.patch.stopall)
         return check.migrate(cluster, Path("web.tgz"), self.CHART, self.RECIPE, Path("/recipes/web"), "nextcloud",
                              {"nextcloud"}, (), self.report.append)
@@ -446,6 +446,11 @@ class Migrate(unittest.TestCase):
                                            "migrates: chart installed with helm v4.3.1+gc0d08d0, smoke before: ok"])
         self.assertRegex(self.report[4], r"^migrates: smoke during the steps: \d+ runs passed$")
         self.assertEqual(self.report[5:], ["migrates: smoke after: ok", "migrates: no object labelled app.kubernetes.io/managed-by: Helm"])
+
+    def test_installs_with_the_schema_flags_of_the_chart(self):
+        """RCP-577."""
+        self.migrate()
+        self.assertIn("flags of web.tgz", self.helm.call_args_list[0].args[0])
 
     def test_failed_run_during_the_steps_fails(self):
         self.assertTrue(self.migrate(failing_run=2))
