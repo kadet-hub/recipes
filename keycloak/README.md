@@ -17,7 +17,7 @@ Requires: `keycloak-operator`, `cert-manager`, `gateway-api`
 The Keycloak project ships no chart for a Keycloak server. Its guides run
 Keycloak through the Keycloak Operator, so the recipe renders the
 operator's resource with the project's image (DEC-14 in
-[docs/specs/recipes.md](../docs/specs/recipes.md)). The operator creates
+[docs/specs/sources.md](../docs/specs/sources.md)). The operator creates
 the StatefulSet `<name>`, the Services `<name>-service` and
 `<name>-discovery` and the Secret `<name>-initial-admin`, where `<name>` is
 `applications.keycloak.name`, `keycloak` by default. Install
@@ -150,7 +150,7 @@ TLS and sends plain HTTP to Keycloak, which Keycloak's reverse proxy guide
 calls less secure than re-encrypting to port 8443. cloud-provider-kind, on
 which `check` proves the route, implements neither BackendTLSPolicy nor
 TLSRoute, so the recipe renders neither (DEC-17 in
-[docs/specs/recipes.md](../docs/specs/recipes.md)). For TLS up to
+[docs/specs/recipes/keycloak.md](../docs/specs/recipes/keycloak.md)). For TLS up to
 Keycloak, leave the option out and expose port 8443 yourself.
 
 With `xforwarded`, Keycloak takes the client's address from the

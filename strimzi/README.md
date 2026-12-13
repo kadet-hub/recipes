@@ -10,7 +10,7 @@ Level: `deploys`
 
 Strimzi publishes the chart with each release. Its package is the release
 asset `strimzi-kafka-operator-helm-3-chart-1.3.0.tgz`. Install the recipe
-once per cluster, in a target of its own ([docs/specs/recipes.md](../docs/specs/recipes.md),
+once per cluster, in a target of its own ([docs/specs/recipes/kafka.md](../docs/specs/recipes/kafka.md),
 Kafka). Strimzi 1.3.0 supports Kubernetes 1.32 and later and Kafka 4.2.0
 to 4.3.1.
 

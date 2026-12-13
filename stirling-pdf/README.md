@@ -18,7 +18,7 @@ Stirling-PDF is MIT except the directories its `LICENSE` names, such as
 `app/proprietary/`, which holds the login.
 
 `tests/values.yaml` changes four things against the chart's defaults
-(DEC-162 to DEC-165 in [docs/specs/recipes.md](../docs/specs/recipes.md)):
+(DEC-162 to DEC-165 in [docs/specs/recipes/stirling-pdf.md](../docs/specs/recipes/stirling-pdf.md)):
 
 - the image comes from `docker.io` instead of `docker.stirlingpdf.com`,
   a proxy in front of Docker Hub that answered anonymous pulls with 429;

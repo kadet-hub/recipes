@@ -12,7 +12,7 @@ Level: `deploys`
 The chart comes from [vmware-tanzu/helm-charts](https://github.com/vmware-tanzu/helm-charts),
 tag `velero-12.2.5`, and is published only in that HTTP repository, so the
 digest is the SHA-256 of the archive its `index.yaml` lists (RCP-23 in
-[docs/specs/recipes.md](../docs/specs/recipes.md)). Velero, the plugin and
+[docs/specs/sources.md](../docs/specs/sources.md)). Velero, the plugin and
 the chart are Apache-2.0. The recipe runs `docker.io/velero/velero`
 v1.18.4, ahead of the chart's 1.18.2 (DEC-452), and
 `docker.io/velero/velero-plugin-for-aws` v1.14.4, the plugin line for

@@ -12,7 +12,7 @@ Level: `deploys`
 The chart comes from [kubernetes-sigs/external-dns](https://github.com/kubernetes-sigs/external-dns),
 tag `external-dns-helm-chart-1.23.0`, and runs external-dns 0.23.0. It is
 published only in that HTTP repository, so the digest is the SHA-256 of the
-archive its `index.yaml` lists (RCP-23 in [docs/specs/recipes.md](../docs/specs/recipes.md)).
+archive its `index.yaml` lists (RCP-23 in [docs/specs/sources.md](../docs/specs/sources.md)).
 external-dns is Apache-2.0.
 
 ## Replaces

@@ -53,7 +53,7 @@ backend of your choice. Without one of them the compile stops with
 
 Umami's first database migration creates the user `admin` with the
 password `umami`, as the compose file does. The recipe changes neither
-(DEC-124 in [docs/specs/recipes.md](../docs/specs/recipes.md)). Change the
+(DEC-124 in [docs/specs/recipes/umami.md](../docs/specs/recipes/umami.md)). Change the
 password before the target exposes the Service: log in and use the page
 `/settings/profile` of the web UI, or log in through the API and send the
 new password with the login's token, as here from a pod in the namespace.

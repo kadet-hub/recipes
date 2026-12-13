@@ -12,7 +12,7 @@ Requires: `strimzi`
 
 Strimzi ships a chart for its operator but none for a Kafka cluster, so the
 recipe renders the operator's resources with Strimzi's Kafka image as its
-source ([docs/specs/recipes.md](../docs/specs/recipes.md), Kafka). Install
+source ([docs/specs/recipes/kafka.md](../docs/specs/recipes/kafka.md), Kafka). Install
 the `strimzi` recipe first, in a target of its own. The image is built by
 Strimzi for its release 1.3.0 and moves with `strimzi`.
 

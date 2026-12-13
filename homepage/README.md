@@ -13,7 +13,7 @@ homepage publishes no Helm chart, Kustomize base or compose file. Its
 README and its Docker installation page carry a compose example that
 bind-mounts an absolute host path at `/app/config` and, optionally, the
 Docker socket, on which Compose sources stop, so the recipe is designed on
-the image (DEC-225 in [docs/specs/recipes.md](../docs/specs/recipes.md)).
+the image (DEC-225 in [docs/specs/recipes/homepage.md](../docs/specs/recipes/homepage.md)).
 The image's documentation is
 [gethomepage.dev](https://gethomepage.dev/installation/k8s/), whose
 Kubernetes installation page the recipe follows for the user, the

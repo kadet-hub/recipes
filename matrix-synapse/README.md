@@ -15,7 +15,7 @@ element-hq publishes Synapse's image as `ghcr.io/element-hq/synapse` and
 it in `docker/README.md` of element-hq/synapse. Its Kubernetes chart, the
 Element Server Suite Community chart `matrix-stack` of element-hq/ess-helm,
 has no value for the extra object that registers the first admin, so the
-recipe is designed on the image (DEC-280 in [docs/specs/recipes.md](../docs/specs/recipes.md)).
+recipe is designed on the image (DEC-280 in [docs/specs/recipes/matrix-synapse.md](../docs/specs/recipes/matrix-synapse.md)).
 The recipe follows Synapse's releases. Synapse and Element Web are
 AGPL-3.0. The recipe copies no text of either. `postgresql` requires
 `cnpg`, so install `cnpg` first, in a target of its own.
@@ -207,4 +207,4 @@ CI of kadet-hub/examples, in
 [matrix-federation](https://github.com/kadet-hub/examples/tree/main/matrix-federation).
 Two targets of this recipe with the option federate there, and with the
 option off on one of them the join gets 404 (RCP-362 in
-[docs/specs/recipes.md](../docs/specs/recipes.md)).
+[docs/specs/recipes/matrix-synapse.md](../docs/specs/recipes/matrix-synapse.md)).

@@ -12,7 +12,7 @@ Level: `deploys`
 ntfy publishes no Helm chart or Kustomize base. Its compose file and the
 compose examples of its documentation bind-mount host paths on which
 Compose sources stop, so the recipe is designed on the image (DEC-335 in
-[docs/specs/recipes.md](../docs/specs/recipes.md)). The settings follow
+[docs/specs/recipes/ntfy.md](../docs/specs/recipes/ntfy.md)). The settings follow
 the example "Docker Compose (w/ auth, cache, attachments)" of the
 [configuration page](https://docs.ntfy.sh/config/), and the workload the
 stateful set of the
