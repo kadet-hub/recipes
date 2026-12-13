@@ -4,7 +4,7 @@ Third-party Kubernetes applications rebuilt from their Helm charts or Docker
 Compose files, or designed on the project's image where it ships neither, as
 Kapitan inventory classes for the kadet-hub generators. `check` proves each
 against its chart or, for a compose file or an image, by deploying it.
-The design is in [docs/specs/recipes.md](docs/specs/recipes.md).
+The design is in [docs/specs](docs/specs/README.md).
 
 ## Using a recipe
 
@@ -28,7 +28,7 @@ global:
 
 reclass and reclass-rs do not resolve the recipes, which use omegaconf's
 interpolations and resolvers (DEC-191 in
-[docs/specs/recipes.md](docs/specs/recipes.md)). A recipe's `recipe.yaml`
+[docs/specs/recipe-format.md](docs/specs/recipe-format.md)). A recipe's `recipe.yaml`
 lists the backends it resolves on and the parameters a target must set.
 
 Recipes are fetched by a separate fetch inventory, `fetch/targets/recipes.yml`,
@@ -164,7 +164,8 @@ cloud-provider-kind, which touches every kind cluster on the host, so prove
 that part in CI.
 
 The rules `check lint` and the registry gate apply are in
-[docs/specs/recipes.md](docs/specs/recipes.md): the README lines and the
+[docs/specs/recipe-format.md](docs/specs/recipe-format.md) and, for RCP-23,
+[docs/specs/sources.md](docs/specs/sources.md): the README lines and the
 300-character description (RCP-23, RCP-32), the shipped files and their
 licenses (RCP-33, RCP-42), generator pins by digest, and `recipe.yaml`
 against the README and Kapitan (RCP-260 to RCP-263).

@@ -1,0 +1,107 @@
+classes:
+  - .controller
+  - .webhook
+  - .cert-controller
+parameters:
+  kapitan:
+    dependencies:
+      - type: oci
+        source: ghcr.io/kadet-hub/kubernetes:1.18.0@sha256:24f4056c6ea9c4566223834d47d0ddb952564ed4a1b53f930059322b3ec2b4f5
+        output_path: lib/kubernetes
+    compile:
+      - input_type: kadet
+        input_paths:
+          - lib/kubernetes
+        output_path: manifests/
+        output_type: yml
+  applications:
+    external-secrets:
+      log_level: info
+      component_defaults:
+        # The controller, the webhook and the cert controller are one binary.
+        image: ghcr.io/external-secrets/external-secrets:v2.15.0@sha256:6888f243e5f8f7592c6d7fae2a5547c9e33531441b47b53807b9093b25a00e31
+        service_account:
+          create: true
+          automount_service_account_token: true
+        automount_service_account_token: true
+        security_context:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 1000
+          seccompProfile:
+            type: RuntimeDefault
+        ports:
+          metrics:
+            container_port: 8080
+      # The resources that the chart's view and edit roles share.
+      resources:
+        - externalsecrets
+        - secretstores
+        - clustersecretstores
+        - pushsecrets
+        - clusterpushsecrets
+      # The generator kinds that the chart's roles share. The controller also
+      # reads stssessiontokens, and the view and edit roles generatorstates.
+      generator_resources:
+        - acraccesstokens
+        - beyondtrustworkloadcredentialsdynamicsecrets
+        - cloudsmithaccesstokens
+        - clustergenerators
+        - ecrauthorizationtokens
+        - fakes
+        - gcraccesstokens
+        - githubaccesstokens
+        - gitlabdeploytokens
+        - grafanas
+        - mfas
+        - passwords
+        - quayaccesstokens
+        - sshkeys
+        - uuids
+        - vaultdynamicsecrets
+        - webhooks
+  generators:
+    kubernetes:
+      rbac:
+        # Bound to nobody: view and edit aggregate into the built-in roles,
+        # servicebindings into a Service Binding implementation's.
+        external-secrets-view:
+          labels:
+            rbac.authorization.k8s.io/aggregate-to-view: "true"
+            rbac.authorization.k8s.io/aggregate-to-edit: "true"
+            rbac.authorization.k8s.io/aggregate-to-admin: "true"
+          rules:
+            - apiGroups: [external-secrets.io]
+              resources: ${applications.external-secrets.resources}
+              verbs: [get, list, watch]
+            - apiGroups: [generators.external-secrets.io]
+              resources: ${applications.external-secrets.generator_resources}
+              verbs: [get, list, watch]
+            - apiGroups: [generators.external-secrets.io]
+              resources: [generatorstates]
+              verbs: [get, list, watch]
+        external-secrets-edit:
+          labels:
+            rbac.authorization.k8s.io/aggregate-to-edit: "true"
+            rbac.authorization.k8s.io/aggregate-to-admin: "true"
+          rules:
+            - apiGroups: [external-secrets.io]
+              resources: ${applications.external-secrets.resources}
+              verbs: [create, delete, deletecollection, patch, update]
+            - apiGroups: [generators.external-secrets.io]
+              resources: ${applications.external-secrets.generator_resources}
+              verbs: [create, delete, deletecollection, patch, update]
+            - apiGroups: [generators.external-secrets.io]
+              resources: [generatorstates]
+              verbs: [create, delete, deletecollection, patch, update]
+        external-secrets-servicebindings:
+          labels:
+            servicebinding.io/controller: "true"
+          rules:
+            - apiGroups: [external-secrets.io]
+              resources: [externalsecrets, pushsecrets]
+              verbs: [get, list, watch]

@@ -17,16 +17,18 @@ goes through private reporting, as [SECURITY.md](SECURITY.md) describes.
 
 ## Writing or changing a recipe
 
-A change starts with the spec. Each recipe has its own section in
-[docs/specs/recipes.md](docs/specs/recipes.md) with its decisions (`DEC-n`)
+A change starts with the spec. Each recipe has its own file
+`docs/specs/recipes/<recipe>.md`, or a section in
+[docs/specs/recipes.md](docs/specs/recipes.md) until it moves there,
+with its decisions (`DEC-n`)
 and requirements (`RCP-n`). The first commit of the pull request adds or
-edits that section, with the next free IDs. IDs are never renumbered, and
-[docs/specs/README.md](docs/specs/README.md) describes the format. The
+edits that file, with the next free IDs. IDs are never renumbered, and
+[docs/specs/README.md](docs/specs/README.md) is the index and describes the format. The
 ntfy recipe, [#161](https://github.com/kadet-hub/recipes/pull/161), is a
 recent example: a spec commit, the recipe, and a last commit that sets
 `Since:` to the pull request's number.
 
-The spec's sections "Layout" and "Writing a recipe" say which files a
+[docs/specs/recipe-format.md](docs/specs/recipe-format.md) says which files a
 recipe has and how they are written. [Adding a recipe](README.md#adding-a-recipe)
 in the README lists the `check` commands that prove it and the tools they
 need. In the pull request, say which of them you ran and paste the report

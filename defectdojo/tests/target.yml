@@ -1,0 +1,20 @@
+classes:
+  - recipes.defectdojo
+parameters:
+  namespace: defectdojo
+  kapitan:
+    vars:
+      target: defectdojo
+  # The values tests/values.yaml gives the chart.
+  applications:
+    defectdojo:
+      host: defectdojo.example.com
+      admin_password: aaaaaaaaaaaaaaaa
+      secret_key: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      credential_aes_key: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      metrics_password: aaaaaaaaaaaaaaaa
+    valkey:
+      password: aaaaaaaaaaaaaaaa
+    # One instance is enough for the proof.
+    postgresql:
+      instances: 1

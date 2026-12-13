@@ -11,7 +11,7 @@ Level: `deploys`
 MySQL publishes no chart for a single server. Oracle's charts
 `mysql-operator` and `mysql-innodbcluster` install the MySQL Operator and
 an InnoDB Cluster it manages, so the recipe is designed on the image the
-MySQL team builds (DEC-11 in [docs/specs/recipes.md](../docs/specs/recipes.md)).
+MySQL team builds (DEC-11 in [docs/specs/sources.md](../docs/specs/sources.md)).
 MySQL Community Server is GPL-2.0. The recipe follows the 9.7 LTS release
 line. The tag is a linux/amd64 image, and the arm64 build has its own tag,
 `9.7.4-aarch64`.

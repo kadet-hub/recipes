@@ -8,8 +8,9 @@ Code: check/convert.py, check/tests/test_convert.py,
 Verified against: main @ 7342f78 with #173
 ```
 
-Related: [recipes.md](recipes.md) RCP-9 to RCP-12 (comparison), RCP-22
-(release tags), RCP-25 (hooks), RCP-27 (generator verification).
+Related: [proof.md](proof.md) RCP-9 to RCP-12 (comparison), RCP-25 (hooks),
+RCP-27 (generator verification), [distribution.md](distribution.md) RCP-22
+(release tags).
 
 ## Problem
 

@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# The webhook admits and denies with the CA the cert controller wrote, and the
+# controller carries a generated password through a store of the provider fake:
+# ExternalSecret from a Password, PushSecret into the store, ExternalSecret
+# from the store.
+set -euo pipefail
+ns=external-secrets-smoke
+kubectl create namespace "$ns" >/dev/null
+trap 'kubectl delete namespace "$ns" --wait=false >/dev/null' EXIT
+store() {
+  kubectl -n "$ns" apply -f - <<'YAML'
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: smoke
+spec:
+  provider:
+    fake:
+      data: []
+YAML
+}
+# The webhooks have failurePolicy Fail, so nothing is admitted without the CA.
+for _ in $(seq 30); do store >/dev/null 2>&1 && break; sleep 2; done
+store >/dev/null
+# One denial per webhook configuration, with the validator's own message.
+denied() {
+  local out
+  if out=$(kubectl -n "$ns" apply -f - 2>&1); then echo "admitted: $out" >&2; exit 1; fi
+  grep -q "admission webhook \"$1\" denied the request: .*$2" <<<"$out" || { echo "$out" >&2; exit 1; }
+}
+denied validate.secretstore.external-secrets.io "key must be set" <<'YAML'
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: denied
+spec:
+  provider:
+    fake:
+      data:
+        - key: ""
+          value: x
+YAML
+denied validate.externalsecret.external-secrets.io "either data or dataFrom should be specified" <<'YAML'
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: denied
+spec:
+  secretStoreRef:
+    name: smoke
+YAML
+kubectl -n "$ns" apply -f - >/dev/null <<'YAML'
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: smoke
+spec:
+  length: 24
+  encoding: hex
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: generated
+spec:
+  refreshPolicy: CreatedOnce
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: smoke
+---
+apiVersion: external-secrets.io/v1alpha1
+kind: PushSecret
+metadata:
+  name: smoke
+spec:
+  refreshInterval: 5s
+  secretStoreRefs:
+    - name: smoke
+  selector:
+    secret:
+      name: generated
+  data:
+    - match:
+        secretKey: password
+        remoteRef:
+          remoteKey: smoke
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: fetched
+spec:
+  refreshInterval: 5s
+  secretStoreRef:
+    name: smoke
+  data:
+    - secretKey: password
+      remoteRef:
+        key: smoke
+YAML
+kubectl -n "$ns" wait externalsecret/generated pushsecret/smoke externalsecret/fetched --for=condition=Ready --timeout=120s >/dev/null
+value() { kubectl -n "$ns" get secret "$1" -o jsonpath='{.data.password}' | base64 -d; }
+[[ $(value generated) =~ ^[0-9a-f]{48}$ ]] || { echo "generated is no hex password" >&2; exit 1; }
+[[ $(value fetched) == "$(value generated)" ]] || { echo "fetched differs from generated" >&2; exit 1; }
+echo "both webhook configurations admit and deny, a generated password went through PushSecret and ExternalSecret"

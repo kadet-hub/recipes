@@ -1,0 +1,21 @@
+backends:
+  - omegaconf
+required:
+  - path: applications.defectdojo.host
+    description: Host name users open DefectDojo at, the only one DD_ALLOWED_HOSTS admits.
+    secret: false
+  - path: applications.defectdojo.admin_password
+    description: Password of the user admin, which the initializer creates on the first start.
+    secret: true
+  - path: applications.defectdojo.secret_key
+    description: DD_SECRET_KEY, Django's secret key that signs sessions and tokens.
+    secret: true
+  - path: applications.defectdojo.credential_aes_key
+    description: DD_CREDENTIAL_AES_256_KEY, which encrypts stored tool credentials, so keep it for the life of the database.
+    secret: true
+  - path: applications.defectdojo.metrics_password
+    description: Password of nginx' metrics endpoint for the user monitoring.
+    secret: true
+  - path: applications.valkey.password
+    description: Password of the included recipe valkey, which DefectDojo writes into the Celery broker's redis:// URL without encoding, so letters and digits only.
+    secret: true

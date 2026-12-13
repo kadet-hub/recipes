@@ -1,0 +1,122 @@
+# external-secrets
+
+The External Secrets Operator 2.15.0 with its validating webhook, its cert
+controller and their RBAC, and optionally the CRDs, rendered by the
+kadet-hub `kubernetes` generator 1.18.0 from the project's Helm chart
+`external-secrets` 2.15.0.
+
+Source: `oci://ghcr.io/external-secrets/charts/external-secrets:2.15.0@sha256:839666a0c7dd395b4c6bdc616e31b3a839407afbedf33620696578ab6f2268cb`
+
+Level: `deploys`
+
+The operator, its chart and its CRDs are Apache-2.0. The image is built for
+amd64, arm64, ppc64le and s390x. The project supports only its newest minor
+release and lists Kubernetes 1.37 for 2.15.
+
+The operator runs once per cluster and watches every namespace, so install
+it in a target of its own. It can read and write every Secret in the
+cluster.
+
+## Include
+
+```yaml
+classes:
+  - recipes.external-secrets
+  - recipes.external-secrets.crds   # the chart's installCRDs
+parameters:
+  namespace: external-secrets
+  kapitan:
+    vars:
+      target: external-secrets
+```
+
+`crds.yml` copies the 25 CRDs of the release from `config/crds/bases` of
+external-secrets/external-secrets at `v2.15.0`, one file each. Their SHA-256
+are in `crds.yml`. Some are too large for a client-side `kubectl apply`, so
+apply them with `--server-side`.
+
+## Required parameters
+
+No parameter has to be set.
+
+## Stores and secrets
+
+The recipe renders no SecretStore, ClusterSecretStore, ExternalSecret or
+PushSecret. The kadet-hub
+[`external-secrets` generator](https://kadet-hub.org/generators/external-secrets/)
+renders stores, ExternalSecrets, PushSecrets and Password generators in the
+targets that need them. PushSecret and Password need its 1.1.0 or later.
+
+## Settings
+
+| Chart value | Inventory |
+|---|---|
+| `namespace` (release namespace) | `namespace` |
+| `image.tag` of all three Deployments | `applications.external-secrets.component_defaults.image`, tag and digest |
+| `log.level` of all three Deployments | `applications.external-secrets.log_level` |
+| `concurrent` | `components.external-secrets.args.concurrent` |
+| `extraArgs` | `components.<component>.args.<key>` |
+| `replicaCount` with `leaderElect` | `components.external-secrets.replicas` with `components.external-secrets.args.enable-leader-election: --enable-leader-election=true` |
+| `webhook.replicaCount` | `components.external-secrets-webhook.replicas` |
+| `resources`, `webhook.resources`, `certController.resources` | `components.<component>.resources` |
+| `nodeSelector`, `tolerations`, `affinity` | `components.<component>.node_selector`, `.tolerations`, `.affinity` |
+| `podAnnotations` | `components.<component>.pod_annotations` |
+
+The components are `external-secrets`, `external-secrets-webhook` and
+`external-secrets-cert-controller`. `args` is a mapping and renders in the
+recipe's key order, with new keys after them. Any other list set in the
+target is appended to the recipe's list.
+
+The cert controller writes its CA only into the webhook configurations
+`secretstore-validate` and `externalsecret-validate` with the label
+`external-secrets.io/component: webhook`. Do not rename them or drop the
+label. Until it has written the CA, the API server rejects every SecretStore,
+ClusterSecretStore and ExternalSecret.
+
+The Secret `external-secrets-webhook` is rendered without data, as by the
+chart. The cert controller fills it.
+
+## Left out
+
+The chart renders no hooks and no test pods. Its subchart
+`bitwarden-sdk-server`, which only the Bitwarden Secrets Manager provider
+needs, is off by default and not part of the recipe. The same holds for the
+ServiceMonitors, NetworkPolicies, PodDisruptionBudgets and the Grafana
+dashboard.
+
+## Proof
+
+`check external-secrets --level deploys` with `tests/values.yaml` and
+`tests/target.yml`, on kind for each Kubernetes minor CI tests. The objects differ only in these classes:
+
+- Selector scheme: the Deployments and the Service select on `name`, the
+  chart on `app.kubernetes.io/name` and `app.kubernetes.io/instance`.
+- Explicit default: the ServiceAccounts set
+  `automountServiceAccountToken: true`, as the chart's pods do.
+- Derived name: the containers of the webhook and the cert controller are
+  named after their Deployments, the chart's `webhook` and
+  `cert-controller`, and container ports are sorted by name.
+
+Both ServiceAccounts with roles and users bound to `view`, `edit` and
+`admin` have the same permissions. The recipe splits some of the chart's
+rules, which grants the same.
+
+`tests/smoke` creates a SecretStore of the operator's test provider `fake`
+and has each webhook configuration deny an invalid object. A password that
+the operator generates as hex goes through a PushSecret into the store and
+comes back through an ExternalSecret with the same value. No real store is
+part of the proof.
+
+## Replacing a Helm release
+
+Not tested. A release named `external-secrets` in `external-secrets` has
+the same object names.
+
+1. Delete the Deployments `external-secrets`, `external-secrets-webhook` and
+   `external-secrets-cert-controller` with `--cascade=orphan`, because their
+   selectors change.
+2. Delete the release's Helm secrets `sh.helm.release.v1.external-secrets.*`.
+   Do not run `helm uninstall`: it deletes the CRDs and with them every
+   store and ExternalSecret.
+3. Apply the recipe with `kubectl apply --server-side --force-conflicts`.
+4. Once the recipe's pods are ready, delete the orphaned ReplicaSets.

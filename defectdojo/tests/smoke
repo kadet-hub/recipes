@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# RCP-584: the login page answers through the Service defectdojo-django with
+# the host of DD_ALLOWED_HOSTS. The admin the initializer created gets an API
+# token, a wrong password none. The login form with the Origin of DD_SITE_URL
+# opens a session that reads the profile page. Its cookies are Secure, so curl
+# does not send them back over HTTP by itself. With the token a scan with one
+# finding is imported into a new product type, product and engagement, and the
+# finding is read back. The Celery worker answers a ping through the Valkey
+# broker. After the uWSGI pod is replaced, the token and the finding are still
+# there.
+set -euo pipefail
+kubectl wait clusters.postgresql.cnpg.io/postgresql-cluster --for=condition=Ready --timeout=600s >/dev/null
+host=$(kubectl get configmap defectdojo -o jsonpath='{.data.DD_ALLOWED_HOSTS}')
+password=$(kubectl get secret defectdojo -o jsonpath='{.data.DD_ADMIN_PASSWORD}' | base64 -d)
+work=$(mktemp -d)
+forward() {
+  kubectl port-forward service/defectdojo-django 18080:80 >/dev/null 2>&1 &
+  pf=$!
+  for _ in $(seq 30); do
+    kill -0 "$pf" 2>/dev/null || { echo "kubectl port-forward to the Service defectdojo-django ended" >&2; return 1; }
+    curl -fsS -o /dev/null -H "Host: $host" http://localhost:18080/login 2>/dev/null && return
+    sleep 2
+  done
+  echo "the Service defectdojo-django does not answer" >&2
+  return 1
+}
+# Set before the first port-forward, so a failed one does not outlive the test.
+trap '[[ -z ${pf:-} ]] || kill "$pf"; rm -rf "$work"' EXIT
+api() { curl -fsS -H "Host: $host" -H "Authorization: Token $token" "$@"; }
+# The initializer creates the admin once the migrations ran, so its token is awaited.
+login() {
+  for _ in $(seq 60); do
+    token=$(curl -fsS -H "Host: $host" --data-urlencode username=admin --data-urlencode "password=$1" \
+      http://localhost:18080/api/v2/api-token-auth/ 2>/dev/null | jq -er .token) && return
+    sleep 5
+  done
+  return 1
+}
+forward
+login "$password"
+code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Host: $host" --data-urlencode username=admin \
+  --data-urlencode "password=wrong-$password" http://localhost:18080/api/v2/api-token-auth/)
+[[ $code == 400 ]]
+
+origin=$(kubectl get configmap defectdojo -o jsonpath='{.data.DD_SITE_URL}')
+cookie() { sed -n "s/^set-cookie: \($1=[^;]*\).*/\1/ip" "$work/headers"; }
+curl -fsS -D "$work/headers" -o "$work/login" -H "Host: $host" http://localhost:18080/login
+csrf=$(sed -n 's/.*name="csrfmiddlewaretoken" value="\([^"]*\)".*/\1/p' "$work/login")
+curl -fsS -D "$work/headers" -o /dev/null -H "Host: $host" -H "Origin: $origin" -H "Cookie: $(cookie csrftoken)" \
+  --data-urlencode "csrfmiddlewaretoken=$csrf" --data-urlencode username=admin --data-urlencode "password=$password" \
+  http://localhost:18080/login
+code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Host: $host" -H "Cookie: $(cookie sessionid)" http://localhost:18080/profile)
+[[ $code == 200 ]]
+
+title=smoke-$(openssl rand -hex 8)
+jq -n --arg title "$title" '{findings: [{title: $title, description: $title, severity: "Low", date: "2026-12-06"}]}' >"$work/findings.json"
+api -F scan_type="Generic Findings Import" -F "file=@$work/findings.json" -F auto_create_context=true \
+  -F product_type_name=smoke -F product_name=smoke -F engagement_name=smoke -F active=true -F verified=true \
+  http://localhost:18080/api/v2/import-scan/ >/dev/null
+found() { api "http://localhost:18080/api/v2/findings/?title=$title" | jq -e '.count == 1' >/dev/null; }
+found
+
+# The worker has no readiness probe, and a ping sent before it has connected to
+# Valkey is lost, so the ping is repeated.
+pong() {
+  for _ in $(seq 10); do
+    ping=$(kubectl exec deployment/defectdojo-celery-worker -c defectdojo-celery-worker -- \
+      celery --app=dojo inspect ping --timeout 10) && [[ $ping == *pong* ]] && return
+    sleep 5
+  done
+  return 1
+}
+pong
+
+old=$(kubectl get pods -l name=defectdojo-django -o jsonpath='{.items[*].metadata.uid}')
+[[ $old ]]
+kubectl delete pods -l name=defectdojo-django --wait=true >/dev/null
+kubectl rollout status deployment/defectdojo-django --timeout=600s >/dev/null
+[[ $(kubectl get pods -l name=defectdojo-django -o jsonpath='{.items[*].metadata.uid}') != "$old" ]]
+kill "$pf"
+wait "$pf" || true
+forward
+found
+echo "login page through the Service, admin token and no token with a wrong password, login form opens a session, finding $title imported and read back, Celery worker answers a ping, after replacing the uWSGI pod the token and the finding"

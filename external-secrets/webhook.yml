@@ -1,0 +1,101 @@
+parameters:
+  components:
+    external-secrets-webhook:
+      application: external-secrets
+      args:
+        webhook: webhook
+        port: --port=10250
+        dns-name: --dns-name=external-secrets-webhook.${namespace}.svc
+        cert-dir: --cert-dir=/tmp/certs
+        check-interval: --check-interval=5m
+        metrics-addr: --metrics-addr=:8080
+        healthz-addr: --healthz-addr=:8081
+        loglevel: --loglevel=${applications.external-secrets.log_level}
+        zap-time-encoding: --zap-time-encoding=epoch
+      ports:
+        ready:
+          container_port: 8081
+        webhook:
+          container_port: 10250
+      healthcheck:
+        readiness:
+          type: http
+          port: ready
+          path: /readyz
+          initial_delay_seconds: 20
+          period_seconds: 5
+      volume_mounts:
+        certs:
+          mount_path: /tmp/certs
+          read_only: true
+      volumes:
+        certs:
+          secret:
+            secretName: external-secrets-webhook
+      # The cert controller writes the CA into the configurations with this
+      # label, and its ClusterRole names the two.
+      webhook_ca_injected: true
+      webhook_labels:
+        external-secrets.io/component: webhook
+      validating_webhooks:
+        secretstore-validate:
+          - name: validate.secretstore.external-secrets.io
+            namespaceSelector: {}
+            rules:
+              - apiGroups: [external-secrets.io]
+                apiVersions: [v1]
+                operations: [CREATE, UPDATE, DELETE]
+                resources: [secretstores]
+                scope: Namespaced
+            clientConfig:
+              service:
+                path: /validate-external-secrets-io-v1-secretstore
+            admissionReviewVersions: [v1, v1beta1]
+            timeoutSeconds: 5
+          - name: validate.clustersecretstore.external-secrets.io
+            namespaceSelector: {}
+            rules:
+              - apiGroups: [external-secrets.io]
+                apiVersions: [v1]
+                operations: [CREATE, UPDATE, DELETE]
+                resources: [clustersecretstores]
+                scope: Cluster
+            clientConfig:
+              service:
+                path: /validate-external-secrets-io-v1-clustersecretstore
+            admissionReviewVersions: [v1, v1beta1]
+            timeoutSeconds: 5
+        externalsecret-validate:
+          - name: validate.externalsecret.external-secrets.io
+            namespaceSelector: {}
+            rules:
+              - apiGroups: [external-secrets.io]
+                apiVersions: [v1]
+                operations: [CREATE, UPDATE, DELETE]
+                resources: [externalsecrets]
+                scope: Namespaced
+            clientConfig:
+              service:
+                path: /validate-external-secrets-io-v1-externalsecret
+            admissionReviewVersions: [v1, v1beta1]
+            timeoutSeconds: 5
+  generators:
+    kubernetes:
+      # The chart labels this Service and not the Deployment, which only a
+      # standalone Service can express.
+      services:
+        external-secrets-webhook:
+          labels:
+            external-secrets.io/component: webhook
+          type: ClusterIP
+          selector:
+            name: external-secrets-webhook
+          ports:
+            webhook:
+              service_port: 443
+              container_port: webhook
+      # Empty: the cert controller writes the CA and the serving certificate.
+      secrets:
+        external-secrets-webhook:
+          labels:
+            external-secrets.io/component: webhook
