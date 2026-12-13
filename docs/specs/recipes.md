@@ -1269,7 +1269,7 @@ What the table does not map is a gap, and so is each of these:
 | `networks` that separate services, `aliases` other than above, fixed addresses, external networks | Services in one namespace reproduce only the DNS names. Nothing would prove the isolation. |
 | `extends` or `include` of a file outside the pinned repository | The content is not pinned |
 | a named volume of several services | `ReadWriteOnce` cannot be shared across nodes, and kind has no `ReadWriteMany` storage to prove it on |
-| `working_dir` | The `kubernetes` generator 1.7.0 has no key for `workingDir`. It is a generator request. |
+| `working_dir` | The table above has no mapping for it. The `kubernetes` generator has the key since 1.15.0. |
 
 - RCP-37: A compose recipe MUST map every key of its compose file as the
   table above says. A key the table does not map, or one of the gaps,
@@ -5717,8 +5717,9 @@ script ends with `exec node server.js`, so the server is PID 1 without the
 key. On kind the pod ran one process, `next-server` as PID 1, and its
 deletion took 2 seconds, so the server ends on `SIGTERM` before the grace
 period of 30 seconds. `shareProcessNamespace`, which makes the pod's pause
-process PID 1, was considered. The `kubernetes` generator 1.14.0 has no
-key for it, so it would be a gap of Compose sources and no recipe.
+process PID 1, was considered. The `kubernetes` generator had no key for
+it before 1.15.0, so it would have been a gap of Compose sources and no
+recipe.
 
 DEC-121: `umami` has the init container `wait-for-database`, which runs
 the umami image and waits until the Service `<cluster>-rw` of
