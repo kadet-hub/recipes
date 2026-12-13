@@ -9962,7 +9962,7 @@ compares the copies with the CRDs the chart renders.
   (DEC-488).
 
   - Test: `check external-secrets --level renders` (RCP-12); RCP-588
-  - Since: this change
+  - Since: #243
 
 - RCP-586: `external-secrets` MUST render the webhook configurations
   `secretstore-validate` and `externalsecret-validate` with the label
@@ -9973,14 +9973,14 @@ compares the copies with the CRDs the chart renders.
   failed with `certificate signed by unknown authority`.
 
   - Test: `check external-secrets --level renders` (RCP-12); RCP-588
-  - Since: this change
+  - Since: #243
 
 - RCP-587: The option `crds` MUST copy the 25 CRDs of the release
   unchanged, one file each, with its SHA-256 in `crds.yml` (DEC-490).
 
   - Test: `check external-secrets --level renders` (partial: compares the
     CRDs, not the SHA-256)
-  - Since: this change
+  - Since: #243
 
 - RCP-588: The `tests/smoke` of `external-secrets` MUST have each webhook
   configuration admit a valid and deny an invalid object. It MUST generate a
@@ -9993,7 +9993,7 @@ compares the copies with the CRDs the chart renders.
   controller.
 
   - Test: CI `check` job, report line `smoke`
-  - Since: this change
+  - Since: #243
 
 - AC-536 (RCP-585 to RCP-588): `check external-secrets --level deploys`
   passes in CI on each Kubernetes minor, with only the classes Selector
