@@ -69,6 +69,30 @@ an address the target decides, such as the cluster IP of the Service
 cluster IP. The recipe has no address it could write, and its README names
 this as a constraint.
 
+On each start of the pod, the two init containers prepare the zone:
+
+```mermaid
+flowchart TD
+    accTitle: The zone of powerdns at the start of the pod
+    accDescr: An init container fills an empty claim, the next one creates a missing zone and replaces PowerDNS's default primary in its SOA. An SOA with another primary stays as it is.
+    database{"Database on the claim?"}
+    seed["Copy the image's empty database"]
+    zone{"Zone in the database?"}
+    create["Create the zone"]
+    soa{"SOA names the default primary?"}
+    replace["Replace the primary by ns1 in the zone"]
+    start["PowerDNS starts"]
+    database -->|"no"| seed
+    database -->|"yes"| zone
+    seed --> zone
+    zone -->|"no"| create
+    zone -->|"yes"| soa
+    create --> soa
+    soa -->|"yes"| replace
+    soa -->|"no"| start
+    replace --> start
+```
+
 - RCP-194: The init container `zone` of `powerdns` MUST create the zone
   `applications.powerdns.zone` with an SOA record whose primary is
   `ns1.<zone>.` and whose hostmaster is `hostmaster.<zone>.`.
