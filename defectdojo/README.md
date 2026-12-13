@@ -93,10 +93,11 @@ your choice. Without one of them the compile stops with
 Each `value` in `<config>` is a string, so quote numbers. The Service
 `defectdojo-django` is a ClusterIP Service on port 80, nginx' port 8080. An
 Ingress or Gateway in the target exposes it, and it has to send the host of
-`<a>.host`. TLS ends there, so Django sees plain HTTP and would reject the
-login form, whose `Origin` is `https://<host>`. The recipe therefore trusts
-the origin of `<a>.site_url` in `DD_CSRF_TRUSTED_ORIGINS`, which the chart
-leaves unset. Uploaded files live on an `emptyDir`, as the chart's default
+`<a>.host`. TLS ends there. Unless the proxy sends
+`X-Forwarded-Proto: https`, Django takes the request for plain HTTP and
+rejects the login form, whose `Origin` is `https://<host>`. The recipe
+therefore trusts the origin of `<a>.site_url` in `DD_CSRF_TRUSTED_ORIGINS`,
+which the chart leaves unset. Uploaded files live on an `emptyDir`, as the chart's default
 renders them, and are lost when the pod is replaced.
 
 The containers read `<config>` and the Secrets only at start, so after

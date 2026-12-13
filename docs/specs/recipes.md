@@ -10821,8 +10821,9 @@ too.
 
 The recipe trusts the origin of the site URL in `DD_CSRF_TRUSTED_ORIGINS`,
 which the chart leaves unset, and `tests/values.yaml` sets it in
-`extraConfigs`. TLS ends at the Ingress or Gateway, so Django sees plain
-HTTP and would reject the login form with its `https` origin.
+`extraConfigs`. TLS ends at the Ingress or Gateway. Unless that proxy sends
+`X-Forwarded-Proto: https`, Django takes the request for plain HTTP and
+rejects the login form with its `https` origin.
 
 DEC-494: `tests/values.yaml` sets `disableHooks` and
 `initializer.staticName`, so the initializer is the plain Job
