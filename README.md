@@ -164,7 +164,8 @@ cloud-provider-kind, which touches every kind cluster on the host, so prove
 that part in CI.
 
 The rules `check lint` and the registry gate apply are in
-[docs/specs](docs/specs/README.md): the README lines and the
+[docs/specs/recipe-format.md](docs/specs/recipe-format.md) and, for RCP-23,
+[docs/specs/recipes.md](docs/specs/recipes.md): the README lines and the
 300-character description (RCP-23, RCP-32), the shipped files and their
 licenses (RCP-33, RCP-42), generator pins by digest, and `recipe.yaml`
 against the README and Kapitan (RCP-260 to RCP-263).
