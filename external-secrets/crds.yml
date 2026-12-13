@@ -1,0 +1,58 @@
+parameters:
+  kapitan:
+    compile:
+      - input_type: copy
+        input_paths:
+          # The CRDs of the release, from
+          # https://github.com/external-secrets/external-secrets/tree/v2.15.0/config/crds/bases
+          # SHA-256 f1ec7ea8d1dbcef35dec1fed121093517367c0b9b1165571dd4f767b6eb191bb
+          - inventory/classes/recipes/external-secrets/vendor/external-secrets.io_clusterexternalsecrets.yaml
+          # SHA-256 08a090f828aa5e8a52fb1459cc27858c1b004162dc5d08bbdf45bb0b11af1f83
+          - inventory/classes/recipes/external-secrets/vendor/external-secrets.io_clusterpushsecrets.yaml
+          # SHA-256 cf80eed33f6441a65d0d171013ee598eef41c5f3d594fbc76aaec5574be7a0cc
+          - inventory/classes/recipes/external-secrets/vendor/external-secrets.io_clustersecretstores.yaml
+          # SHA-256 2727da3a2c0f3d0f7cd4873d635e1ed5053a6a54545c91cec13a1ad67081b15e
+          - inventory/classes/recipes/external-secrets/vendor/external-secrets.io_externalsecrets.yaml
+          # SHA-256 1936ee081d8f23dcae34d8c47dab4501fbd26129662ff740108c3a81c70e59af
+          - inventory/classes/recipes/external-secrets/vendor/external-secrets.io_pushsecrets.yaml
+          # SHA-256 d9a35a0ed53024d3c61896e8eb0b30eaa12984fa698725d03413fafbd603aac9
+          - inventory/classes/recipes/external-secrets/vendor/external-secrets.io_secretstores.yaml
+          # SHA-256 d488a1d2d1b77ec3102b1efe4eb0d7457822caf46f69cbb2e02f934c6ee7d1a7
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_acraccesstokens.yaml
+          # SHA-256 1a5daf989451179d80b3c0f32cfeda75f3f90f389ba3f655a75d3757f49405fc
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_beyondtrustworkloadcredentialsdynamicsecrets.yaml
+          # SHA-256 0bca97aae5b0be8d319902803f3d1591eff5e025d100c7b59a6a8eb381606485
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_cloudsmithaccesstokens.yaml
+          # SHA-256 07957bdd16086ce54725f3f19b9183e166fdc7e1b67784e63bb5f788f32f3a2e
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_clustergenerators.yaml
+          # SHA-256 69a745a7719cfbb4d69fb8f916427d70cf589c7946ebf316e1460356827f30f3
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_ecrauthorizationtokens.yaml
+          # SHA-256 838ac47095373222e555dc38dcfa081fc03f7deff88ab4abbfd490b4a76f6101
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_fakes.yaml
+          # SHA-256 d11a2d9415bba0f4f357d37ab21496a8675918ca68d4aff31ef78ec676936a8b
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_gcraccesstokens.yaml
+          # SHA-256 0d48029963528b0d2503e165c60426583513418d32670e615c803f3b9ee2e3d4
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_generatorstates.yaml
+          # SHA-256 0de3ea54d20b049385dedd398efa8148568f447f2d5227d29672251a95c625cd
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_githubaccesstokens.yaml
+          # SHA-256 97a47bae088f2b6244047a553eb42a50011e38687728dd78f5fa4839fdcd9c02
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_gitlabdeploytokens.yaml
+          # SHA-256 5227802b2b9df27cc9fde2042d22159a50bca102d51e6466e511a7f630302499
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_grafanas.yaml
+          # SHA-256 34d403104dbd44bfc50e885725334cfe52492734ddd345528e90079233e71d7d
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_mfas.yaml
+          # SHA-256 ccaab7d5a590e2491f2cde45000c32830ac78143cdcdd627e7b6c4a9185f4f52
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_passwords.yaml
+          # SHA-256 073d72c745c250768ca7a20dcc40669c48683b3cb0eed54a1c1dca3692bcdae4
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_quayaccesstokens.yaml
+          # SHA-256 2848fbb58f305b7cbc52a3c5aa715a7e1860e550fce22961a06a88de32ed0fed
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_sshkeys.yaml
+          # SHA-256 fe7d5f01774b1e58c41c1433f91d1c2c61b0da26ef96442c0d4665e1d6d1518e
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_stssessiontokens.yaml
+          # SHA-256 28e6e53fe5d82185996578e8ac7ac4e70367096faf48432d343939c4bb816142
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_uuids.yaml
+          # SHA-256 7684dbc2d9c45ba32957a3c0688847f1ca4692ac6c6cc10e95af64ad39657e35
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_vaultdynamicsecrets.yaml
+          # SHA-256 e80e9f36f1849a1db4c76cf5a5358db9a0aaf222489f11d113038d50103a9637
+          - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_webhooks.yaml
+        output_path: manifests/

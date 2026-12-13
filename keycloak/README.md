@@ -150,7 +150,7 @@ TLS and sends plain HTTP to Keycloak, which Keycloak's reverse proxy guide
 calls less secure than re-encrypting to port 8443. cloud-provider-kind, on
 which `check` proves the route, implements neither BackendTLSPolicy nor
 TLSRoute, so the recipe renders neither (DEC-17 in
-[docs/specs/recipes.md](../docs/specs/recipes.md)). For TLS up to
+[docs/specs/recipes/keycloak.md](../docs/specs/recipes/keycloak.md)). For TLS up to
 Keycloak, leave the option out and expose port 8443 yourself.
 
 With `xforwarded`, Keycloak takes the client's address from the

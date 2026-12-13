@@ -1,0 +1,8 @@
+classes:
+  - recipes.external-secrets
+  - recipes.external-secrets.crds
+parameters:
+  namespace: external-secrets
+  kapitan:
+    vars:
+      target: external-secrets

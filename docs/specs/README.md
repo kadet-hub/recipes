@@ -29,6 +29,11 @@ A recipe's file has the name of its directory. These share one:
 | Recipe | File |
 |---|---|
 | `cert-manager` | [migration.md](migration.md) |
+| `cnpg` | [recipes/postgresql.md](recipes/postgresql.md) |
+| `external-dns-powerdns` | [recipes/powerdns.md](recipes/powerdns.md) |
+| `keycloak-operator` | [recipes/keycloak.md](recipes/keycloak.md) |
+| `rabbitmq-cluster-operator` | [recipes/rabbitmq.md](recipes/rabbitmq.md) |
+| `strimzi` | [recipes/kafka.md](recipes/kafka.md) |
 | `valkey` | [sources.md](sources.md) |
 
 [recipes.md](recipes.md) holds what has not moved to these files yet: the

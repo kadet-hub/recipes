@@ -1,0 +1,70 @@
+parameters:
+  components:
+    external-secrets-cert-controller:
+      application: external-secrets
+      args:
+        certcontroller: certcontroller
+        crd-requeue-interval: --crd-requeue-interval=5m
+        service-name: --service-name=external-secrets-webhook
+        service-namespace: --service-namespace=${namespace}
+        secret-name: --secret-name=external-secrets-webhook
+        secret-namespace: --secret-namespace=${namespace}
+        metrics-addr: --metrics-addr=:8080
+        healthz-addr: --healthz-addr=:8081
+        loglevel: --loglevel=${applications.external-secrets.log_level}
+        zap-time-encoding: --zap-time-encoding=epoch
+        enable-partial-cache: --enable-partial-cache=true
+      ports:
+        ready:
+          container_port: 8081
+      healthcheck:
+        readiness:
+          type: http
+          port: ready
+          path: /readyz
+          initial_delay_seconds: 20
+          period_seconds: 5
+  generators:
+    kubernetes:
+      rbac:
+        external-secrets-cert-controller:
+          cluster_wide: true
+          service_accounts:
+            - ${namespace}/external-secrets-cert-controller
+          rules:
+            - apiGroups: [apiextensions.k8s.io]
+              resources: [customresourcedefinitions]
+              verbs: [get, list, watch]
+            - apiGroups: [apiextensions.k8s.io]
+              resources: [customresourcedefinitions]
+              resourceNames:
+                - externalsecrets.external-secrets.io
+                - secretstores.external-secrets.io
+                - clustersecretstores.external-secrets.io
+              verbs: [update, patch]
+            - apiGroups: [admissionregistration.k8s.io]
+              resources: [validatingwebhookconfigurations]
+              verbs: [get, list, watch]
+            - apiGroups: [admissionregistration.k8s.io]
+              resources: [validatingwebhookconfigurations]
+              resourceNames: [secretstore-validate, externalsecret-validate]
+              verbs: [update, patch]
+            - apiGroups: [""]
+              resources: [endpoints]
+              verbs: [get, list, watch]
+            - apiGroups: [discovery.k8s.io]
+              resources: [endpointslices]
+              verbs: [get, list, watch]
+            - apiGroups: [""]
+              resources: [events]
+              verbs: [create, patch]
+            - apiGroups: [""]
+              resources: [secrets]
+              verbs: [get, list, watch]
+            - apiGroups: [""]
+              resources: [secrets]
+              resourceNames: [external-secrets-webhook]
+              verbs: [update, patch]
+            - apiGroups: [coordination.k8s.io]
+              resources: [leases]
+              verbs: [get, create, update, patch]

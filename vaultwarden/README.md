@@ -12,7 +12,7 @@ Level: `deploys`
 Vaultwarden publishes no Helm chart. It ships its compose example only as
 the code block under "Docker Compose" of its README, so the `Source` line
 pins the README, as for `pihole` (DEC-28 in
-[docs/specs/recipes.md](../docs/specs/recipes.md)). The commit is the tag
+[docs/specs/recipes/pihole.md](../docs/specs/recipes/pihole.md)). The commit is the tag
 `1.37.5`, from which the image `1.37.5` was built. Vaultwarden and its
 image are AGPL-3.0. The image is an index for linux/amd64, linux/arm64,
 linux/arm/v7 and linux/arm/v6. It runs as root, so the target's namespace
