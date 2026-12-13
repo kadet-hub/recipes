@@ -4,11 +4,10 @@ Covers: what a recipe may contain, how `check lint` enforces it, what a reviewer
 
 Named here, defined in other files:
 
-- [ci.md](ci.md): RCP-20, RCP-70
 - [distribution.md](distribution.md): OQ-2
 - [proof.md](proof.md): RCP-11, RCP-27, RCP-34
 - [recipe-format.md](recipe-format.md): RCP-3, RCP-6, RCP-33, RCP-35, RCP-260
-- [renovate.md](renovate.md): RCP-21a
+- [recipes.md](recipes.md): RCP-20, RCP-21a, RCP-70
 
 A recipe reaches users' machines and clusters through a pinned artifact,
 so it is supply chain. The threats below were worked through against

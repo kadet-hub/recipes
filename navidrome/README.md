@@ -34,7 +34,7 @@ No parameter has to be set.
 ## The admin account
 
 The recipe creates no account (DEC-218 in
-[docs/specs/recipes/navidrome.md](../docs/specs/recipes/navidrome.md)). The first visitor of
+[docs/specs/recipes.md](../docs/specs/recipes.md)). The first visitor of
 the web UI creates the first user, who is an admin, so create it before
 the target exposes the Service to others. The web UI posts to
 `/auth/createAdmin`, which `tests/smoke` calls from a pod in the namespace.

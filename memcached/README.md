@@ -15,7 +15,7 @@ builds test images from the Dockerfiles in `devtools/`, which run
 from the release tarball of memcached.org in
 [docker-library/memcached](https://github.com/docker-library/memcached), so
 the recipe is designed on that image (DEC-150 in
-[docs/specs/recipes/memcached.md](../docs/specs/recipes/memcached.md)). The image's
+[docs/specs/recipes.md](../docs/specs/recipes.md)). The image's
 documentation is its [Docker Hub page](https://hub.docker.com/_/memcached).
 memcached is BSD-3-Clause. The recipe follows memcached's newest release,
 1.6.45 of 2026-07-10. The tag `1.6.45` is the image's default variant on

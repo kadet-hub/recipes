@@ -32,7 +32,7 @@ No parameter has to be set.
 
 Actual takes its server password on the first visit of the web UI, through
 `/account/bootstrap`, which needs no login (DEC-220 in
-[docs/specs/recipes/actual.md](../docs/specs/recipes/actual.md)). Until then anyone who
+[docs/specs/recipes.md](../docs/specs/recipes.md)). Until then anyone who
 reaches the Service can set it. Set it before the target exposes the
 Service, for example through
 `kubectl port-forward -n actual service/actual 5006` and

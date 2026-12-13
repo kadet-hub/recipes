@@ -4,8 +4,8 @@ Covers: the steps that replace a running Helm release with a recipe, the level `
 
 Named here, defined in other files:
 
-- [ci.md](ci.md): RCP-13
 - [proof.md](proof.md): RCP-12
+- [recipes.md](recipes.md): RCP-13
 
 Replacing a running Helm release cannot be a plain `kubectl apply`:
 `Deployment.spec.selector` is immutable, objects the recipe names
@@ -63,38 +63,6 @@ run after the other. A failed step ends the proof at once, without waiting
 for the run in flight. A smoke test of a recipe at `migrates` therefore
 exercises the application again on every run. cert-manager's deletes its
 Certificate and Secret first, so each run is a new issuance.
-
-The proof at `migrates` runs the steps against the cluster while the smoke test repeats:
-
-```mermaid
-sequenceDiagram
-    accTitle: The proof at the level migrates
-    accDescr: check installs the chart with helm, runs the smoke test before, during and after the seven steps, and then looks for objects that still carry Helm's label. A failed step, which ends the proof at once, is left out.
-    participant check
-    participant smoke as tests/smoke
-    participant cluster as kind cluster
-    Note over check: print what steps 2 and 7 delete and keep
-    check->>cluster: install the chart with helm
-    check->>smoke: run once, must pass
-    par Smoke test
-        loop From step 1 to the end of step 7
-            smoke->>cluster: exercise the application, must pass
-        end
-    and Steps
-        check->>cluster: 1. delete the release's Helm secrets
-        check->>cluster: 2. delete Deployments with a changed selector
-        check->>cluster: 3. apply the recipe without its Services
-        cluster-->>check: rollouts done
-        check->>cluster: 4. apply the Services
-        check->>cluster: 5. apply as field manager helm
-        Note over check,cluster: 10 seconds for kube-proxy
-        check->>cluster: 6. delete the ReplicaSets of step 2
-        check->>cluster: 7. delete the chart's leftovers
-    end
-    check->>smoke: run once, must pass
-    check->>cluster: list objects labelled managed-by Helm
-    cluster-->>check: none, or the proof fails
-```
 
 DEC-348: The steps apply the Services only after the rollout, release
 Helm's fields with an apply as `helm`, and delete the chart's pods 10

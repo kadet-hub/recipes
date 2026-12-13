@@ -32,7 +32,7 @@ No parameter has to be set.
 
 Uptime Kuma creates its admin account in the web UI on the first visit,
 without a login (DEC-66 in
-[docs/specs/recipes/uptime-kuma.md](../docs/specs/recipes/uptime-kuma.md)). Until then anyone who
+[docs/specs/recipes.md](../docs/specs/recipes.md)). Until then anyone who
 reaches the Service can claim the instance, so create the account before
 the target exposes it.
 

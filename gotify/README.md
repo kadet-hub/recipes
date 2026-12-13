@@ -12,7 +12,7 @@ Level: `deploys`
 gotify publishes no Helm chart, Kustomize base or compose file. The
 compose example of its [installation page](https://gotify.net/docs/install)
 is a code block of the documentation, so the recipe is designed on the
-image (DEC-342 in [docs/specs/recipes/gotify.md](../docs/specs/recipes/gotify.md)). The
+image (DEC-342 in [docs/specs/recipes.md](../docs/specs/recipes.md)). The
 settings follow that example and `gotify-server.env.example` of
 gotify/server at v3.1.1, the list of every variable with its default that
 the [configuration page](https://gotify.net/docs/config) shows. gotify is

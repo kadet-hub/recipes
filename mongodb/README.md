@@ -10,7 +10,7 @@ Level: `deploys`
 
 MongoDB publishes no chart for a single server. Its charts install
 MongoDB's operators or resources they manage, so the recipe is designed on
-the image MongoDB builds (DEC-11 in [docs/specs/sources.md](../docs/specs/sources.md)).
+the image MongoDB builds (DEC-11 in [docs/specs/recipes.md](../docs/specs/recipes.md)).
 MongoDB Community Server is licensed SSPL-1.0, which the OSI does not
 approve as open source. The recipe follows MongoDB's 9.0 major release and
 runs the `ubi9-slim` variant, an index for linux/amd64 and linux/arm64.

@@ -4,15 +4,13 @@ Covers: what this repository is for, how to ask for a recipe and contribute, who
 
 Named here, defined in other files:
 
-- [ci.md](ci.md): RCP-13, RCP-13a, RCP-20, RCP-28, RCP-50, RCP-50b, RCP-65, RCP-65a, RCP-68, RCP-70, RCP-271, RCP-422, RCP-423
 - [distribution.md](distribution.md): RCP-15, RCP-31, RCP-406
 - [included-recipes.md](included-recipes.md): RCP-47, RCP-52, RCP-54, RCP-55, RCP-56
 - [migration.md](migration.md): RCP-14, RCP-14b
 - [proof.md](proof.md): RCP-9, RCP-12, RCP-34, RCP-243
 - [recipe-format.md](recipe-format.md): RCP-1, RCP-7, RCP-32, RCP-33, RCP-35, RCP-40, RCP-43, RCP-66, RCP-260, RCP-263, RCP-423
-- [renovate.md](renovate.md): RCP-16, RCP-29, RCP-30
+- [recipes.md](recipes.md): RCP-13, RCP-13a, RCP-16, RCP-20, RCP-23, RCP-28, RCP-29, RCP-30, RCP-38, RCP-44, RCP-50, RCP-50b, RCP-58, RCP-59, RCP-65, RCP-65a, RCP-68, RCP-70, RCP-271, RCP-308, RCP-422, RCP-423
 - [security.md](security.md): RCP-17, RCP-19, RCP-21, RCP-36, RCP-69
-- [sources.md](sources.md): RCP-23, RCP-38, RCP-44, RCP-58, RCP-59, RCP-308
 
 ```text
 Status: Draft. check 0.25.3 implements renders and deploys, for charts
@@ -107,18 +105,6 @@ rules themselves it links the requirements of this spec.
   - Test: manual: review of `CONTRIBUTING.md` against RCP-20, RCP-31,
     RCP-57, RCP-65 and RCP-406, and of the README's link
   - Since: #165
-
-- RCP-578: An ID of a requirement, decision, criterion or question MUST
-  have one definition in `docs/specs/`.
-
-  The `test` job runs on the pull request's merge commit, so it also finds
-  an ID that `main` got after the branch was cut. Two pull requests that
-  take the same ID and merge without another run in between get past it,
-  and the next run of any pull request then fails. RCP-423 has two
-  definitions, from #204 and #223, and is exempt.
-
-  - Test: `check/tests/test_specs.py`; CI `test` job
-  - Since: #240
 
 - RCP-57: Every pull request MUST request a review from `neat-bot`. That
   review MUST NOT be a condition for merging.

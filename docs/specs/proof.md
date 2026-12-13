@@ -4,13 +4,11 @@ Covers: what `check` proves at `renders` and `deploys`, how it compares the two 
 
 Named here, defined in other files:
 
-- [ci.md](ci.md): DEC-195, RCP-20, RCP-28, RCP-70
 - [distribution.md](distribution.md): RCP-22
 - [included-recipes.md](included-recipes.md): RCP-49, RCP-55
 - [recipe-format.md](recipe-format.md): RCP-6
+- [recipes.md](recipes.md): DEC-21, DEC-38, DEC-195, RCP-20, RCP-23, RCP-28, RCP-38, RCP-44, RCP-70
 - [security.md](security.md): OQ-7
-- [sources.md](sources.md): DEC-21, RCP-23, RCP-38, RCP-44
-- [gitea.md](recipes/gitea.md): DEC-38
 
 ## Decisions
 
@@ -149,45 +147,6 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
 For a compose source and a designed recipe, `renders`, also as part of
 `deploys`, proves the recipe side only (RCP-38, RCP-44), and there is no
 `migrates` level.
-
-`check` goes through the levels in this order:
-
-```mermaid
-flowchart TD
-    accTitle: What check proves at each level
-    accDescr: For a chart or a release manifest, check compares both sides and then deploys the recipe. For a chart it can also replace a Helm release. A compose or designed recipe starts with the deployment. Left out are check lint, the compile with the image next, a Helm hook the README does not name, which fails the check, and the level renders of a compose or designed recipe, which compares nothing.
-    compile["Compile the recipe with Kapitan 0.36.3"]
-    source{"Source?"}
-    compare["Dry run of both sides, each on its own kind cluster"]
-    equal{"Same objects, selections and permissions?"}
-    level{"Level above renders?"}
-    deploy["Apply the recipe for real"]
-    ready{"Every rollout done?"}
-    smoke{"tests/smoke exits with 0?"}
-    migrates{"Level migrates?"}
-    steps["Replace a Helm release by the recipe"]
-    held{"Every smoke run passed, no object labelled by Helm?"}
-    passed["check passes"]
-    failed["check fails"]
-    compile --> source
-    source -->|"chart or release manifest"| compare
-    source -->|"compose file or image"| deploy
-    compare --> equal
-    equal -->|"no"| failed
-    equal -->|"yes"| level
-    level -->|"no"| passed
-    level -->|"yes"| deploy
-    deploy --> ready
-    ready -->|"no"| failed
-    ready -->|"yes"| smoke
-    smoke -->|"no"| failed
-    smoke -->|"yes"| migrates
-    migrates -->|"no"| passed
-    migrates -->|"yes, chart only"| steps
-    steps --> held
-    held -->|"no"| failed
-    held -->|"yes"| passed
-```
 
 - RCP-8: Each side MUST be compared on its own fresh kind cluster. Every
   namespace either side names MUST exist before the dry run, and the

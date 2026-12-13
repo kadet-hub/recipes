@@ -16,7 +16,7 @@ an index for linux/amd64 and linux/arm64. docker-jitsi-meet and the images
 are Apache-2.0. The only Helm chart, jitsi-contrib/jitsi-helm, is published
 by a community organization and not by the project, so the recipe is
 derived from the compose file (DEC-10 and DEC-11 in
-[docs/specs/sources.md](../docs/specs/sources.md)).
+[docs/specs/recipes.md](../docs/specs/recipes.md)).
 
 web serves the Jitsi Meet web app with nginx and proxies BOSH and the XMPP
 WebSocket to prosody, the XMPP server that carries the signalling. jicofo

@@ -41,7 +41,7 @@ parameters:
 `applications.linkding.superuser_password` are `LD_SUPERUSER_NAME` and
 `LD_SUPERUSER_PASSWORD`. linkding creates this superuser at a start when
 no user of that name exists (DEC-341 in
-[docs/specs/recipes/linkding.md](../docs/specs/recipes/linkding.md)). Set the password as a
+[docs/specs/recipes.md](../docs/specs/recipes.md)). Set the password as a
 ref.
 
 linkding reads the password only when it creates the user, so a changed

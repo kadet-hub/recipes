@@ -4,13 +4,11 @@ Covers: recipes that include another recipe, and prerequisites installed once pe
 
 Named here, defined in other files:
 
-- [ci.md](ci.md): RCP-20, RCP-28, RCP-50
 - [distribution.md](distribution.md): RCP-15
 - [proof.md](proof.md): RCP-26, RCP-27
 - [recipe-format.md](recipe-format.md): RCP-3, RCP-40
+- [recipes.md](recipes.md): DEC-28, RCP-20, RCP-28, RCP-50, RCP-60
 - [security.md](security.md): RCP-18, RCP-36
-- [pihole.md](recipes/pihole.md): DEC-28
-- [postgresql.md](recipes/postgresql.md): RCP-60
 
 ## Decisions
 

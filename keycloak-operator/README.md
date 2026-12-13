@@ -13,7 +13,7 @@ The Keycloak project publishes this chart with each release since 26.8.0
 and calls it experimental. It installs the operator cluster-wide, which the
 project calls a preview: a `Keycloak` resource cannot set its own
 ServiceAccount, and the operator supports only Keycloak 26.8.1. Install it
-once per cluster, in a target of its own ([docs/specs/recipes/keycloak.md](../docs/specs/recipes/keycloak.md),
+once per cluster, in a target of its own ([docs/specs/recipes.md](../docs/specs/recipes.md),
 Keycloak). The project rebuilds a release under the same tag, so the
 digests are those of one build.
 

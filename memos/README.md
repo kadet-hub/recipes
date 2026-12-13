@@ -12,7 +12,7 @@ Level: `deploys`
 
 The compose file is the code block under "Basic setup" of the
 documentation's Docker Compose page, which usememos/dotcom holds (DEC-170
-in [docs/specs/recipes/memos.md](../docs/specs/recipes/memos.md)). The compose file in
+in [docs/specs/recipes.md](../docs/specs/recipes.md)). The compose file in
 the Memos repository mounts a directory of the user's home, and the chart
 of usememos/helm is served by no chart repository. The documentation has
 no releases, so the commit is the newest of `main` on 2026-11-05, the one

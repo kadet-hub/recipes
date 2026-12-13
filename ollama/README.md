@@ -13,7 +13,7 @@ Ollama ships no chart. The chart comes from
 `ollama-1.79.0`, which OTWLD maintains. It is MIT, as Ollama is. The chart
 `open-webui` 17.5.0 pins this version as its subchart, so `open-webui`
 includes this recipe in its place (DEC-75 in
-[docs/specs/recipes/ollama.md](../docs/specs/recipes/ollama.md)). otwld/ollama-helm has
+[docs/specs/recipes.md](../docs/specs/recipes.md)). otwld/ollama-helm has
 moved on to 1.94.0, which the recipe does not follow until Open WebUI's
 chart does.
 

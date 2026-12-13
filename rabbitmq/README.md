@@ -12,7 +12,7 @@ Requires: `rabbitmq-cluster-operator`
 
 The operator ships no chart for a RabbitMQ cluster, so the recipe renders
 its RabbitmqCluster resource with the Docker Official Image `rabbitmq` as
-its source ([docs/specs/recipes/rabbitmq.md](../docs/specs/recipes/rabbitmq.md), RabbitMQ).
+its source ([docs/specs/recipes.md](../docs/specs/recipes.md), RabbitMQ).
 Install `rabbitmq-cluster-operator` first, in a target of its own, and
 before it `cert-manager`, which the operator requires. The image is the
 `management` variant, an index for linux/amd64, arm64 and four more

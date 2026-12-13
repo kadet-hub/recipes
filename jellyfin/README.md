@@ -11,7 +11,7 @@ Level: `deploys`
 The chart comes from [jellyfin/jellyfin-helm](https://github.com/jellyfin/jellyfin-helm),
 tag `jellyfin-3.7.0`. It is published only in that HTTP repository and as
 a release asset, so the digest is the SHA-256 of the archive its
-`index.yaml` lists (RCP-23 in [docs/specs/sources.md](../docs/specs/sources.md)).
+`index.yaml` lists (RCP-23 in [docs/specs/recipes.md](../docs/specs/recipes.md)).
 The chart and Jellyfin are GPL-2.0. The recipe copies no text of the chart
 (DEC-16 there).
 

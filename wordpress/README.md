@@ -17,7 +17,7 @@ checkout. The Docker Official Image `wordpress` packages every release.
 docker-library maintains it in
 [docker-library/wordpress](https://github.com/docker-library/wordpress), as
 it does `rabbitmq`'s, so the recipe is designed on that image (DEC-110 in
-[docs/specs/recipes/wordpress.md](../docs/specs/recipes/wordpress.md)). The image's
+[docs/specs/recipes.md](../docs/specs/recipes.md)). The image's
 documentation is its [Docker Hub page](https://hub.docker.com/_/wordpress).
 WordPress is GPL-2.0-or-later. The recipe follows the newest WordPress
 release on PHP 8.5, the PHP release with active support until 2027-12-31.

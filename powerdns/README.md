@@ -10,7 +10,7 @@ Level: `deploys`
 
 PowerDNS publishes no chart and no Kustomize base, and its compose file
 builds the images from the repository, so the recipe is designed on the
-image PowerDNS builds (DEC-11 in [docs/specs/sources.md](../docs/specs/sources.md)).
+image PowerDNS builds (DEC-11 in [docs/specs/recipes.md](../docs/specs/recipes.md)).
 PowerDNS is GPL-2.0. PowerDNS publishes one repository per release line,
 and `pdns-auth-51` holds the 5.1 releases. The tag is an index for
 linux/amd64 and linux/arm64.

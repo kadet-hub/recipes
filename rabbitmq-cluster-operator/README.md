@@ -12,7 +12,7 @@ Requires: `cert-manager`
 
 rabbitmq/cluster-operator publishes no chart. Its install guide applies
 `cluster-operator.yml` of the latest release, which this recipe rebuilds
-([docs/specs/recipes/rabbitmq.md](../docs/specs/recipes/rabbitmq.md), RabbitMQ). The operator
+([docs/specs/recipes.md](../docs/specs/recipes.md), RabbitMQ). The operator
 watches every namespace. Install the recipe once per cluster, in a target
 of its own, before any recipe that requires it, such as `rabbitmq`.
 

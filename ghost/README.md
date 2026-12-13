@@ -13,7 +13,7 @@ Ghost publishes no chart. Its install guide for Docker runs the compose
 file of [TryGhost/ghost-docker](https://github.com/TryGhost/ghost-docker),
 which mounts directories of its repository into Caddy and MySQL and builds
 images for its analytics, so the recipe is designed on the image that file
-runs (DEC-210 in [docs/specs/recipes/ghost.md](../docs/specs/recipes/ghost.md)). Ghost
+runs (DEC-210 in [docs/specs/recipes.md](../docs/specs/recipes.md)). Ghost
 maintains that image, the Docker Official Image `ghost`, in
 [TryGhost/docker-library-ghost](https://github.com/TryGhost/docker-library-ghost).
 Ghost is MIT. The recipe follows Ghost's newest release in the variant
