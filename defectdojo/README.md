@@ -60,7 +60,9 @@ that fit all four.
 
 `applications.valkey.password`, which the included recipe `valkey`
 requires, is the password of Valkey's user `default`, with which Celery
-connects to its broker.
+connects to its broker. DefectDojo writes it into a `redis://` URL without
+encoding, so use letters and digits only, as `openssl rand -hex 32` prints
+them.
 
 Set the host as a plain value and all others as refs with the backend of
 your choice. Without one of them the compile stops with

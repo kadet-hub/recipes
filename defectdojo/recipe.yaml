@@ -17,5 +17,5 @@ required:
     description: Password of nginx' metrics endpoint for the user monitoring.
     secret: true
   - path: applications.valkey.password
-    description: Password of the included recipe valkey, the Celery broker's password.
+    description: Password of the included recipe valkey, which DefectDojo writes into the Celery broker's redis:// URL without encoding, so letters and digits only.
     secret: true
