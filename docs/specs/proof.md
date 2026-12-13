@@ -10,7 +10,7 @@ Named here, defined in other files:
 - [recipe-format.md](recipe-format.md): RCP-6
 - [recipes.md](recipes.md): DEC-38
 - [security.md](security.md): OQ-7
-- [sources.md](sources.md): DEC-21, RCP-23, RCP-38, RCP-44
+- [sources.md](sources.md): RCP-23, RCP-38, RCP-44
 
 ## Decisions
 
