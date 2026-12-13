@@ -12,7 +12,7 @@ Named here, defined in other files:
 - [sources.md](../sources.md): RCP-23, RCP-308
 
 powerdns was the third, the PowerDNS part of the kadet-hub/examples recipe
-`external-dns-powerdns` (Recipes from kadet-hub/examples). PowerDNS
+`external-dns-powerdns` ([Recipes from kadet-hub/examples](../sources.md#recipes-from-kadet-hubexamples)). PowerDNS
 publishes no chart and no Kustomize base. The compose file in PowerDNS/pdns
 builds its three services from the repository's Dockerfiles, and a `build`
 without a published `image` is a gap of Compose sources. The recipe runs

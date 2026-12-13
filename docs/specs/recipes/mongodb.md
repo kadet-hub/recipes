@@ -35,7 +35,7 @@ the recipe's `tests/smoke`.
 A replica set is MongoDB's unit of replication. Its oplog lets clients
 open change streams on collections, and MongoDB runs multi-document
 transactions only on replica sets and sharded clusters. `mongodb` runs one
-server without a replica set (Designed recipes). Rocket.Chat opens a
+server without a replica set ([Designed recipes](../sources.md#designed-recipes)). Rocket.Chat opens a
 change stream at startup and uses transactions (Rocket.Chat), so
 `mongodb` has the option `replica-set`, which a target or a parent
 includes as `recipes.mongodb.replica-set`.
@@ -49,7 +49,7 @@ nothing changes for clients that need no replica set.
 |---|---|
 | A replica set by default | Every target of `mongodb` would get the init container, the hook and a restart for a feature that only `rocketchat` asks for. |
 | A recipe of its own | It would render the StatefulSet, Service and Secret `mongodb` a second time, and two recipes in one target would collide. |
-| MongoDB's operator, MongoDB Controllers for Kubernetes | No kadet-hub generator renders its resources (DEC-14, Designed recipes). |
+| MongoDB's operator, MongoDB Controllers for Kubernetes | No kadet-hub generator renders its resources (DEC-14, [Designed recipes](../sources.md#designed-recipes)). |
 
 DEC-321: The replica set has one member, named `localhost:27017`, and
 clients connect through the Service `mongodb` with

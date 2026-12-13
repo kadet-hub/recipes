@@ -13,7 +13,7 @@ Named here, defined in other files:
 - [sources.md](../sources.md): DEC-11, DEC-14, DEC-15, RCP-58
 
 The RabbitMQ Cluster Operator runs RabbitMQ from a RabbitmqCluster
-resource. It ships as a release manifest and no chart (Release manifests).
+resource. It ships as a release manifest and no chart ([Release manifests](../sources.md#release-manifests)).
 The `rabbitmq` generator 1.1.2, built for the operator 2.23.2 with the
 RabbitmqCluster schema of 2.23.1, renders its resources. RabbitMQ
 therefore moves from kadet-hub/examples as two recipes
@@ -25,7 +25,7 @@ therefore moves from kadet-hub/examples as two recipes
 | `rabbitmq` | `docker.io/library/rabbitmq:4.3.6-management@sha256:54cb013d76cd1fd6c0a0708f34062ad61c452bb6f016b434c6c33f1a765d2b58` | one RabbitmqCluster of three nodes, requires `rabbitmq-cluster-operator` |
 
 A target with `rabbitmq` needs `rabbitmq-cluster-operator` installed first,
-and that one `cert-manager` (Prerequisites).
+and that one `cert-manager` ([Prerequisites](../included-recipes.md#prerequisites)).
 
 The RabbitMQ Cluster Operator, MPL-2.0, is the first. rabbitmq/cluster-operator
 publishes no chart, and its install guide applies `cluster-operator.yml`
@@ -40,7 +40,7 @@ and `cluster-operator-quay-io.yml` with the image on quay.io. The file
 holds the CRD `rabbitmqclusters.rabbitmq.com`, the operator's Deployment
 and RBAC, a mutating and a validating webhook configuration, and two
 cert-manager Certificates with their Issuer, so the recipe
-`rabbitmq-cluster-operator` requires `cert-manager` (Prerequisites).
+`rabbitmq-cluster-operator` requires `cert-manager` ([Prerequisites](../included-recipes.md#prerequisites)).
 
 ## The operator
 

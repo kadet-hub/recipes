@@ -42,7 +42,7 @@ known path to code execution.
 ## Database and queue
 
 The database is the included recipe `postgresql` with its options
-`pgvector` and `earthdistance` (DEC-4, DEC-12, PostgreSQL with pgvector).
+`pgvector` and `earthdistance` (DEC-4, DEC-12, [PostgreSQL with pgvector](postgresql.md#postgresql-with-pgvector)).
 Immich creates its other extensions, `uuid-ossp`, `unaccent`, `cube` and
 `pg_trgm`, itself, since they are trusted. The chart renders no
 database and passes `DB_*` variables to the server, which
