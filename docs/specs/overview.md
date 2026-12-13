@@ -108,6 +108,18 @@ rules themselves it links the requirements of this spec.
     RCP-57, RCP-65 and RCP-406, and of the README's link
   - Since: #165
 
+- RCP-578: An ID of a requirement, decision, criterion or question MUST
+  have one definition in `docs/specs/`.
+
+  The `test` job runs on the pull request's merge commit, so it also finds
+  an ID that `main` got after the branch was cut. Two pull requests that
+  take the same ID and merge without another run in between get past it,
+  and the next run of any pull request then fails. RCP-423 has two
+  definitions, from #204 and #223, and is exempt.
+
+  - Test: `check/tests/test_specs.py`; CI `test` job
+  - Since: #245
+
 - RCP-57: Every pull request MUST request a review from `neat-bot`. That
   review MUST NOT be a condition for merging.
 
