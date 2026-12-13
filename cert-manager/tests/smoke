@@ -3,8 +3,10 @@
 # once the cainjector has put the CA into its configurations, and the
 # controller signs.
 set -euo pipefail
-kubectl wait --for=jsonpath='{.webhooks[0].clientConfig.caBundle}' --timeout=120s \
-  mutatingwebhookconfigurations,validatingwebhookconfigurations --all
+# Retried, because a migration deletes the chart's configurations while the
+# wait goes through its list, and it stops with NotFound.
+timeout 120 bash -c 'until kubectl wait --for=jsonpath="{.webhooks[0].clientConfig.caBundle}" --timeout=120s \
+  mutatingwebhookconfigurations,validatingwebhookconfigurations --all; do sleep 1; done'
 # A new issuance on every run, also when check repeats the test during a
 # migration (RCP-14).
 kubectl -n default delete certificate/smoke secret/smoke-tls --ignore-not-found
