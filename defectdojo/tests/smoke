@@ -60,9 +60,17 @@ api -F scan_type="Generic Findings Import" -F "file=@$work/findings.json" -F aut
 found() { api "http://localhost:18080/api/v2/findings/?title=$title" | jq -e '.count == 1' >/dev/null; }
 found
 
-ping=$(kubectl exec deployment/defectdojo-celery-worker -c defectdojo-celery-worker -- \
-  celery --app=dojo inspect ping --timeout 10)
-[[ $ping == *pong* ]]
+# The worker has no readiness probe, and a ping sent before it has connected to
+# Valkey is lost, so the ping is repeated.
+pong() {
+  for _ in $(seq 10); do
+    ping=$(kubectl exec deployment/defectdojo-celery-worker -c defectdojo-celery-worker -- \
+      celery --app=dojo inspect ping --timeout 10) && [[ $ping == *pong* ]] && return
+    sleep 5
+  done
+  return 1
+}
+pong
 
 old=$(kubectl get pods -l name=defectdojo-django -o jsonpath='{.items[*].metadata.uid}')
 [[ $old ]]

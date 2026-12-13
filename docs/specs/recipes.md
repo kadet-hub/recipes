@@ -10814,10 +10814,10 @@ under `applications.defectdojo`, and `check` compares the Secret by its
 keys. The host name has no meaningful default, so
 `applications.defectdojo.host` is required too. It is `DD_ALLOWED_HOSTS`
 and the `Host` header of the probes, and the site URL defaults to
-`https://<host>`. The chart gives `DD_CREDENTIAL_AES_256_KEY` to uWSGI
-only, but the Celery worker needs it to read stored tool credentials, so
-the recipe and `celery.worker.extraEnv` in `tests/values.yaml` set it there
-too.
+`https://<host>`. The chart gives `DD_CREDENTIAL_AES_256_KEY` to uWSGI and
+the initializer only, but the Celery worker needs it to read stored tool
+credentials, so the recipe and `celery.worker.extraEnv` in
+`tests/values.yaml` set it there too.
 
 The recipe trusts the origin of the site URL in `DD_CSRF_TRUSTED_ORIGINS`,
 which the chart leaves unset, and `tests/values.yaml` sets it in

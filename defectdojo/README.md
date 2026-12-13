@@ -97,8 +97,8 @@ Ingress or Gateway in the target exposes it, and it has to send the host of
 `X-Forwarded-Proto: https`, Django takes the request for plain HTTP and
 rejects the login form, whose `Origin` is `https://<host>`. The recipe
 therefore trusts the origin of `<a>.site_url` in `DD_CSRF_TRUSTED_ORIGINS`,
-which the chart leaves unset. Uploaded files live on an `emptyDir`, as the chart's default
-renders them, and are lost when the pod is replaced.
+which the chart leaves unset. Uploaded files live on an `emptyDir`, as the
+chart's default renders them, and are lost when the pod is replaced.
 
 The containers read `<config>` and the Secrets only at start, so after
 changing one restart the pods with
@@ -130,12 +130,12 @@ chart at the included recipes, the Secrets `postgresql-cluster-app` and
 `valkey-auth`, names the images' registry `docker.io` and sets the values
 the recipe changes. `DD_CSRF_TRUSTED_ORIGINS` is one, as Settings
 describes. The Celery worker gets `DD_CREDENTIAL_AES_256_KEY`, which the
-chart gives to uWSGI only, because it reads the stored tool credentials
-too. uWSGI's `maxFd` is 102400, because without it uWSGI sizes its file
-descriptor table by the open-files limit, 2^31 under containerd, and runs
-out of memory at start. uWSGI gets 640Mi requested and a 1Gi limit, because
-its four workers took more than the chart's 512Mi on the first API request
-on kind.
+chart gives to uWSGI and the initializer only, because it reads the stored
+tool credentials too. uWSGI's `maxFd` is 102400, because without it uWSGI
+sizes its file descriptor table by the open-files limit, 2^31 under
+containerd, and runs out of memory at start. uWSGI gets 640Mi requested and
+a 1Gi limit, because its four workers took more than the chart's 512Mi on
+the first API request on kind.
 
 The workloads and the Service select on `name`, the chart on
 `defectdojo.org/component`, `app.kubernetes.io/name` and `instance`, and
