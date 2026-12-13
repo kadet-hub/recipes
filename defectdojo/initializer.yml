@@ -43,6 +43,8 @@ parameters:
         wait-for-db:
           image: ${applications.defectdojo.image}
           pull_policy: Always
+          # From templates/initializer-job.yaml of the defectdojo chart
+          # 1.9.74, BSD-3-Clause (initializer.yml.LICENSE).
           command:
             - /bin/bash
             - -c

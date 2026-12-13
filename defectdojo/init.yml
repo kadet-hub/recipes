@@ -56,6 +56,8 @@ parameters:
         runAsUser: 1001
       # The init container db-migration-checker of each Deployment waits
       # until the initializer has migrated the database.
+      # From templates/_helpers.tpl of the defectdojo chart 1.9.74,
+      # BSD-3-Clause (init.yml.LICENSE).
       migration_check:
         - sh
         - -c
