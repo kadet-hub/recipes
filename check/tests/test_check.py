@@ -139,7 +139,7 @@ class SchemaFlags(unittest.TestCase):
             ({"web/values.schema.json": local}, False),
             ({"web/values.schema.json": remote}, True),
             ({"web/values.schema.json": local, "web/charts/common/values.schema.json": remote}, True),
-            ({"web/files/other.json": remote}, False),
+            ({"web/files/values.schema.json": remote}, False),
         ):
             with self.subTest(files=files):
                 self.assertEqual(self.flags(files), ["--skip-schema-validation"] if skips else [])

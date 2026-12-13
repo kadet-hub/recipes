@@ -757,8 +757,8 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
 
 - RCP-577: `check` and `kadet-convert` MUST give `helm template` and
   `helm install` the flag `--skip-schema-validation` for a chart with a
-  `values.schema.json` whose `$ref` points outside its own file, and MUST
-  NOT give it for any other chart.
+  `values.schema.json`, its own or a subchart's, whose `$ref` points
+  outside its own file, and MUST NOT give it for any other chart.
 
   helm 4.3.3 no longer resolves such a reference and ends with
   `external schema $ref resolution is not supported`. immich's chart refers

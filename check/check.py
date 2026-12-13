@@ -211,11 +211,13 @@ def fetch_manifest(source, work):
 
 def schema_flags(chart):
     """RCP-577: helm 4.3.3 refuses a chart whose values schema has a $ref to another file or a URL."""
+    # The schemas helm reads: the chart's own and those of its subcharts, relative to the chart's directory.
+    used = re.compile(r"(charts/[^/]+/)*values\.schema\.json").fullmatch
     if chart.is_dir():
-        schemas = [p.read_bytes() for p in chart.rglob("values.schema.json")]
+        schemas = [p.read_bytes() for p in chart.rglob("values.schema.json") if used(p.relative_to(chart).as_posix())]
     else:
         with tarfile.open(chart) as tar:
-            schemas = [tar.extractfile(m).read() for m in tar if m.isfile() and m.name.endswith("/values.schema.json")]
+            schemas = [tar.extractfile(m).read() for m in tar if m.isfile() and used(m.name.partition("/")[2])]
     return ["--skip-schema-validation"] if any(re.search(rb'"\$ref"\s*:\s*"[^#"]', s) for s in schemas) else []
 
 
