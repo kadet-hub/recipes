@@ -81,7 +81,7 @@ your choice. Without one of them the compile stops with
 | `celery.worker.replicas` | `components.defectdojo-celery-worker.replicas`, 1 |
 | `django.uwsgi.resources` | `<django>.resources`, 640Mi requested and a 1Gi limit |
 | `django.uwsgi.appSettings.processes`, `.threads`, `.maxFd` | `<config>.DD_UWSGI_NUM_OF_PROCESSES.value` and `<config>.DD_UWSGI_NUM_OF_THREADS.value`, 4 each, `<config>.DD_UWSGI_MAX_FD.value`, 102400 |
-| `celery.worker.appSettings.poolType` | `<config>.DD_CELERY_WORKER_POOL_TYPE.value`, `solo` |
+| `celery.worker.appSettings.poolType` | `<config>.DD_CELERY_WORKER_POOL_TYPE.value`, `solo`. `prefork` also needs the chart's values for it, `<config>.DD_CELERY_WORKER_AUTOSCALE_MIN.value` 2, `<config>.DD_CELERY_WORKER_AUTOSCALE_MAX.value` 8, `<config>.DD_CELERY_WORKER_CONCURRENCY.value` 8 and `<config>.DD_CELERY_WORKER_PREFETCH_MULTIPLIER.value` 128 |
 | `admin.user`, `admin.mail` | `<config>.DD_ADMIN_USER.value`, `admin`, `<config>.DD_ADMIN_MAIL.value` |
 | `extraConfigs` | `<config>.<variable>.value` |
 | `extraSecrets` | a Secret `defectdojo-extrasecrets` in the target, which every container but nginx loads if it exists |
@@ -96,6 +96,10 @@ login form, whose `Origin` is `https://<host>`. The recipe therefore trusts
 the origin of `<a>.site_url` in `DD_CSRF_TRUSTED_ORIGINS`, which the chart
 leaves unset. Uploaded files live on an `emptyDir`, as the chart's default
 renders them, and are lost when the pod is replaced.
+
+The containers read `<config>` and the Secrets only at start, so after
+changing one restart the pods with
+`kubectl rollout restart deployment/defectdojo-django deployment/defectdojo-celery-worker deployment/defectdojo-celery-beat`.
 
 Any list set in the target is appended to the recipe's list. To replace
 one, set the key to `~` in a class included after the recipe and the new
