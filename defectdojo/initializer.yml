@@ -1,0 +1,58 @@
+parameters:
+  components:
+    # Migrations, then the admin user on the first start.
+    defectdojo-initializer:
+      application: defectdojo
+      type: job
+      image: ${applications.defectdojo.image}
+      pull_policy: Always
+      labels:
+        defectdojo.org/component: initializer
+      pod_labels:
+        defectdojo.org/component: initializer
+      service_account:
+        enabled: true
+        name: defectdojo
+      restart_policy: Never
+      ttl_seconds_after_finished: 60
+      workload_security_context: ${applications.defectdojo.run_as_non_root}
+      security_context: ${applications.defectdojo.run_as_non_root}
+      command:
+        - /entrypoint-initializer.sh
+      env_from:
+        defectdojo:
+          - configMapRef:
+              name: defectdojo
+          - secretRef:
+              name: defectdojo
+              optional: true
+          - secretRef:
+              name: defectdojo-extrasecrets
+              optional: true
+      env:
+        DD_DATABASE_PASSWORD: ${applications.defectdojo.database_password}
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          cpu: 2000m
+          memory: 512Mi
+      init_containers:
+        # The shell's ${...} are written as ${escape:...}.
+        wait-for-db:
+          image: ${applications.defectdojo.image}
+          pull_policy: Always
+          command:
+            - /bin/bash
+            - -c
+            - /wait-for-it.sh ${escape:DD_DATABASE_HOST:-postgres}:${escape:DD_DATABASE_PORT:-5432} -t 300 -s -- /bin/echo Database is up
+          security_context: ${applications.defectdojo.run_as_1001}
+          env_from: ${applications.defectdojo.env_from}
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 2000m
+              memory: 512Mi

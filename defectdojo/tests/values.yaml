@@ -1,0 +1,51 @@
+# DefectDojo on the PostgreSQL of the included recipe postgresql and the
+# Valkey of the included recipe valkey.
+host: defectdojo.example.com
+siteUrl: https://defectdojo.example.com
+# The Secret defectdojo with the admin password and the keys. The chart
+# generates the values, the recipe takes them from the target.
+createSecret: true
+# The initializer as a plain Job, named without a timestamp.
+disableHooks: true
+initializer:
+  staticName: true
+images:
+  django:
+    image:
+      registry: docker.io
+  nginx:
+    image:
+      registry: docker.io
+django:
+  # The target exposes the Service defectdojo-django.
+  ingress:
+    enabled: false
+  uwsgi:
+    appSettings:
+      # uWSGI sizes its file descriptor table by the open-files limit, 2^31
+      # in containerd's containers, and runs out of memory at start.
+      maxFd: 102400
+    # Four uWSGI workers took more than the chart's 512Mi on the first API
+    # request on kind.
+    resources:
+      requests:
+        cpu: 100m
+        memory: 640Mi
+      limits:
+        cpu: 2000m
+        memory: 1Gi
+postgresql:
+  enabled: false
+  auth:
+    username: app
+    database: app
+    existingSecret: postgresql-cluster-app
+    secretKeys:
+      userPasswordKey: password
+postgresServer: postgresql-cluster-rw
+valkey:
+  enabled: false
+  auth:
+    existingSecret: valkey-auth
+    existingSecretPasswordKey: default-password
+redisServer: valkey

@@ -1,0 +1,127 @@
+parameters:
+  components:
+    defectdojo-django:
+      application: defectdojo
+      image: ${applications.defectdojo.image}
+      pull_policy: Always
+      labels:
+        defectdojo.org/component: django
+      pod_labels:
+        defectdojo.org/component: django
+      service_account:
+        create: true
+        name: defectdojo
+        # The chart leaves the token at the API default, true.
+        automount_service_account_token: true
+      grace_period: 60
+      workload_security_context:
+        fsGroup: 1001
+        runAsNonRoot: true
+      security_context: ${applications.defectdojo.run_as_1001}
+      env_from: ${applications.defectdojo.env_from}
+      env:
+        DD_CELERY_BROKER_PASSWORD: ${applications.defectdojo.broker_password}
+        DD_DATABASE_PASSWORD: ${applications.defectdojo.database_password}
+        DD_SECRET_KEY: ${applications.defectdojo.secret_key_ref}
+        DD_CREDENTIAL_AES_256_KEY:
+          secretKeyRef:
+            name: defectdojo
+            key: DD_CREDENTIAL_AES_256_KEY
+            optional: true
+        DD_SESSION_COOKIE_SECURE: "True"
+        DD_CSRF_COOKIE_SECURE: "True"
+      ports:
+        http-uwsgi:
+          container_port: 8081
+      healthcheck:
+        liveness:
+          type: http
+          port: http-uwsgi
+          path: /login?force_login_form&next=/
+          httpHeaders: ${applications.defectdojo.host_header}
+          failure_threshold: 6
+      # Four uWSGI workers took more than the chart's 512Mi on the first API
+      # request on kind.
+      resources:
+        requests:
+          cpu: 100m
+          memory: 640Mi
+        limits:
+          cpu: 2000m
+          memory: 1Gi
+      volumes:
+        run:
+          emptyDir: {}
+        media:
+          emptyDir: {}
+      volume_mounts:
+        run:
+          mount_path: /run/defectdojo
+        media:
+          mount_path: /app/media
+      service:
+        service_name: defectdojo-django
+      init_containers:
+        db-migration-checker:
+          image: ${applications.defectdojo.image}
+          pull_policy: Always
+          command: ${applications.defectdojo.migration_check}
+          security_context: ${applications.defectdojo.run_as_non_root}
+          env_from: ${applications.defectdojo.env_from}
+          env:
+            DD_DATABASE_PASSWORD: ${applications.defectdojo.database_password}
+          resources: ${applications.defectdojo.migration_check_resources}
+      additional_containers:
+        nginx:
+          image: ${applications.defectdojo.nginx_image}
+          pull_policy: Always
+          security_context: ${applications.defectdojo.run_as_1001}
+          env_from:
+            defectdojo:
+              - configMapRef:
+                  name: defectdojo
+          env:
+            METRICS_HTTP_AUTH_PASSWORD:
+              secretKeyRef:
+                name: defectdojo
+                key: METRICS_HTTP_AUTH_PASSWORD
+            USE_TLS: "false"
+            GENERATE_TLS_CERTIFICATE: "false"
+          ports:
+            http:
+              service_port: 80
+              container_port: 8080
+              app_protocol: ""
+          healthcheck:
+            startup:
+              type: http
+              port: http
+              path: /uwsgi_health
+              httpHeaders: ${applications.defectdojo.host_header}
+              period_seconds: 5
+              timeout_seconds: 1
+              failure_threshold: 30
+            liveness:
+              type: http
+              port: http
+              path: /nginx_health
+              httpHeaders: ${applications.defectdojo.host_header}
+              failure_threshold: 6
+            readiness:
+              type: http
+              port: http
+              path: /uwsgi_health
+              httpHeaders: ${applications.defectdojo.host_header}
+              failure_threshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 2000m
+              memory: 256Mi
+          volume_mounts:
+            run:
+              mount_path: /run/defectdojo
+            media:
+              mount_path: /usr/share/nginx/html/media

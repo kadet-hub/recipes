@@ -1,0 +1,155 @@
+classes:
+  - recipes.postgresql
+  - recipes.valkey
+  - .django
+  - .celery-beat
+  - .celery-worker
+  - .initializer
+parameters:
+  kapitan:
+    dependencies:
+      - type: oci
+        source: ghcr.io/kadet-hub/kubernetes:1.18.0@sha256:24f4056c6ea9c4566223834d47d0ddb952564ed4a1b53f930059322b3ec2b4f5
+        output_path: lib/kubernetes
+    compile:
+      - input_type: kadet
+        input_paths:
+          - lib/kubernetes
+        output_path: manifests/
+        output_type: yml
+  applications:
+    defectdojo:
+      # The target sets host, admin_password, secret_key, credential_aes_key
+      # and metrics_password.
+      site_url: https://${applications.defectdojo.host}
+      image: docker.io/defectdojo/defectdojo-django:3.5.400@sha256:a12f8fc37b7e2cb0b3d42d05d52f7d2dff9a8c9231f7311997f960f6e06dce29
+      nginx_image: docker.io/defectdojo/defectdojo-nginx:3.5.400@sha256:70f4deca882229ae98ea050b7d5fec0ea9fa1d0d68624ac035d1b7cdeec29f08
+      # Every container but nginx loads the ConfigMap and the Secret
+      # defectdojo-extrasecrets, which the target may create.
+      env_from:
+        defectdojo:
+          - configMapRef:
+              name: defectdojo
+          - secretRef:
+              name: defectdojo-extrasecrets
+              optional: true
+      database_password:
+        secretKeyRef:
+          name: ${applications.postgresql.cluster}-app
+          key: password
+      broker_password:
+        secretKeyRef:
+          name: valkey-auth
+          key: default-password
+      secret_key_ref:
+        secretKeyRef:
+          name: defectdojo
+          key: DD_SECRET_KEY
+          optional: true
+      host_header:
+        - name: Host
+          value: ${applications.defectdojo.host}
+      run_as_non_root:
+        runAsNonRoot: true
+      run_as_1001:
+        runAsNonRoot: true
+        runAsUser: 1001
+      # The init container db-migration-checker of each Deployment waits
+      # until the initializer has migrated the database.
+      migration_check:
+        - sh
+        - -c
+        - while ! /app/manage.py migrate --check; do echo "Database is not migrated to the latest state yet"; sleep 5; done; echo "Database is migrated to the latest state";
+      migration_check_resources:
+        requests:
+          cpu: 100m
+          memory: 100Mi
+        limits:
+          cpu: 200m
+          memory: 200Mi
+  generators:
+    kubernetes:
+      configs:
+        defectdojo:
+          namespace: ${namespace}
+          data:
+            DD_ADMIN_USER:
+              value: admin
+            DD_ADMIN_MAIL:
+              value: admin@defectdojo.local
+            DD_ADMIN_FIRST_NAME:
+              value: Admin
+            DD_ADMIN_LAST_NAME:
+              value: User
+            DD_ALLOWED_HOSTS:
+              value: ${applications.defectdojo.host}
+            DD_SITE_URL:
+              value: ${applications.defectdojo.site_url}
+            DD_CELERY_BROKER_SCHEME:
+              value: redis
+            DD_CELERY_BROKER_USER:
+              value: ""
+            DD_CELERY_BROKER_HOST:
+              value: valkey
+            DD_CELERY_BROKER_PORT:
+              value: "6379"
+            DD_CELERY_BROKER_PARAMS:
+              value: ""
+            DD_CELERY_BROKER_PATH:
+              value: //
+            DD_CELERY_LOG_LEVEL:
+              value: INFO
+            DD_CELERY_WORKER_POOL_TYPE:
+              value: solo
+            DD_CELERY_WORKER_AUTOSCALE_MIN:
+              value: ""
+            DD_CELERY_WORKER_AUTOSCALE_MAX:
+              value: ""
+            DD_CELERY_WORKER_CONCURRENCY:
+              value: ""
+            DD_CELERY_WORKER_PREFETCH_MULTIPLIER:
+              value: ""
+            DD_DATABASE_ENGINE:
+              value: django.db.backends.postgresql
+            DD_DATABASE_HOST:
+              value: ${applications.postgresql.cluster}-rw
+            DD_DATABASE_PORT:
+              value: "5432"
+            DD_DATABASE_USER:
+              value: ${applications.postgresql.owner}
+            DD_DATABASE_NAME:
+              value: ${applications.postgresql.database}
+            DD_INITIALIZE:
+              value: "true"
+            DD_UWSGI_ENDPOINT:
+              value: /run/defectdojo/uwsgi.sock
+            DD_UWSGI_HOST:
+              value: localhost
+            DD_UWSGI_PASS:
+              value: unix:///run/defectdojo/uwsgi.sock
+            DD_UWSGI_NUM_OF_PROCESSES:
+              value: "4"
+            DD_UWSGI_NUM_OF_THREADS:
+              value: "4"
+            # uWSGI sizes its file descriptor table by the open-files limit,
+            # which is 2^31 in containerd's containers.
+            DD_UWSGI_MAX_FD:
+              value: "102400"
+            DD_DJANGO_METRICS_ENABLED:
+              value: "false"
+            NGINX_METRICS_ENABLED:
+              value: "false"
+            METRICS_HTTP_AUTH_USER:
+              value: monitoring
+      secrets:
+        defectdojo:
+          namespace: ${namespace}
+          string_data:
+            DD_ADMIN_PASSWORD:
+              value: ${applications.defectdojo.admin_password}
+            DD_SECRET_KEY:
+              value: ${applications.defectdojo.secret_key}
+            DD_CREDENTIAL_AES_256_KEY:
+              value: ${applications.defectdojo.credential_aes_key}
+            METRICS_HTTP_AUTH_PASSWORD:
+              value: ${applications.defectdojo.metrics_password}

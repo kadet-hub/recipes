@@ -1,0 +1,42 @@
+parameters:
+  components:
+    defectdojo-celery-worker:
+      application: defectdojo
+      image: ${applications.defectdojo.image}
+      pull_policy: Always
+      labels:
+        defectdojo.org/component: celery
+        defectdojo.org/subcomponent: worker
+      pod_labels:
+        defectdojo.org/component: celery
+        defectdojo.org/subcomponent: worker
+      service_account:
+        enabled: true
+        name: defectdojo
+      grace_period: 300
+      workload_security_context: ${applications.defectdojo.run_as_non_root}
+      security_context: ${applications.defectdojo.run_as_non_root}
+      command:
+        - /entrypoint-celery-worker.sh
+      env_from: ${applications.defectdojo.env_from}
+      env:
+        DD_CELERY_BROKER_PASSWORD: ${applications.defectdojo.broker_password}
+        DD_DATABASE_PASSWORD: ${applications.defectdojo.database_password}
+        DD_SECRET_KEY: ${applications.defectdojo.secret_key_ref}
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          cpu: 2000m
+          memory: 512Mi
+      init_containers:
+        db-migration-checker:
+          image: ${applications.defectdojo.image}
+          pull_policy: Always
+          command: ${applications.defectdojo.migration_check}
+          security_context: ${applications.defectdojo.run_as_non_root}
+          env_from: ${applications.defectdojo.env_from}
+          env:
+            DD_DATABASE_PASSWORD: ${applications.defectdojo.database_password}
+          resources: ${applications.defectdojo.migration_check_resources}
