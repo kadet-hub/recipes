@@ -80,7 +80,7 @@ class Mapping(unittest.TestCase):
         self.assertEqual(kubernetes["services"]["web"]["ports"]["http"]["app_protocol"], "")
 
     def test_not_mappable_fields(self):
-        """CNV-5: the keys of generator 1.15.0 are mapped, an empty value that it leaves out is not mappable."""
+        """CNV-5: the keys the generator has since 1.15.0 are mapped, an empty value that it leaves out is not mappable."""
         sts = deployment(shareProcessNamespace=True, affinity={}, tolerations=[{"operator": "Exists"}])
         sts["kind"] = "StatefulSet"
         sts["spec"]["serviceName"] = "web"

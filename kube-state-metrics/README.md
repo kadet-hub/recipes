@@ -2,7 +2,7 @@
 
 kube-state-metrics 2.20.0, which serves the state of the cluster's objects
 as metrics on port 8080, rendered by the kadet-hub `kubernetes` generator
-1.16.0 from the prometheus-community Helm chart `kube-state-metrics` 9.1.0
+1.18.0 from the prometheus-community Helm chart `kube-state-metrics` 9.1.0
 with its default values.
 
 Source: `oci://ghcr.io/prometheus-community/charts/kube-state-metrics:9.1.0@sha256:f341491481d7fe1b2de3c704a0e607dace7aaa479bba6f4c05664521d252e4ca`

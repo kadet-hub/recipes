@@ -2,7 +2,7 @@
 
 Loki 3.7.11 in Monolithic mode, one pod with every Loki target and its
 chunks and index on a claim, rendered by the kadet-hub `kubernetes`
-generator 1.16.0 from the grafana-community Helm chart loki.
+generator 1.18.0 from the grafana-community Helm chart loki.
 
 Source: `oci://ghcr.io/grafana-community/helm-charts/loki:21.6.5@sha256:2c25657ab685be939d1938fa3522f6db0ef56a4a2cf3d52770d68c3860bb0979`
 

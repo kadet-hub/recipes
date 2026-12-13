@@ -176,8 +176,9 @@ is anything `helm pull` takes: `oci://<repo>:<version>`,
 - CNV-5: The report MUST list every field of an object that the converter
   cannot map, with its path, as not mappable.
 
-  With the `kubernetes` generator 1.15.0 these are, among others, a
-  StatefulSet's `podManagementPolicy`, an env `valueFrom` other than
+  With the `kubernetes` generator 1.18.0 these are, among others, a
+  StatefulSet's `podManagementPolicy`, whose key the converter does not
+  write, an env `valueFrom` other than
   `fieldRef`, `secretKeyRef` and `configMapKeyRef`, a Service port
   without a name, and `revisionHistoryLimit`, `minReadySeconds` or
   `progressDeadlineSeconds` of 0, which the generator writes only when
@@ -197,8 +198,8 @@ is anything `helm pull` takes: `oci://<repo>:<version>`,
   already has is not mappable, as `ports[<key>] more than once`. The
   generator renders one port per key.
 
-  1.15.0 has keys for these chart fields (K8S-17 to K8S-22 in
-  kadet-hub/generators), and the converter writes them:
+  The generator has keys for these chart fields since 1.15.0 (K8S-17 to
+  K8S-22 in kadet-hub/generators), and the converter writes them:
 
   | Chart field | Inventory |
   |---|---|
@@ -446,7 +447,7 @@ listed as below a switch that is off when an `enabled`, `create` or
 
 | Value | Setting |
 |---|---|
-| `kubernetes` generator | `ghcr.io/kadet-hub/kubernetes:1.16.0@sha256:7c6a790b21c8c378022a894f16850665092684326598f6974de65a3a4c4e44b7` |
+| `kubernetes` generator | `ghcr.io/kadet-hub/kubernetes:1.18.0@sha256:24f4056c6ea9c4566223834d47d0ddb952564ed4a1b53f930059322b3ec2b4f5` |
 | podinfo | `oci://ghcr.io/stefanprodan/charts/podinfo@sha256:258d0da545724b4eea8de5d5e724cd9a75aab3de79a87ba8d82ec402745cea58`, version 6.17.0 |
 | Kind clusters | `<prefix>-<release>-chart`, `<prefix>-<release>-recipe`, prefix `convert` |
 | Output | `<out>/project/`, `<out>/report.md`, `<out>/value-map.json`, `<out>/render.yaml` |

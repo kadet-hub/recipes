@@ -1,6 +1,6 @@
 # grafana
 
-Grafana 13.3.2 without sidecars, its data sources and dashboards provisioned from files, with the option `oidc` for single sign-on over OpenID Connect next to the local admin, rendered by the kadet-hub `kubernetes` generator 1.16.0 from the chart grafana 14.7.1.
+Grafana 13.3.2 without sidecars, its data sources and dashboards provisioned from files, with the option `oidc` for single sign-on over OpenID Connect next to the local admin, rendered by the kadet-hub `kubernetes` generator 1.18.0 from the chart grafana 14.7.1.
 
 Source: `oci://ghcr.io/grafana-community/helm-charts/grafana:14.7.1@sha256:6d0e648156e25bf2080b343cb5e27de29f0346fb6b9cf3e9988b49b31f995719`
 
