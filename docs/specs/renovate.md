@@ -69,6 +69,26 @@ Named here, defined in other files:
   - Test: manual: Renovate dry run; `gh api repos/kadet-hub/recipes/rulesets`
   - Since: #3; lock file maintenance: #55; `kubernetes-versions.json` commit: #59
 
+Whether an update waits for a reviewer depends on what it moves:
+
+```mermaid
+flowchart TD
+    accTitle: Which updates Renovate merges itself
+    accDescr: Renovate merges an update once every check passed, unless the update moves the source of a recipe or is of a kind that needs a reviewer. New digests of image lines that name no source are left out, because RCP-30a and renovate.json treat them differently.
+    source{"Moves a Source line, or a line marked Source or upstream?"}
+    kind{"Major update, lock file maintenance, digest of a GitHub Action, next pin or kubernetes-versions.json?"}
+    checks{"Every check passed?"}
+    review["Waits for a reviewer"]
+    open["Stays open"]
+    merge["Renovate merges it"]
+    source -->|"yes"| review
+    source -->|"no"| kind
+    kind -->|"yes"| review
+    kind -->|"no"| checks
+    checks -->|"no"| open
+    checks -->|"yes"| merge
+```
+
 - RCP-21a: A pull request that moves a recipe to a new chart version
   MUST NOT merge automatically.
 

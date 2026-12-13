@@ -126,6 +126,28 @@ goes 600 seconds after it finished, as `matrix-synapse-admin` does
 | A login with the target's password when Mattermost refuses the request | It would fail the Job after a password change in Mattermost and with multi-factor authentication. |
 | `MM_TEAMSETTINGS_ENABLEUSERCREATION: "false"` against the first sign-up | It also refuses every invitation (`CreateUserWithInviteId`, `CreateUserWithToken`). |
 
+The Job ends well whether or not an account exists:
+
+```mermaid
+sequenceDiagram
+    accTitle: The first admin of mattermost
+    accDescr: The Job waits until Mattermost answers and then asks for the admin's account. Mattermost refuses it once an account exists, and the Job completes without a change. Left out is every other answer, which fails the Job, such as the one to a free name with open sign-up on.
+    participant job as Job mattermost-admin
+    participant app as Mattermost
+    loop Until it answers
+        job->>app: /api/v4/system/ping through the Service
+    end
+    job->>app: POST /api/v4/users with the admin
+    alt No account exists
+        app-->>job: 201, created as system admin
+    else Accounts exist, open sign-up off
+        app-->>job: 403, no_open_server
+    else Admin name taken, open sign-up on
+        app-->>job: 400, username_exists
+    end
+    Note over job: completes, deleted 600 seconds later
+```
+
 The chart renders the claims `mattermost-mattermost-team-edition` for
 files, 10Gi, and `mattermost-mattermost-team-edition-plugins` for the web
 app's plugins, 1Gi, with ReadWriteOnce. The recipe keeps the chart's names

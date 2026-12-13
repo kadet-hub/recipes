@@ -110,6 +110,30 @@ a delay of 10 seconds and 30 failures 10 seconds apart. A container it ends
 during the wait has created nothing, and its next start tries again.
 Changed in #146.
 
+On every start, `create-organization.sh` takes this way:
+
+```mermaid
+flowchart TD
+    accTitle: The first organization of zulip
+    accDescr: The script creates the organization only when none exists, the password is strong enough and RabbitMQ answers. With a weak password or without RabbitMQ it creates nothing and the next start tries again. A startup probe that ends the container during the wait is left out.
+    exists{"Organization at the root domain?"}
+    strong{"Password passes Zulip's strength check?"}
+    rabbitmq{"RabbitMQ answers within 30 tries?"}
+    create["create_realm creates organization and owner"]
+    keep["Nothing changes"]
+    stop["Script stops, the next start tries again"]
+    server["Zulip's server starts"]
+    exists -->|"yes"| keep
+    exists -->|"no"| strong
+    strong -->|"no"| stop
+    strong -->|"yes"| rabbitmq
+    rabbitmq -->|"no"| stop
+    rabbitmq -->|"yes"| create
+    keep --> server
+    stop --> server
+    create --> server
+```
+
 A new organization requires an invitation to join (`invite_required`
 defaults to true in `zerver/models/realms.py` of 12.3), and
 `OPEN_REALM_CREATION` stays at its default, off, so a new organization

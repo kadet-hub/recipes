@@ -92,6 +92,30 @@ A recipe whose `Requires:` line `check lint` rejects counts as requiring
 every other recipe, so a malformed line makes `select` run more recipes,
 never fewer.
 
+This is how a run chooses its recipes:
+
+```mermaid
+flowchart TD
+    accTitle: The recipes a run checks
+    accDescr: A weekly or manual run checks every recipe. A pull request checks the recipes its changed files reach, and one changed file outside the recipes, docs/ and the root's files is enough for every recipe. A README whose Requires line check lint rejects is left out.
+    run{"What started the run?"}
+    file{"Where is a changed file?"}
+    all["Every recipe"]
+    readers["That recipe and every recipe that includes or requires it"]
+    own["That recipe alone"]
+    none["No recipe"]
+    check["check at the README's level on each Kubernetes minor"]
+    run -->|"weekly or manual"| all
+    run -->|"pull request"| file
+    file -->|"check/, .github/ or another directory that is no recipe"| all
+    file -->|"a recipe, also its tests/target.yml"| readers
+    file -->|"a recipe's tests/, except target.yml"| own
+    file -->|"docs/ or the repository root"| none
+    all --> check
+    readers --> check
+    own --> check
+```
+
 ## Kubernetes minors
 
 DEC-19: The Kubernetes minors `check` runs on come from
@@ -207,6 +231,31 @@ free for this public repository.
 
   - Test: CI `ci` job; manual: workflow review
   - Since: #181
+
+`ci` decides after every other job:
+
+```mermaid
+flowchart TD
+    accTitle: The result of the job ci
+    accDescr: The required check passes only when no job failed and no proof that select chose was left out.
+    failed{"A job failed or was cancelled?"}
+    chosen{"select chose a recipe?"}
+    proven{"lint and check succeeded?"}
+    all{"select chose every recipe?"}
+    convert{"convert succeeded?"}
+    blocked["ci fails, the pull request cannot merge"]
+    passed["ci passes"]
+    failed -->|"yes"| blocked
+    failed -->|"no"| chosen
+    chosen -->|"no"| passed
+    chosen -->|"yes"| proven
+    proven -->|"no"| blocked
+    proven -->|"yes"| all
+    all -->|"no"| passed
+    all -->|"yes"| convert
+    convert -->|"no"| blocked
+    convert -->|"yes"| passed
+```
 
 - RCP-422: A push to a pull request MUST cancel the `ci` run of its
   previous head.

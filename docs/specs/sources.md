@@ -81,6 +81,33 @@ file into the target is ruled out by RCP-17, and it fetches without a
 checksum. An application on such an operator follows DEC-14, as `rabbitmq`
 does on the RabbitMQ Cluster Operator.
 
+What a project ships decides the source of its recipe:
+
+```mermaid
+flowchart TD
+    accTitle: The source of a recipe
+    accDescr: What a project ships decides whether the recipe is derived from a chart, a release manifest or a compose file or is designed on the project's image, and with it the levels it can be proven at. A Kustomize base, which check cannot read as a source, and an operator whose resources no generator renders are left out.
+    ship{"What does the project ship?"}
+    chart["Recipe from the chart"]
+    manifest["Recipe from the manifest"]
+    compose["Recipe from the compose file"]
+    image["Designed recipe on the project's image"]
+    operator["Recipe of the operator, a prerequisite"]
+    all["renders, deploys or migrates"]
+    two["renders or deploys"]
+    deploys["deploys only"]
+    ship -->|"Helm chart"| chart
+    ship -->|"YAML file attached to a GitHub release"| manifest
+    ship -->|"Docker Compose file without a gap"| compose
+    ship -->|"container image, and none of the files fits"| image
+    ship -->|"operator, but no chart for the application"| operator
+    operator -->|"application as a second recipe"| image
+    chart --> all
+    manifest --> two
+    compose --> deploys
+    image --> deploys
+```
+
 DEC-20: A compose service that runs a project this repository has a recipe
 for becomes that included recipe (Compose sources). paperless-ngx's `db`
 runs PostgreSQL and its `broker` Valkey, which `postgresql` and `valkey`

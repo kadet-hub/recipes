@@ -103,6 +103,33 @@ primary, and after 90 failed tries the container starts again.
 | A Job that initiates the replica set | It would have to wait for the pod, and a Job's pod template cannot change, so a new image needs the Job deleted first (`kubernetes` generator README). |
 | An exec probe that initiates the replica set | A probe with a side effect, and its timeout would cut mongosh's start. |
 
+With the option `replica-set`, the container `mongodb` starts like this:
+
+```mermaid
+flowchart TD
+    accTitle: The start of mongodb with the option replica-set
+    accDescr: The postStart hook initiates the replica set on the first start and ends once the member is primary, so the pod cannot become ready before. The option users, whose container has a hook of its own, is left out.
+    key["Init container key writes a new key file"]
+    start["Container starts, its hook runs mongosh"]
+    answers{"mongod answers root?"}
+    initiated{"Replica set initiated?"}
+    initiate["rs.initiate with the one member"]
+    primary{"Member is primary?"}
+    tries{"90 tries failed?"}
+    done["Hook ends, the pod can become ready"]
+    key --> start
+    start --> answers
+    answers -->|"yes"| initiated
+    answers -->|"no"| tries
+    initiated -->|"no"| initiate
+    initiated -->|"yes"| primary
+    initiate --> primary
+    primary -->|"yes"| done
+    primary -->|"no"| tries
+    tries -->|"no, again after 2 seconds"| answers
+    tries -->|"yes, the hook fails"| start
+```
+
 - RCP-400: With the option `replica-set`, `mongodb` MUST run mongod with
   `--replSet` and the name `applications.mongodb.replica_set`, `rs0` by
   default, and with `--keyFile` on a file of mode 0400 that an init

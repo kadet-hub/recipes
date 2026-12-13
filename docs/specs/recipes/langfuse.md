@@ -262,6 +262,30 @@ content of `master.toml` are text of the subchart's templates, so
   - Test: CI `check` job, report line `smoke`
   - Since: #120
 
+A span takes this way from the client to ClickHouse and back:
+
+```mermaid
+sequenceDiagram
+    accTitle: The path of a span through langfuse
+    accDescr: The web server stores a span's file and queues a job, the worker reads the file and writes the span to ClickHouse, and the read finds it there. PostgreSQL, which holds the users and the API keys, is left out.
+    participant client as Client
+    participant web as langfuse-web
+    participant s3 as SeaweedFS
+    participant valkey as Valkey
+    participant worker as langfuse-worker
+    participant db as ClickHouse
+    client->>web: span to /api/public/otel/v1/traces
+    web->>s3: store the file
+    web->>valkey: queue the job
+    web-->>client: accepted
+    worker->>valkey: take the job
+    worker->>s3: read the file
+    worker->>db: write the span
+    client->>web: read /api/public/v2/observations
+    web->>db: find the span
+    web-->>client: span with its input
+```
+
 - AC-240 (RCP-320 to RCP-323, RCP-325): `check langfuse --level deploys`
   passes in CI on each Kubernetes minor, with differences of the classes
   Selector scheme, Derived name, Explicit default and Referenced Secret

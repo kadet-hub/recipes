@@ -95,6 +95,29 @@ publishes the class directory without `tests/` (REC-11). What the gate
 checks, formerly OQ-3, is decided there. Owners per recipe, formerly OQ-4,
 are the `owners` of the registry entry, set by the maintainer (REC-3).
 
+From the tag to a consumer, a release goes through these steps:
+
+```mermaid
+sequenceDiagram
+    accTitle: The release of a recipe
+    accDescr: A maintainer tags the recipe, a pull request registers the tag, the registry's gate checks the recipe, and the published artifact is fetched by digest. A failed gate, after which nothing is published, is left out.
+    actor maintainer as Maintainer
+    participant renovate as Renovate
+    participant recipes as kadet-hub/recipes
+    participant registry as kadet-hub/registry
+    participant ghcr as ghcr.io
+    actor consumer as Consumer
+    maintainer->>recipes: tag a checked commit of main
+    alt First version
+        maintainer->>registry: pull request with tag and commit
+    else Later version
+        renovate->>registry: pull request with the new tag
+    end
+    registry->>registry: gate runs check at renders
+    registry->>ghcr: publish the directory without tests/
+    consumer->>ghcr: fetch by digest, verify against the index
+```
+
 - RCP-31: A recipe version MUST be a tag `<name>-vX.Y.Z` on a commit of
   `main` where CI ran `check` at the README's level for that recipe and
   passed. Only the admin role MAY create such tags, and no one MAY move or
