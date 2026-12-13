@@ -17,7 +17,7 @@ Requires: `keycloak-operator`, `cert-manager`, `gateway-api`
 The Keycloak project ships no chart for a Keycloak server. Its guides run
 Keycloak through the Keycloak Operator, so the recipe renders the
 operator's resource with the project's image (DEC-14 in
-[docs/specs/recipes.md](../docs/specs/recipes.md)). The operator creates
+[docs/specs/sources.md](../docs/specs/sources.md)). The operator creates
 the StatefulSet `<name>`, the Services `<name>-service` and
 `<name>-discovery` and the Secret `<name>-initial-admin`, where `<name>` is
 `applications.keycloak.name`, `keycloak` by default. Install

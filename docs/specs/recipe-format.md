@@ -7,7 +7,7 @@ Named here, defined in other files:
 - [distribution.md](distribution.md): RCP-31
 - [included-recipes.md](included-recipes.md): RCP-49
 - [proof.md](proof.md): RCP-34
-- [recipes.md](recipes.md): RCP-16
+- [renovate.md](renovate.md): RCP-16
 - [security.md](security.md): RCP-19, RCP-36
 
 ## Decisions

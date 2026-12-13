@@ -12,7 +12,7 @@ The MariaDB Foundation publishes no chart, Kustomize base or compose file
 for a single server. It maintains the Docker Official Image `mariadb` in
 [MariaDB/mariadb-docker](https://github.com/MariaDB/mariadb-docker), and
 docker-library builds the image from there, so the recipe is designed on
-that image (DEC-11 in [docs/specs/recipes.md](../docs/specs/recipes.md)).
+that image (DEC-11 in [docs/specs/sources.md](../docs/specs/sources.md)).
 The compose files in that repository's `examples` run a debug build,
 replication or a migration from MySQL. The image's documentation is its
 [Docker Hub page](https://hub.docker.com/_/mariadb). MariaDB Server is

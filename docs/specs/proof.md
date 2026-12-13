@@ -4,11 +4,13 @@ Covers: what `check` proves at `renders` and `deploys`, how it compares the two 
 
 Named here, defined in other files:
 
+- [ci.md](ci.md): DEC-195, RCP-20, RCP-28, RCP-70
 - [distribution.md](distribution.md): RCP-22
 - [included-recipes.md](included-recipes.md): RCP-49, RCP-55
 - [recipe-format.md](recipe-format.md): RCP-6
-- [recipes.md](recipes.md): DEC-21, DEC-38, DEC-195, RCP-20, RCP-23, RCP-28, RCP-38, RCP-44, RCP-70
+- [recipes.md](recipes.md): DEC-38
 - [security.md](security.md): OQ-7
+- [sources.md](sources.md): DEC-21, RCP-23, RCP-38, RCP-44
 
 ## Decisions
 

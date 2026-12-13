@@ -4,13 +4,15 @@ Covers: what this repository is for, how to ask for a recipe and contribute, who
 
 Named here, defined in other files:
 
+- [ci.md](ci.md): RCP-13, RCP-13a, RCP-20, RCP-28, RCP-50, RCP-50b, RCP-65, RCP-65a, RCP-68, RCP-70, RCP-271, RCP-422, RCP-423
 - [distribution.md](distribution.md): RCP-15, RCP-31, RCP-406
 - [included-recipes.md](included-recipes.md): RCP-47, RCP-52, RCP-54, RCP-55, RCP-56
 - [migration.md](migration.md): RCP-14, RCP-14b
 - [proof.md](proof.md): RCP-9, RCP-12, RCP-34, RCP-243
 - [recipe-format.md](recipe-format.md): RCP-1, RCP-7, RCP-32, RCP-33, RCP-35, RCP-40, RCP-43, RCP-66, RCP-260, RCP-263, RCP-423
-- [recipes.md](recipes.md): RCP-13, RCP-13a, RCP-16, RCP-20, RCP-23, RCP-28, RCP-29, RCP-30, RCP-38, RCP-44, RCP-50, RCP-50b, RCP-58, RCP-59, RCP-65, RCP-65a, RCP-68, RCP-70, RCP-271, RCP-308, RCP-422, RCP-423
+- [renovate.md](renovate.md): RCP-16, RCP-29, RCP-30
 - [security.md](security.md): RCP-17, RCP-19, RCP-21, RCP-36, RCP-69
+- [sources.md](sources.md): RCP-23, RCP-38, RCP-44, RCP-58, RCP-59, RCP-308
 
 ```text
 Status: Draft. check 0.25.3 implements renders and deploys, for charts

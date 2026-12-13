@@ -13,10 +13,13 @@ request, as its first commit.
 |---|---|---|
 | [overview.md](overview.md) | Status, problem, recipe requests, contributing, review, which code implements which requirement | get to know the repository, or find the code of a requirement |
 | [recipe-format.md](recipe-format.md) | Files of a recipe, class files, README, `recipe.yaml`, what `check lint` requires | write or change a recipe |
+| [sources.md](sources.md) | The `Source` line, compose files, release manifests, designed recipes, recipes that replace one of kadet-hub/examples, the recipe `valkey` | start a recipe, or move one to another source |
 | [included-recipes.md](included-recipes.md) | Recipes that include others, prerequisites such as operators and `gateway-api` | add a `recipes.<other>` class or a `Requires:` line |
 | [proof.md](proof.md) | `check` at `renders` and `deploys`, comparison, accepted differences, smoke tests | write `tests/`, read a report or change `check` |
 | [migration.md](migration.md) | The level `migrates`, the steps from a Helm release to a recipe, the recipe `cert-manager` | replace a running release |
 | [security.md](security.md) | What a class may contain, changes against the base, reporting a vulnerability | change `check lint` or review an update |
+| [ci.md](ci.md) | Recipes a pull request runs, Kubernetes minors, jobs, tools and permissions | change `.github/` or `check select` |
+| [renovate.md](renovate.md) | Which updates are proposed and which merge by themselves | change `renovate.json` or handle its pull requests |
 | [distribution.md](distribution.md) | Fetching a recipe, releases of recipes and of `check`, the registry | release, or change how a recipe is consumed |
 | [converter.md](converter.md) | `kadet-convert`: a chart and values to a `kubernetes` generator inventory, proven with `check` (`CNV-`) | change the converter |
 | `recipes/<recipe>.md` | One recipe: design, requirements, proof and pinned versions | change that recipe |
@@ -26,6 +29,7 @@ A recipe's file has the name of its directory. These share one:
 | Recipe | File |
 |---|---|
 | `cert-manager` | [migration.md](migration.md) |
+| `valkey` | [sources.md](sources.md) |
 
 [recipes.md](recipes.md) holds what has not moved to these files yet: the
 recipes without a file in `recipes/`, and the topics it lists as sections.

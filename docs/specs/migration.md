@@ -4,8 +4,8 @@ Covers: the steps that replace a running Helm release with a recipe, the level `
 
 Named here, defined in other files:
 
+- [ci.md](ci.md): RCP-13
 - [proof.md](proof.md): RCP-12
-- [recipes.md](recipes.md): RCP-13
 
 Replacing a running Helm release cannot be a plain `kubectl apply`:
 `Deployment.spec.selector` is immutable, objects the recipe names
