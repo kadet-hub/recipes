@@ -46,6 +46,11 @@ parameters:
           name: defectdojo
           key: DD_SECRET_KEY
           optional: true
+      credential_aes_key_ref:
+        secretKeyRef:
+          name: defectdojo
+          key: DD_CREDENTIAL_AES_256_KEY
+          optional: true
       host_header:
         - name: Host
           value: ${applications.defectdojo.host}
@@ -73,7 +78,6 @@ parameters:
     kubernetes:
       configs:
         defectdojo:
-          namespace: ${namespace}
           data:
             DD_ADMIN_USER:
               value: admin
@@ -86,6 +90,8 @@ parameters:
             DD_ALLOWED_HOSTS:
               value: ${applications.defectdojo.host}
             DD_SITE_URL:
+              value: ${applications.defectdojo.site_url}
+            DD_CSRF_TRUSTED_ORIGINS:
               value: ${applications.defectdojo.site_url}
             DD_CELERY_BROKER_SCHEME:
               value: redis
@@ -145,7 +151,6 @@ parameters:
               value: monitoring
       secrets:
         defectdojo:
-          namespace: ${namespace}
           string_data:
             DD_ADMIN_PASSWORD:
               value: ${applications.defectdojo.admin_password}

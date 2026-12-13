@@ -2,6 +2,8 @@
 # Valkey of the included recipe valkey.
 host: defectdojo.example.com
 siteUrl: https://defectdojo.example.com
+extraConfigs:
+  DD_CSRF_TRUSTED_ORIGINS: https://defectdojo.example.com
 # The Secret defectdojo with the admin password and the keys. The chart
 # generates the values, the recipe takes them from the target.
 createSecret: true
@@ -34,6 +36,15 @@ django:
       limits:
         cpu: 2000m
         memory: 1Gi
+celery:
+  worker:
+    extraEnv:
+      - name: DD_CREDENTIAL_AES_256_KEY
+        valueFrom:
+          secretKeyRef:
+            name: defectdojo
+            key: DD_CREDENTIAL_AES_256_KEY
+            optional: true
 postgresql:
   enabled: false
   auth:

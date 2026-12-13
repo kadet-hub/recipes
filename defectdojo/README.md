@@ -75,24 +75,27 @@ your choice. Without one of them the compile stops with
 | Chart value | Inventory |
 |---|---|
 | `images.django.image.tag`, `images.nginx.image.tag` | `<a>.image` and `<a>.nginx_image`, tag and digest |
-| `host`, `alternativeHosts` | `<a>.host`, `<config>.DD_ALLOWED_HOSTS.value` for more hosts, comma-separated |
-| `siteUrl` | `<a>.site_url`, `https://<host>` |
+| `host`, `alternativeHosts` | `<a>.host`, for more hosts `<config>.DD_ALLOWED_HOSTS.value` and their origins in `<config>.DD_CSRF_TRUSTED_ORIGINS.value`, both comma-separated |
+| `siteUrl` | `<a>.site_url`, `https://<host>`, without a path or a trailing slash |
 | `django.replicas` | `<django>.replicas`, 1 |
 | `celery.worker.replicas` | `components.defectdojo-celery-worker.replicas`, 1 |
 | `django.uwsgi.resources` | `<django>.resources`, 640Mi requested and a 1Gi limit |
-| `django.uwsgi.appSettings.processes`, `.threads`, `.maxFd` | `<config>.DD_UWSGI_NUM_OF_PROCESSES`, `DD_UWSGI_NUM_OF_THREADS`, 4 each, `DD_UWSGI_MAX_FD`, 102400 |
-| `celery.worker.appSettings.poolType` | `<config>.DD_CELERY_WORKER_POOL_TYPE`, `solo` |
-| `admin.user`, `admin.mail` | `<config>.DD_ADMIN_USER`, `admin`, `<config>.DD_ADMIN_MAIL` |
-| `extraConfigs` | further keys in `<config>` |
+| `django.uwsgi.appSettings.processes`, `.threads`, `.maxFd` | `<config>.DD_UWSGI_NUM_OF_PROCESSES.value` and `<config>.DD_UWSGI_NUM_OF_THREADS.value`, 4 each, `<config>.DD_UWSGI_MAX_FD.value`, 102400 |
+| `celery.worker.appSettings.poolType` | `<config>.DD_CELERY_WORKER_POOL_TYPE.value`, `solo` |
+| `admin.user`, `admin.mail` | `<config>.DD_ADMIN_USER.value`, `admin`, `<config>.DD_ADMIN_MAIL.value` |
+| `extraConfigs` | `<config>.<variable>.value` |
 | `extraSecrets` | a Secret `defectdojo-extrasecrets` in the target, which every container but nginx loads if it exists |
 | `imagePullPolicy` | `pull_policy` of each component and container, `Always` |
 | `nodeSelector`, `tolerations`, `affinity` | `node_selector`, `tolerations`, `affinity` of each component |
 
-Values in `<config>` are strings, so quote numbers. The Service
-`defectdojo-django` is a ClusterIP Service on port 80, nginx' port 8080.
-An Ingress or Gateway in the target exposes it, and it has to send the host
-of `<a>.host`. Uploaded files live on an `emptyDir`, as the chart's
-default renders them, and are lost when the pod is replaced.
+Each `value` in `<config>` is a string, so quote numbers. The Service
+`defectdojo-django` is a ClusterIP Service on port 80, nginx' port 8080. An
+Ingress or Gateway in the target exposes it, and it has to send the host of
+`<a>.host`. TLS ends there, so Django sees plain HTTP and would reject the
+login form, whose `Origin` is `https://<host>`. The recipe therefore trusts
+the origin of `<a>.site_url` in `DD_CSRF_TRUSTED_ORIGINS`, which the chart
+leaves unset. Uploaded files live on an `emptyDir`, as the chart's default
+renders them, and are lost when the pod is replaced.
 
 Any list set in the target is appended to the recipe's list. To replace
 one, set the key to `~` in a class included after the recipe and the new
@@ -113,17 +116,19 @@ a new image needs the Job deleted first.
 ## Proof
 
 `check defectdojo --level deploys` with `tests/values.yaml` and
-`tests/target.yml`, on kind for each Kubernetes minor CI tests, with
-`cnpg` installed first. The objects of `postgresql` and `valkey` are left
-out of the comparison and applied with the recipe. `tests/values.yaml`
-points the chart at the included recipes, the Secrets
-`postgresql-cluster-app` and `valkey-auth`, names the images' registry
-`docker.io` and sets the two values the recipe changes. uWSGI's
-`maxFd` is 102400, because without it uWSGI sizes its file descriptor
-table by the open-files limit, 2^31 under containerd, and runs out of
-memory at start. uWSGI gets 640Mi requested and a 1Gi limit, because its
-four workers took more than the chart's 512Mi on the first API request on
-kind.
+`tests/target.yml`, on kind for each Kubernetes minor CI tests, with `cnpg`
+installed first. The objects of `postgresql` and `valkey` are left out of
+the comparison and applied with the recipe. `tests/values.yaml` points the
+chart at the included recipes, the Secrets `postgresql-cluster-app` and
+`valkey-auth`, names the images' registry `docker.io` and sets the values
+the recipe changes. `DD_CSRF_TRUSTED_ORIGINS` is one, as Settings
+describes. The Celery worker gets `DD_CREDENTIAL_AES_256_KEY`, which the
+chart gives to uWSGI only, because it reads the stored tool credentials
+too. uWSGI's `maxFd` is 102400, because without it uWSGI sizes its file
+descriptor table by the open-files limit, 2^31 under containerd, and runs
+out of memory at start. uWSGI gets 640Mi requested and a 1Gi limit, because
+its four workers took more than the chart's 512Mi on the first API request
+on kind.
 
 The workloads and the Service select on `name`, the chart on
 `defectdojo.org/component`, `app.kubernetes.io/name` and `instance`, and
@@ -133,12 +138,13 @@ containers are named after their component, the chart's `uwsgi`, `celery`
 and `initializer`. The chart generates the values of the Secret
 `defectdojo`, so only its keys are compared.
 
-`tests/smoke` requires the login page through the Service with the host
-of `DD_ALLOWED_HOSTS`, an API token for the admin and none with a wrong
-password. With the token it imports a scan with one finding into a new
-product type, product and engagement and reads the finding back. The
-Celery worker answers a ping through Valkey. After the uWSGI pod is
-replaced, the token and the finding are still there.
+`tests/smoke` requires the login page through the Service with the host of
+`DD_ALLOWED_HOSTS`, an API token for the admin and none with a wrong
+password. The login form, sent with the `Origin` of `DD_SITE_URL`, opens a
+session that reads the profile page. With the token it imports a scan with
+one finding into a new product type, product and engagement and reads the
+finding back. The Celery worker answers a ping through Valkey. After the
+uWSGI pod is replaced, the token and the finding are still there.
 
 ## Replacing a Helm release
 

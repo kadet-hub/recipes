@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # RCP-584: the login page answers through the Service defectdojo-django with
 # the host of DD_ALLOWED_HOSTS. The admin the initializer created gets an API
-# token, a wrong password none. With the token a scan with one finding is
-# imported into a new product type, product and engagement, and the finding
-# is read back. The Celery worker answers a ping through the Valkey broker.
-# After the uWSGI pod is replaced, the token and the finding are still there.
+# token, a wrong password none. The login form with the Origin of DD_SITE_URL
+# opens a session that reads the profile page. Its cookies are Secure, so curl
+# does not send them back over HTTP by itself. With the token a scan with one
+# finding is imported into a new product type, product and engagement, and the
+# finding is read back. The Celery worker answers a ping through the Valkey
+# broker. After the uWSGI pod is replaced, the token and the finding are still
+# there.
 set -euo pipefail
 kubectl wait clusters.postgresql.cnpg.io/postgresql-cluster --for=condition=Ready --timeout=600s >/dev/null
 host=$(kubectl get configmap defectdojo -o jsonpath='{.data.DD_ALLOWED_HOSTS}')
@@ -39,6 +42,16 @@ code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Host: $host" --data-urlencode
   --data-urlencode "password=wrong-$password" http://localhost:18080/api/v2/api-token-auth/)
 [[ $code == 400 ]]
 
+origin=$(kubectl get configmap defectdojo -o jsonpath='{.data.DD_SITE_URL}')
+cookie() { sed -n "s/^set-cookie: \($1=[^;]*\).*/\1/ip" "$work/headers"; }
+curl -fsS -D "$work/headers" -o "$work/login" -H "Host: $host" http://localhost:18080/login
+csrf=$(sed -n 's/.*name="csrfmiddlewaretoken" value="\([^"]*\)".*/\1/p' "$work/login")
+curl -fsS -D "$work/headers" -o /dev/null -H "Host: $host" -H "Origin: $origin" -H "Cookie: $(cookie csrftoken)" \
+  --data-urlencode "csrfmiddlewaretoken=$csrf" --data-urlencode username=admin --data-urlencode "password=$password" \
+  http://localhost:18080/login
+code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Host: $host" -H "Cookie: $(cookie sessionid)" http://localhost:18080/profile)
+[[ $code == 200 ]]
+
 title=smoke-$(openssl rand -hex 8)
 jq -n --arg title "$title" '{findings: [{title: $title, description: $title, severity: "Low", date: "2026-12-06"}]}' >"$work/findings.json"
 api -F scan_type="Generic Findings Import" -F "file=@$work/findings.json" -F auto_create_context=true \
@@ -60,4 +73,4 @@ kill "$pf"
 wait "$pf" || true
 forward
 found
-echo "login page through the Service, admin token and no token with a wrong password, finding $title imported and read back, Celery worker answers a ping, after replacing the uWSGI pod the token and the finding"
+echo "login page through the Service, admin token and no token with a wrong password, login form opens a session, finding $title imported and read back, Celery worker answers a ping, after replacing the uWSGI pod the token and the finding"

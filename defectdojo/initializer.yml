@@ -13,7 +13,6 @@ parameters:
       service_account:
         enabled: true
         name: defectdojo
-      restart_policy: Never
       ttl_seconds_after_finished: 60
       workload_security_context: ${applications.defectdojo.run_as_non_root}
       security_context: ${applications.defectdojo.run_as_non_root}

@@ -23,6 +23,7 @@ parameters:
         DD_CELERY_BROKER_PASSWORD: ${applications.defectdojo.broker_password}
         DD_DATABASE_PASSWORD: ${applications.defectdojo.database_password}
         DD_SECRET_KEY: ${applications.defectdojo.secret_key_ref}
+        DD_CREDENTIAL_AES_256_KEY: ${applications.defectdojo.credential_aes_key_ref}
       resources:
         requests:
           cpu: 100m

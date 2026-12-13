@@ -10814,7 +10814,15 @@ under `applications.defectdojo`, and `check` compares the Secret by its
 keys. The host name has no meaningful default, so
 `applications.defectdojo.host` is required too. It is `DD_ALLOWED_HOSTS`
 and the `Host` header of the probes, and the site URL defaults to
-`https://<host>`.
+`https://<host>`. The chart gives `DD_CREDENTIAL_AES_256_KEY` to uWSGI
+only, but the Celery worker needs it to read stored tool credentials, so
+the recipe and `celery.worker.extraEnv` in `tests/values.yaml` set it there
+too.
+
+The recipe trusts the origin of the site URL in `DD_CSRF_TRUSTED_ORIGINS`,
+which the chart leaves unset, and `tests/values.yaml` sets it in
+`extraConfigs`. TLS ends at the Ingress or Gateway, so Django sees plain
+HTTP and would reject the login form with its `https` origin.
 
 DEC-494: `tests/values.yaml` sets `disableHooks` and
 `initializer.staticName`, so the initializer is the plain Job
@@ -10864,12 +10872,13 @@ default `emptyDir`. The Helm test `Pod/defectdojo-unit-tests` is left out
   - Since: #241
 
 - RCP-584: The `tests/smoke` of `defectdojo` MUST require the login page
-  through the Service with the host of `DD_ALLOWED_HOSTS`, an API token
-  for the admin and none for a wrong password. With the token it MUST
-  import a scan with one finding into a new product type, product and
-  engagement and read the finding back. The Celery worker MUST answer a
-  ping through Valkey. After the pod of `defectdojo-django` is replaced,
-  the finding MUST still be there.
+  through the Service with the host of `DD_ALLOWED_HOSTS`, an API token for
+  the admin and none for a wrong password. The login form, sent over plain
+  HTTP with the `Origin` of `DD_SITE_URL`, MUST open a session that reads
+  the profile page. With the token it MUST import a scan with one finding
+  into a new product type, product and engagement and read the finding
+  back. The Celery worker MUST answer a ping through Valkey. After the pod
+  of `defectdojo-django` is replaced, the finding MUST still be there.
 
   - Test: CI `check` job, report line `smoke`
   - Since: #241
