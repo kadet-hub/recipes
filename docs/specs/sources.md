@@ -59,7 +59,7 @@ maintain.
 
 DEC-14: A project that runs its application through its own operator, and
 ships a chart for the operator but none for the application, gets two
-recipes (Keycloak). The operator is a chart recipe and a prerequisite
+recipes ([Keycloak](recipes/keycloak.md)). The operator is a chart recipe and a prerequisite
 (DEC-13). The application is a designed recipe that renders the operator's
 custom resource with the project's image as its source (DEC-11, RCP-58).
 Deploying the image with the `kubernetes` generator was considered. It
@@ -145,7 +145,7 @@ capabilities the project's documentation names as optional or as needed
 only for a feature the recipe does not set up (Compose sources). Pi-hole's
 compose example adds `NET_ADMIN`, `SYS_TIME` and `SYS_NICE`. `NET_ADMIN`
 serves only DHCP and IPv6 router advertisements, and DHCP needs Pi-hole on
-the LAN (Pi-hole). `SYS_TIME` lets FTL's NTP client set the clock, which in
+the LAN ([Pi-hole](recipes/pihole.md)). `SYS_TIME` lets FTL's NTP client set the clock, which in
 a pod is the node's clock. `SYS_NICE` only raises FTL's priority. Without
 them FTL logs one warning per capability and answers DNS. Rendering them
 was considered. Pod Security `baseline` allows none of the three, so the
@@ -446,7 +446,7 @@ source (DEC-10).
   (RCP-45).
 
   A Strimzi Kafka names the image of its brokers and controllers as
-  `spec.kafka.image` (Kafka). `spec.<part>.image` is one level below
+  `spec.kafka.image` ([Kafka](recipes/kafka.md)). `spec.<part>.image` is one level below
   `spec`, so the images of deeper parts, such as the Topic Operator's
   `spec.entityOperator.topicOperator.image`, do not count.
 
@@ -465,7 +465,7 @@ a Deployment, a PersistentVolumeClaim and ACL authentication where the
 examples recipe had a StatefulSet and `--requirepass`. mysql and mongodb
 moved as designed recipes (Designed recipes). kafka moves as a designed
 recipe on Strimzi's operator, which becomes the chart recipe `strimzi`
-(Kafka).
+([Kafka](recipes/kafka.md)).
 
 - RCP-41: The README of a recipe that replaces one of kadet-hub/examples
   MUST have a section `Replaces` that names that recipe and lists the

@@ -184,7 +184,7 @@ task `gitlab:password:reset`. A required parameter, as `linkding` and
 would be a credential that every moved installation sets without effect.
 
 DEC-448: `gitlab` includes `postgresql` with its option `createdb`, so
-the owner `app` may create databases (PostgreSQL with pgvector). The
+the owner `app` may create databases ([PostgreSQL with pgvector](postgresql.md#postgresql-with-pgvector)). The
 image's `gitlab:setup` runs Rails' `db:create`, which stopped the first
 start on kind without the attribute, although the database existed. The
 superuser of `postgresql`'s Secret `<cluster>-superuser` was considered.

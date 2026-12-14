@@ -174,7 +174,7 @@ flowchart TD
 
   A package rule groups the `Source` lines of `keycloak-operator` and
   `keycloak` into one pull request, because one operator supports only the
-  Keycloak version it was released with (Keycloak). Keycloak has no
+  Keycloak version it was released with ([Keycloak](recipes/keycloak.md)). Keycloak has no
   long-term support line, so no rule holds the version. The rebuild tags
   such as `26.8.1-1` carry a suffix, which Renovate's docker versioning
   proposes for no pin without one, so a rebuild reaches the pins as a new
@@ -182,7 +182,7 @@ flowchart TD
 
   A package rule groups the `Source` lines of `strimzi` and `kafka` into
   one pull request, because Strimzi builds its Kafka images per release
-  and runs the image a Kafka names (Kafka). The image's tags have the form
+  and runs the image a Kafka names ([Kafka](recipes/kafka.md)). The image's tags have the form
   `<strimzi>-kafka-<kafka>`. Renovate's docker versioning reads
   `kafka-4.3.1` as a compatibility suffix and proposes only tags with the
   same suffix, so the image moves to a newer Strimzi release of the same
@@ -214,7 +214,7 @@ flowchart TD
   images of the other services stay on their tags, as the compose file
   pins them.
 
-  SearXNG publishes no releases (SearXNG). Its comment names the branch,
+  SearXNG publishes no releases ([SearXNG](recipes/searxng.md)). Its comment names the branch,
   `<!-- renovate: branch=master -->`, and the `git-refs` datasource moves
   the commit to the branch's newest. `git-refs` gives no release
   timestamps, so a package rule makes the timestamp optional for it. A
@@ -227,7 +227,7 @@ flowchart TD
 
   gitea, semaphore and immich run an image ahead of the chart's
   `appVersion`, because the chart's version is affected by an advisory
-  (Gitea, Semaphore, Immich). Every line that names that version carries
+  ([Gitea](recipes/gitea.md), [Semaphore](recipes/semaphore.md), [Immich](recipes/immich.md)). Every line that names that version carries
   `# renovate: upstream`. Above the class image line the marker stands
   alone. Above the tag in `tests/values.yaml` and gitea's `version` label
   it names the image, as in `# renovate: upstream docker.gitea.com/gitea`.
@@ -244,7 +244,7 @@ flowchart TD
   name in the new release, and waits the three days from the release's
   date. Assets of equal size are tried in the order the API lists them, so
   for the RabbitMQ Cluster Operator it may take `cluster-operator-ghcr-io.yml`
-  for `cluster-operator.yml` (Release manifests). Should the two differ in
+  for `cluster-operator.yml` ([Release manifests](sources.md#release-manifests)). Should the two differ in
   a later release, `check` fails on the proposed SHA-256 (RCP-23).
 
   - Test: manual: Renovate dry run

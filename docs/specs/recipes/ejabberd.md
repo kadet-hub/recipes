@@ -52,7 +52,7 @@ tables on the claim in every new pod.
 
 DEC-301: A bind mount of a file that the pinned repository does not
 contain, which the documentation copies from a file that the image carries
-byte for byte at the mount target, renders nothing (Compose sources). The
+byte for byte at the mount target, renders nothing ([Compose sources](../sources.md#compose-sources)). The
 example mounts `./conf/ejabberd.yml` at `/opt/ejabberd/conf/ejabberd.yml`,
 and `CONTAINER.md` has the user copy it from `ejabberd.yml.example`. The
 image's build moves `.github/container/ejabberd.yml.example` into the

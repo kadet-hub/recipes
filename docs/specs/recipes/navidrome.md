@@ -39,7 +39,7 @@ obsolete, `container_name` and `restart` render nothing. The music mount
 and `user: 1000:1000` are comments in the file.
 
 DEC-215: `read_only: true` becomes `read_only_root_filesystem: true` of the
-container and an `emptyDir` at `/tmp` (Compose sources). With the compose
+container and an `emptyDir` at `/tmp` ([Compose sources](../sources.md#compose-sources)). With the compose
 file as it is, Navidrome 0.64.2 exits at its first start. SQLite needs a
 temporary file for the migration
 `20241024125533_fix_sort_tags_collation_and_index.sql`, and Docker leaves

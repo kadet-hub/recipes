@@ -8,7 +8,7 @@ Named here, defined in other files:
 
 - [sources.md](../sources.md): RCP-38
 
-`miniflux` is the first compose recipe (Compose sources). It maps
+`miniflux` is the first compose recipe ([Compose sources](../sources.md#compose-sources)). It maps
 `contrib/docker-compose/basic.yml` of miniflux/v2 at
 `238c5614e584ebc87894e7d9f10bc91373a0b2c2`, the commit of the tag 2.3.4.
 The file's health check of the service `miniflux` is commented out, so
