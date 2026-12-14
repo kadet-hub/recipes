@@ -42,8 +42,8 @@ grep -q "opnsense_instance=\"$instance\"" <<<"$metrics" ||
   { echo "/metrics through the Service has no series with opnsense_instance=\"$instance\"" >&2; exit 1; }
 requested || {
   echo "the fake API got no request with the key and secret of tests/target.yml" >&2
-  kubectl logs "$fake" --tail=20 >&2
-  kubectl logs deployment/opnsense-exporter --tail=20 >&2
+  kubectl logs "$fake" --tail=20 >&2 || true
+  kubectl logs deployment/opnsense-exporter --tail=20 >&2 || true
   exit 1
 }
 echo "/metrics through the Service with opnsense_instance=\"$instance\", the API called with the key and secret of tests/target.yml. The pod passes Pod Security restricted."

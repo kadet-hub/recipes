@@ -374,6 +374,14 @@
       "groupName": "actual"
     },
     {
+      "description": "RCP-16: opnsense-exporter's Source line and its main image move in one pull request",
+      "matchPackageNames": [
+        "AthennaMind/opnsense-exporter",
+        "ghcr.io/athennamind/opnsense-exporter"
+      ],
+      "groupName": "opnsense-exporter"
+    },
+    {
       "description": "RCP-16: ejabberd's Source line and its main image move in one pull request",
       "matchPackageNames": [
         "processone/ejabberd",
