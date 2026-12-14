@@ -6,6 +6,7 @@ For every recipe: [recipe-format.md](../recipe-format.md), [sources.md](../sourc
 
 Named here, defined in other files:
 
+- [distribution.md](../distribution.md): RCP-31
 - [recipe-format.md](../recipe-format.md): DEC-16
 - [sources.md](../sources.md): DEC-10, DEC-20, DEC-21, RCP-37
 
@@ -105,7 +106,18 @@ hexadecimal characters.
 
 A claim from 3.0.9 can stay. 4.1.0 reads the seed on its first start and
 imports the old `documents.db` with the documents analyzed before
-(`importLegacyDatabase` in `src/server/db/database.ts`).
+(`importLegacyDatabase` in `src/server/db/database.ts`). On 2026-12-14 the
+rendering of this recipe was applied over a running 1.0.2 on kind. The API
+server took every object, the log named one imported document, the next scan
+queued none, and a second document got its title from paperless-ai.
+
+A target that replaced the settings file of 1.0.2 has to change. The README
+of 1.0.2 named `secrets.settings.string_data.env.value` as the place for
+settings. 4.1.0 copies that file into `config.json` once, and the variables
+of the option win over `config.json` on every start. A target
+with another provider in the file would compile and then use `custom`. The version
+after 1.0.2 is therefore a major one (RCP-31), and the README has the steps
+of the upgrade.
 
 With the setup complete, paperless-ai scans paperless-ngx 3 seconds after
 start and then every 30 minutes, and a failed scan waits for the next. Its
