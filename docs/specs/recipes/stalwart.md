@@ -123,6 +123,26 @@ considered. It adds a workload and leaves a renewed certificate unused for
 up to a day. Stalwart's own ACME client was considered too. The request
 named cert-manager or a provided Secret.
 
+A renewed certificate reaches port 465 without a restart:
+
+```mermaid
+sequenceDiagram
+    accTitle: A renewed certificate in stalwart
+    accDescr: The sidecar notices the new certificate in the pod's files and has Stalwart load it. The sidecar's first look at its start is left out.
+    participant issuer as cert-manager or target
+    participant files as Certificate files in the pod
+    participant sidecar as Sidecar reload-tls
+    participant stalwart as Stalwart
+    issuer->>files: new certificate through the Secret stalwart-tls
+    loop Every 60 seconds
+        sidecar->>files: compare tls.crt
+        opt It changed
+            sidecar->>stalwart: run ReloadTlsCertificates through the API
+            stalwart->>files: load the certificate
+        end
+    end
+```
+
 - RCP-342: Clients MUST submit mail on port 465 and read it on port 993,
   both with implicit TLS and the certificate of `stalwart-tls`. Port 25 MUST
   offer no AUTH and answer AUTH with `503`. Plain HTTP on port 8080 MUST
