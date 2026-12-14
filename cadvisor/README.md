@@ -10,7 +10,7 @@ google/cadvisor ships a Kustomize base in `deploy/kubernetes/base`, which
 `check` does not take, and at the tag v0.61.1 the base still runs 0.54.0.
 The recipe is therefore designed on the image and follows the base where
 the image leaves a choice open (DEC-466 in
-[docs/specs/recipes.md](../docs/specs/recipes.md)). The image is documented
+[docs/specs/recipes/cadvisor.md](../docs/specs/recipes/cadvisor.md)). The image is documented
 in [docs/runtime_options.md](https://github.com/google/cadvisor/blob/v0.61.1/docs/runtime_options.md)
 and [deploy/kubernetes](https://github.com/google/cadvisor/tree/v0.61.1/deploy/kubernetes).
 cAdvisor is Apache-2.0. The recipe follows cAdvisor's newest release,

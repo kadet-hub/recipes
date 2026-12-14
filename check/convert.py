@@ -73,7 +73,7 @@ def fetch(chart, repo, version, work):
 
 
 def render(path, name, namespace, values):
-    cmd = ["helm", "template", name, str(path), "-n", namespace, "--include-crds"]
+    cmd = ["helm", "template", name, str(path), "-n", namespace, "--include-crds", *check.schema_flags(path)]
     for v in values:
         cmd += ["-f", str(v)]
     return check.run(cmd)

@@ -33,7 +33,7 @@ import yaml
 import compare
 import lint
 
-VERSION = "0.25.3"
+VERSION = "0.25.4"
 # kapicorp/kapitan master plus open pull requests, built by kadet-hub/kapitan
 # (RCP-24). Renovate moves the digest of the tag next (RCP-29).
 # renovate: datasource=docker depName=ghcr.io/kadet-hub/kapitan
@@ -209,10 +209,23 @@ def fetch_manifest(source, work):
     return load_all(data.decode())
 
 
+def schema_flags(chart):
+    """RCP-577: helm 4.3.3 refuses a chart whose values schema has a $ref to another file or a URL."""
+    # The schemas helm reads: the chart's own and those of its subcharts, relative to the chart's directory.
+    used = re.compile(r"(charts/[^/]+/)*values\.schema\.json").fullmatch
+    if chart.is_dir():
+        schemas = [p.read_bytes() for p in chart.rglob("values.schema.json") if used(p.relative_to(chart).as_posix())]
+    else:
+        with tarfile.open(chart) as tar:
+            schemas = [tar.extractfile(m).read() for m in tar if m.isfile() and used(m.name.partition("/")[2])]
+    return ["--skip-schema-validation"] if any(re.search(rb'"\$ref"\s*:\s*"[^#"]', s) for s in schemas) else []
+
+
 def render_chart(name, recipe, tgz, namespace, rendered=None):
     """The chart's objects, and the hooks left out (RCP-25); from helm template's output in rendered if given (RCP-34)."""
     text = rendered.read_text() if rendered else run(
-        ["helm", "template", name, str(tgz), "-n", namespace, "-f", str(recipe / "tests/values.yaml"), "--include-crds"])
+        ["helm", "template", name, str(tgz), "-n", namespace, "-f", str(recipe / "tests/values.yaml"), "--include-crds",
+         *schema_flags(tgz)])
     objs, hooks = [], []
     for o in load_all(text):
         if "helm.sh/hook" in ((o.get("metadata") or {}).get("annotations") or {}):
@@ -710,7 +723,7 @@ def migrate(cluster, tgz, chart, objs, recipe, namespace, namespaces, prereqs, s
     prepare(cluster, namespaces, namespace)
     install(cluster, prereqs, full=True)
     run(["helm", "install", recipe.name, str(tgz), "-n", namespace, "-f", str(recipe / "tests/values.yaml"),
-         "--wait", "--timeout", "900s", "--kubeconfig", str(cluster.kubeconfig)], timeout=960)
+         *schema_flags(tgz), "--wait", "--timeout", "900s", "--kubeconfig", str(cluster.kubeconfig)], timeout=960)
     helm = run(["helm", "version", "--short"]).strip()
     say(f"migrates: chart installed with helm {helm}, smoke before: {last_line(smoke(cluster, recipe))}")
 

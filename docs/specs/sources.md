@@ -196,6 +196,20 @@ recipe over capabilities that its DNS blocking does not use.
     download and HTTP repository: `check/tests/test_check.py`
   - Since: #2, #8, #14; release manifest: #22, #25; HTTP repository: #23
 
+- RCP-577: `check` and `kadet-convert` MUST give `helm template` and
+  `helm install` the flag `--skip-schema-validation` for a chart with a
+  `values.schema.json`, its own or a subchart's, whose `$ref` points
+  outside its own file, and MUST NOT give it for any other chart.
+
+  helm 4.3.3 no longer resolves such a reference and ends with
+  `external schema $ref resolution is not supported`. immich's chart refers
+  to the schema of bjw-s' common library on GitHub. The flag changes nothing
+  in the rendered objects. The other charts keep helm's check of
+  `tests/values.yaml`.
+
+  - Test: `check/tests/test_check.py`; CI `lint` job of `immich`
+  - Since: #194
+
 ## Compose sources
 
 A compose recipe maps the services of one compose file, pinned by

@@ -32,6 +32,7 @@ A recipe's file has the name of its directory. These share one:
 | `cnpg` | [recipes/postgresql.md](recipes/postgresql.md) |
 | `external-dns-powerdns` | [recipes/powerdns.md](recipes/powerdns.md) |
 | `keycloak-operator` | [recipes/keycloak.md](recipes/keycloak.md) |
+| `kube-prometheus-stack-crds` | [recipes/kube-prometheus-stack.md](recipes/kube-prometheus-stack.md) |
 | `rabbitmq-cluster-operator` | [recipes/rabbitmq.md](recipes/rabbitmq.md) |
 | `strimzi` | [recipes/kafka.md](recipes/kafka.md) |
 | `valkey` | [sources.md](sources.md) |

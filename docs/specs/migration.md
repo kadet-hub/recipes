@@ -206,4 +206,4 @@ node's rules works only on kind and for one proxy mode.
 | Value | Setting |
 |---|---|
 | First recipe | cert-manager, chart v1.21.2, level `migrates` |
-| Migration (RCP-14) | helm 4.3.1 of `.github/actions/tools`, 10 s from the Services to the ReplicaSets (`SERVICE_SWITCH_WAIT`), leftovers kept: CustomResourceDefinition, Namespace, PersistentVolumeClaim (`KEPT_KINDS`) |
+| Migration (RCP-14) | helm of `.github/actions/tools`, 10 s from the Services to the ReplicaSets (`SERVICE_SWITCH_WAIT`), leftovers kept: CustomResourceDefinition, Namespace, PersistentVolumeClaim (`KEPT_KINDS`) |

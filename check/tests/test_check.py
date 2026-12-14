@@ -117,6 +117,34 @@ class HttpChart(unittest.TestCase):
 RECIPES = Path(__file__).resolve().parents[2]
 
 
+class SchemaFlags(unittest.TestCase):
+    """RCP-577."""
+
+    def flags(self, files):
+        work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, work)
+        for name, text in files.items():
+            (work / name).parent.mkdir(parents=True, exist_ok=True)
+            (work / name).write_text(text)
+        with tarfile.open(work / "web.tgz", "w:gz") as tar:
+            tar.add(work / "web", "web")
+        flags = check.schema_flags(work / "web.tgz")
+        self.assertEqual(check.schema_flags(work / "web"), flags)  # kadet-convert also renders a chart directory
+        return flags
+
+    def test_only_an_external_ref_skips_the_validation(self):
+        local, remote = '{"$schema": "https://json-schema.org/x", "$ref": "#/$defs/a"}', '{"$ref": "https://example.com/s.json"}'
+        for files, skips in (
+            ({"web/Chart.yaml": "name: web"}, False),
+            ({"web/values.schema.json": local}, False),
+            ({"web/values.schema.json": remote}, True),
+            ({"web/values.schema.json": local, "web/charts/common/values.schema.json": remote}, True),
+            ({"web/files/values.schema.json": remote}, False),
+        ):
+            with self.subTest(files=files):
+                self.assertEqual(self.flags(files), ["--skip-schema-validation"] if skips else [])
+
+
 class DropNulls(unittest.TestCase):
     def test_nulls_go_at_every_depth(self):
         cluster = {"spec": {"bootstrap": {"initdb": None}, "postgresql": None, "instances": 3,
@@ -388,11 +416,12 @@ class Migrate(unittest.TestCase):
         cluster.apply.side_effect = lambda objs, *f: self.steps.append(f"apply {[o['kind'] for o in objs]} {f}")
         for target in ("check.prepare", "check.install"):
             mock.patch(target).start()
-        mock.patch("check.run", return_value="v4.3.1+gc0d08d0").start()
+        self.helm = mock.patch("check.run", return_value="v4.3.1+gc0d08d0").start()
         mock.patch("check.smoke", side_effect=smoke).start()
         mock.patch("check.wait_rollouts", side_effect=lambda c, objs: self.steps.append("rollout")).start()
         mock.patch("time.sleep", side_effect=lambda s: self.steps.append(f"sleep {s}")).start()
         mock.patch("check.helm_labelled", return_value=list(labelled)).start()
+        mock.patch("check.schema_flags", side_effect=lambda chart: [f"flags of {chart}"]).start()
         self.addCleanup(mock.patch.stopall)
         return check.migrate(cluster, Path("web.tgz"), self.CHART, self.RECIPE, Path("/recipes/web"), "nextcloud",
                              {"nextcloud"}, (), self.report.append)
@@ -417,6 +446,11 @@ class Migrate(unittest.TestCase):
                                            "migrates: chart installed with helm v4.3.1+gc0d08d0, smoke before: ok"])
         self.assertRegex(self.report[4], r"^migrates: smoke during the steps: \d+ runs passed$")
         self.assertEqual(self.report[5:], ["migrates: smoke after: ok", "migrates: no object labelled app.kubernetes.io/managed-by: Helm"])
+
+    def test_installs_with_the_schema_flags_of_the_chart(self):
+        """RCP-577."""
+        self.migrate()
+        self.assertIn("flags of web.tgz", self.helm.call_args_list[0].args[0])
 
     def test_failed_run_during_the_steps_fails(self):
         self.assertTrue(self.migrate(failing_run=2))
