@@ -46,7 +46,7 @@ that its Dockerfile pins, and runs the test suite during the build.
 docker-library/memcached, BSD-3-Clause, holds the Dockerfiles, and
 `library/memcached` in docker-library/official-images names Tianon Gravi
 and Joseph Ferguson of docker-library as maintainers, as for `wordpress`
-(WordPress).
+([WordPress](wordpress.md)).
 
 DEC-150: `memcached` is a designed recipe on `docker.io/library/memcached`
 (DEC-11). DEC-11 names the project's image, and memcached publishes none,

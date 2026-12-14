@@ -26,8 +26,8 @@ release before 2026.11.0 as fixed, except GHSA-gh5m-4m97-c95h. That one
 concerns the Supervisor and Home Assistant OS, which the image does not
 run.
 
-DEC-130: `home-assistant` is a designed recipe on the image (Designed
-recipes). home-assistant/core ships no chart, Kustomize base or compose
+DEC-130: `home-assistant` is a designed recipe on the image ([Designed
+recipes](../sources.md#designed-recipes)). home-assistant/core ships no chart, Kustomize base or compose
 file. The container guide of the documentation includes its compose
 example from `source/_includes/installation/container/compose.md` of
 home-assistant/home-assistant.io. That file is a Liquid template, and
@@ -88,7 +88,7 @@ and a changed parameter would never reach the account. The Service is
 onboarding, and the README asks for the owner before the exposure.
 
 The image has no `HEALTHCHECK`, and the documentation names no check, so
-the recipe has no probe (Designed recipes). The pod is ready once its
+the recipe has no probe ([Designed recipes](../sources.md#designed-recipes)). The pod is ready once its
 container runs, and `tests/smoke` waits until Home Assistant answers. The
 container guide gives Home Assistant 60 seconds to stop, so that it closes
 its database. The recipe sets that as the pod's termination grace period.
