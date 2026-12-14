@@ -18,8 +18,8 @@ the Docker Official Image `mariadb` in MariaDB/mariadb-docker, GPL-2.0,
 whose README names the MariaDB Foundation and Community as maintainers.
 docker-library builds the image from that repository, as `library/mariadb`
 in docker-library/official-images records. The packaging is therefore the
-project's own. The `mongo` image, which mongodb left aside (Designed
-recipes), is packaged by docker-library itself in docker-library/mongo.
+project's own. The `mongo` image, which mongodb left aside ([Designed
+recipes](../sources.md#designed-recipes)), is packaged by docker-library itself in docker-library/mongo.
 
 The repository's compose files are examples below `examples/`.
 `compose-debug.yml` runs a debug build of 11.2 under gdb.

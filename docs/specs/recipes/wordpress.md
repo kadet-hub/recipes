@@ -32,7 +32,7 @@ that the build pins. docker-library/wordpress, GPL-2.0, holds the
 Dockerfiles, and `library/wordpress` in docker-library/official-images
 names Tianon Gravi and Joseph Ferguson of docker-library as maintainers,
 the same as `library/rabbitmq`. The packaging is therefore docker-library's
-and not the project's, unlike that of `mariadb` (MariaDB).
+and not the project's, unlike that of `mariadb` ([MariaDB](mariadb.md)).
 
 DEC-110: `wordpress` is a designed recipe on `docker.io/library/wordpress`
 (DEC-11). DEC-11 names the project's image, and WordPress publishes none

@@ -34,7 +34,7 @@ The file runs Ghost as `ghost:6-alpine`, the Docker Official Image `ghost`.
 `library/ghost` in docker-library/official-images names Austin Burdine of
 Ghost, with a ghost.org address, as its maintainer and builds it from
 TryGhost/docker-library-ghost, MIT. The packaging is therefore Ghost's
-own, as `mariadb`'s is MariaDB's (MariaDB). Docker Hub's tag
+own, as `mariadb`'s is MariaDB's ([MariaDB](mariadb.md)). Docker Hub's tag
 `6.75.0-alpine`, also `6-alpine` on 2026-11-05, is the index
 `sha256:3af1575bb8917c6c0057beff85db92a4ac650f726956fd9de96932fea01c397c`
 for amd64 and arm64, built from TryGhost/docker-library-ghost at
