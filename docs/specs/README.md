@@ -37,9 +37,6 @@ A recipe's file has the name of its directory. These share one:
 | `strimzi` | [recipes/kafka.md](recipes/kafka.md) |
 | `valkey` | [sources.md](sources.md) |
 
-[recipes.md](recipes.md) holds what has not moved to these files yet: the
-recipes without a file in `recipes/`, and the topics it lists as sections.
-
 A new requirement, decision, criterion or question goes into the file of its
 topic or recipe, a new recipe into a new `recipes/<recipe>.md`, and neither
 changes this index. An ID has the next free number of its prefix, counted over

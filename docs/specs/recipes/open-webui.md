@@ -9,9 +9,9 @@ Named here, defined in other files:
 - [included-recipes.md](../included-recipes.md): RCP-51
 - [proof.md](../proof.md): RCP-12
 - [recipe-format.md](../recipe-format.md): RCP-40
-- [recipes.md](../recipes.md): DEC-36
 - [security.md](../security.md): RCP-19
 - [sources.md](../sources.md): DEC-20
+- [gitea.md](gitea.md): DEC-36
 - [ollama.md](ollama.md): DEC-75
 - [searxng.md](searxng.md): RCP-185
 

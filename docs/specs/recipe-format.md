@@ -24,7 +24,7 @@ resolvers are not used, because a consumer would have to install them.
 
 DEC-16: A recipe that rebuilds what a copyleft chart renders, without
 copying its text, is not a derivative of the chart and is published under
-this repository's Apache-2.0 (Nextcloud). The recipe takes from the chart
+this repository's Apache-2.0 ([Nextcloud](recipes/nextcloud.md)). The recipe takes from the chart
 what the image and the Kubernetes API dictate: field names, ports, paths,
 probe values. It carries no template, file or values text of the chart,
 and neither the recipe nor the registry ships the chart; `check` fetches

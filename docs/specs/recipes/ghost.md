@@ -7,9 +7,9 @@ For every recipe: [recipe-format.md](../recipe-format.md), [sources.md](../sourc
 Named here, defined in other files:
 
 - [included-recipes.md](../included-recipes.md): DEC-4, DEC-12
-- [recipes.md](../recipes.md): DEC-121
 - [security.md](../security.md): RCP-19
 - [sources.md](../sources.md): DEC-10, DEC-11, DEC-20
+- [umami.md](umami.md): DEC-121
 - [wordpress.md](wordpress.md): RCP-184
 
 Ghost is a publishing platform for blogs and newsletters. It keeps posts,

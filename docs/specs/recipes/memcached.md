@@ -7,9 +7,9 @@ For every recipe: [recipe-format.md](../recipe-format.md), [sources.md](../sourc
 Named here, defined in other files:
 
 - [included-recipes.md](../included-recipes.md): DEC-13
-- [recipes.md](../recipes.md): DEC-122
 - [renovate.md](../renovate.md): RCP-16
 - [sources.md](../sources.md): DEC-10, DEC-11
+- [umami.md](umami.md): DEC-122
 - [wordpress.md](wordpress.md): DEC-110
 
 memcached is an in-memory key-value cache. Clients store and read values

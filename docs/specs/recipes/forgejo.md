@@ -8,8 +8,8 @@ Named here, defined in other files:
 
 - [proof.md](../proof.md): RCP-25
 - [recipe-format.md](../recipe-format.md): RCP-42
-- [recipes.md](../recipes.md): DEC-36, DEC-37, DEC-38, RCP-90
 - [security.md](../security.md): RCP-19
+- [gitea.md](gitea.md): DEC-36, DEC-37, DEC-38, RCP-90
 - [nextcloud.md](nextcloud.md): DEC-18
 - [postgresql.md](postgresql.md): RCP-60
 

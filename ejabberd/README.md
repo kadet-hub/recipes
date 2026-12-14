@@ -13,7 +13,7 @@ Level: `deploys`
 ProcessOne ships no chart. The repository documents its container image
 in `CONTAINER.md`, with three compose examples as code blocks, and the
 recipe maps the one under "Customized Example" (DEC-300 in
-[docs/specs/recipes.md](../docs/specs/recipes.md)). The commit is the tag
+[docs/specs/recipes/ejabberd.md](../docs/specs/recipes/ejabberd.md)). The commit is the tag
 `26.09`. The image `26.09.1` is ProcessOne's rebuild of that tag from
 2026-10-23, which `latest` pointed to on 2026-11-05, an index for amd64
 and arm64. ejabberd and its image are GPL-2.0. The image runs as the user

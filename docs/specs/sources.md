@@ -8,10 +8,15 @@ Named here, defined in other files:
 - [included-recipes.md](included-recipes.md): DEC-12, DEC-13, RCP-47, RCP-54
 - [proof.md](proof.md): RCP-8, RCP-12, RCP-24, RCP-25, RCP-26, RCP-34
 - [recipe-format.md](recipe-format.md): RCP-1, RCP-3, RCP-7, RCP-42, RCP-43
-- [recipes.md](recipes.md): DEC-120, DEC-121, DEC-215, DEC-301, DEC-306, DEC-307, DEC-308, DEC-309, DEC-334, DEC-444, DEC-446
-- [recipes/speaches.md](recipes/speaches.md): DEC-473, DEC-475
 - [renovate.md](renovate.md): RCP-16
 - [security.md](security.md): RCP-17, RCP-19
+- [ejabberd.md](recipes/ejabberd.md): DEC-301
+- [gitlab.md](recipes/gitlab.md): DEC-444, DEC-446
+- [jitsi-meet.md](recipes/jitsi-meet.md): DEC-306, DEC-307, DEC-308, DEC-309
+- [miniflux.md](recipes/miniflux.md): DEC-334
+- [navidrome.md](recipes/navidrome.md): DEC-215
+- [speaches.md](recipes/speaches.md): DEC-473, DEC-475
+- [umami.md](recipes/umami.md): DEC-120, DEC-121
 
 ## Decisions
 
@@ -55,7 +60,7 @@ maintain.
 
 DEC-14: A project that runs its application through its own operator, and
 ships a chart for the operator but none for the application, gets two
-recipes (Keycloak). The operator is a chart recipe and a prerequisite
+recipes ([Keycloak](recipes/keycloak.md)). The operator is a chart recipe and a prerequisite
 (DEC-13). The application is a designed recipe that renders the operator's
 custom resource with the project's image as its source (DEC-11, RCP-58).
 Deploying the image with the `kubernetes` generator was considered. It
@@ -141,7 +146,7 @@ capabilities the project's documentation names as optional or as needed
 only for a feature the recipe does not set up (Compose sources). Pi-hole's
 compose example adds `NET_ADMIN`, `SYS_TIME` and `SYS_NICE`. `NET_ADMIN`
 serves only DHCP and IPv6 router advertisements, and DHCP needs Pi-hole on
-the LAN (Pi-hole). `SYS_TIME` lets FTL's NTP client set the clock, which in
+the LAN ([Pi-hole](recipes/pihole.md)). `SYS_TIME` lets FTL's NTP client set the clock, which in
 a pod is the node's clock. `SYS_NICE` only raises FTL's priority. Without
 them FTL logs one warning per capability and answers DNS. Rendering them
 was considered. Pod Security `baseline` allows none of the three, so the
@@ -449,7 +454,7 @@ source (DEC-10).
   (RCP-45).
 
   A Strimzi Kafka names the image of its brokers and controllers as
-  `spec.kafka.image` (Kafka). `spec.<part>.image` is one level below
+  `spec.kafka.image` ([Kafka](recipes/kafka.md)). `spec.<part>.image` is one level below
   `spec`, so the images of deeper parts, such as the Topic Operator's
   `spec.entityOperator.topicOperator.image`, do not count.
 
@@ -468,7 +473,7 @@ a Deployment, a PersistentVolumeClaim and ACL authentication where the
 examples recipe had a StatefulSet and `--requirepass`. mysql and mongodb
 moved as designed recipes (Designed recipes). kafka moves as a designed
 recipe on Strimzi's operator, which becomes the chart recipe `strimzi`
-(Kafka).
+([Kafka](recipes/kafka.md)).
 
 - RCP-41: The README of a recipe that replaces one of kadet-hub/examples
   MUST have a section `Replaces` that names that recipe and lists the

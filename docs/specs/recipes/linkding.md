@@ -7,10 +7,10 @@ For every recipe: [recipe-format.md](../recipe-format.md), [sources.md](../sourc
 Named here, defined in other files:
 
 - [recipe-format.md](../recipe-format.md): RCP-40, RCP-262
-- [recipes.md](../recipes.md): DEC-306
 - [renovate.md](../renovate.md): RCP-16
 - [security.md](../security.md): RCP-19
 - [sources.md](../sources.md): DEC-11, DEC-21
+- [jitsi-meet.md](jitsi-meet.md): DEC-306
 
 linkding is a bookmark manager. Its users save links with tags and notes
 in a web UI or through a REST API and search them. sissbruecker/linkding
