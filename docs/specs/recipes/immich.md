@@ -9,8 +9,8 @@ Named here, defined in other files:
 - [included-recipes.md](../included-recipes.md): DEC-4, DEC-12
 - [proof.md](../proof.md): RCP-9, RCP-12
 - [recipe-format.md](../recipe-format.md): DEC-16
-- [recipes.md](../recipes.md): DEC-38
 - [renovate.md](../renovate.md): RCP-16
+- [gitea.md](gitea.md): DEC-38
 - [nextcloud.md](nextcloud.md): DEC-18
 - [postgresql.md](postgresql.md): RCP-60
 

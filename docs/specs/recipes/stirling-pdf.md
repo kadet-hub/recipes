@@ -8,10 +8,10 @@ Named here, defined in other files:
 
 - [proof.md](../proof.md): DEC-166
 - [recipe-format.md](../recipe-format.md): RCP-40, RCP-42
-- [recipes.md](../recipes.md): DEC-38
 - [renovate.md](../renovate.md): RCP-16
 - [security.md](../security.md): RCP-19
 - [sources.md](../sources.md): DEC-10, RCP-23
+- [gitea.md](gitea.md): DEC-38
 
 Stirling-PDF is a web UI and HTTP API that merges, splits, converts and
 edits PDF files. One Java process does the work, with LibreOffice,

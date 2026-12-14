@@ -8,9 +8,9 @@ Named here, defined in other files:
 - [distribution.md](distribution.md): RCP-22
 - [included-recipes.md](included-recipes.md): RCP-49, RCP-55
 - [recipe-format.md](recipe-format.md): RCP-6
-- [recipes.md](recipes.md): DEC-38
 - [security.md](security.md): OQ-7
 - [sources.md](sources.md): RCP-23, RCP-38, RCP-44, RCP-577
+- [gitea.md](recipes/gitea.md): DEC-38
 
 ## Decisions
 

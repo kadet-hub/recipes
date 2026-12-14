@@ -8,9 +8,14 @@ Named here, defined in other files:
 - [included-recipes.md](included-recipes.md): DEC-12, DEC-13, RCP-47, RCP-54
 - [proof.md](proof.md): RCP-8, RCP-12, RCP-24, RCP-25, RCP-26, RCP-34
 - [recipe-format.md](recipe-format.md): RCP-1, RCP-3, RCP-7, RCP-42, RCP-43
-- [recipes.md](recipes.md): DEC-120, DEC-121, DEC-215, DEC-301, DEC-306, DEC-307, DEC-308, DEC-309, DEC-334, DEC-444, DEC-446
 - [renovate.md](renovate.md): RCP-16
 - [security.md](security.md): RCP-17, RCP-19
+- [ejabberd.md](recipes/ejabberd.md): DEC-301
+- [gitlab.md](recipes/gitlab.md): DEC-444, DEC-446
+- [jitsi-meet.md](recipes/jitsi-meet.md): DEC-306, DEC-307, DEC-308, DEC-309
+- [miniflux.md](recipes/miniflux.md): DEC-334
+- [navidrome.md](recipes/navidrome.md): DEC-215
+- [umami.md](recipes/umami.md): DEC-120, DEC-121
 
 ## Decisions
 

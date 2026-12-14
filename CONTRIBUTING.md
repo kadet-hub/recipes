@@ -18,9 +18,7 @@ goes through private reporting, as [SECURITY.md](SECURITY.md) describes.
 ## Writing or changing a recipe
 
 A change starts with the spec. Each recipe has its own file
-`docs/specs/recipes/<recipe>.md`, or a section in
-[docs/specs/recipes.md](docs/specs/recipes.md) until it moves there,
-with its decisions (`DEC-n`)
+`docs/specs/recipes/<recipe>.md` with its decisions (`DEC-n`)
 and requirements (`RCP-n`). The first commit of the pull request adds or
 edits that file, with the next free IDs. IDs are never renumbered, and
 [docs/specs/README.md](docs/specs/README.md) is the index and describes the format. The
