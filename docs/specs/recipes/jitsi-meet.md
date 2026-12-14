@@ -170,6 +170,32 @@ so the target decides. kind proves none of them. A STUN binding request to
 jvb needs the ICE credentials of a session, and nothing on the runner sends
 media.
 
+A meeting needs a moderator to open it before a guest can join:
+
+```mermaid
+sequenceDiagram
+    accTitle: Opening and joining a meeting in jitsi-meet
+    accDescr: A moderator logs in to open a meeting, a guest joins an open one anonymously, and media goes to jvb, whose port the target has to expose. The answers to the moderator, the checks of the passwords and a meeting that no bridge has joined, which gets no offer, are left out.
+    actor moderator as Moderator
+    actor guest as Guest
+    participant web
+    participant prosody
+    participant jicofo
+    participant jvb
+    moderator->>web: log in as user of meet.jitsi, open a meeting
+    web->>prosody: BOSH or WebSocket
+    prosody->>jicofo: request for the meeting
+    guest->>web: join anonymously on guest.meet.jitsi
+    web->>prosody: BOSH or WebSocket
+    prosody->>jicofo: request for the meeting
+    alt The meeting is open
+        jicofo-->>guest: Jingle offer with the address of jvb
+        guest->>jvb: media on UDP port 10000
+    else No meeting is open
+        jicofo-->>guest: refused
+    end
+```
+
 ## Proof
 
 `jitsi-meet` is at level `deploys`. `tests/target.yml` sets low-entropy
