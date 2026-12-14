@@ -8,8 +8,8 @@ Named here, defined in other files:
 
 - [migration.md](../migration.md): RCP-14
 - [recipe-format.md](../recipe-format.md): RCP-42
-- [recipes.md](../recipes.md): RCP-232
 - [sources.md](../sources.md): RCP-23
+- [memcached.md](memcached.md): RCP-232
 
 The Prometheus blackbox exporter probes a target that a request names,
 such as `/probe?target=<url>&module=http_2xx`, and answers with metrics

@@ -16,7 +16,7 @@ only in that HTTP repository and as a release asset, so the digest is the
 SHA-256 of the archive its `index.yaml` lists. The chart's README marks it
 as no longer supported and points to the Mattermost Operator, for which no
 kadet-hub generator exists yet. Mattermost still publishes a chart version
-with every server release (DEC-290 in [docs/specs/recipes.md](../docs/specs/recipes.md)).
+with every server release (DEC-290 in [docs/specs/recipes/mattermost.md](../docs/specs/recipes/mattermost.md)).
 The ConfigMap of the chart's Helm test carries the chart's script, with its
 license in `mattermost.yml.LICENSE`.
 
@@ -82,7 +82,7 @@ Mattermost makes the first account a system admin, also one that signs up
 with open sign-up off. The Job `mattermost-admin` creates that account
 from the parameters through the API as soon as Mattermost answers through
 the Service `mattermost-team-edition`
-(DEC-295 in [docs/specs/recipes.md](../docs/specs/recipes.md)). Once an
+(DEC-295 in [docs/specs/recipes/mattermost.md](../docs/specs/recipes/mattermost.md)). Once an
 account exists, Mattermost refuses the request, and the Job leaves the
 accounts as they are. A later change of the password in the target
 therefore does not reach the account. Change it in Mattermost. The Job

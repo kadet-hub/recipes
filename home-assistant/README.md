@@ -13,7 +13,7 @@ compose example only as a template in the documentation's repository, and
 that example runs the container privileged on the host's network with
 host paths mounted, which no recipe maps. The recipe is therefore designed
 on the image that home-assistant/core builds (DEC-130 in
-[docs/specs/recipes.md](../docs/specs/recipes.md)). The image's
+[docs/specs/recipes/home-assistant.md](../docs/specs/recipes/home-assistant.md)). The image's
 documentation is the
 [installation guide](https://www.home-assistant.io/installation/linux#install-home-assistant-container).
 Home Assistant and its image are Apache-2.0. The recipe follows Home

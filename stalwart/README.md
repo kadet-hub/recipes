@@ -15,7 +15,7 @@ Stalwart Labs publishes no chart in a repository and no compose file. Its
 Kubernetes guide prints a chart as text on a documentation page, which no
 OCI or HTTP repository serves, so the recipe is designed on the image
 Stalwart Labs builds (DEC-11 and DEC-261 in
-[docs/specs/recipes.md](../docs/specs/recipes.md)). Stalwart is AGPL-3.0 or
+[docs/specs/recipes/stalwart.md](../docs/specs/recipes/stalwart.md)). Stalwart is AGPL-3.0 or
 the proprietary Stalwart Enterprise License v2. The image contains the
 Enterprise features, which stay off without a license key. The recipe
 follows release line 1, and the digest is that of the index for linux/amd64,
