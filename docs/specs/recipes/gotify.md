@@ -29,7 +29,7 @@ Docker Hub listed 85 tags of `gotify/server` on 2026-11-12, fewer than the
 package rule.
 
 DEC-342: `gotify` is a designed recipe on `docker.io/gotify/server:3.1.1`
-(Designed recipes). The project ships no chart, no Kustomize base and no
+([Designed recipes](../sources.md#designed-recipes)). The project ships no chart, no Kustomize base and no
 compose file that runs gotify. Its one compose example is a code block
 under "Docker" in `docs/install.md` of gotify/website, which no source
 type of DEC-9 takes. The two compose files of gotify/server, below

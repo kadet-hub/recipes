@@ -36,7 +36,7 @@ A replica set is MongoDB's unit of replication. Its oplog lets clients
 open change streams on collections, and MongoDB runs multi-document
 transactions only on replica sets and sharded clusters. `mongodb` runs one
 server without a replica set ([Designed recipes](../sources.md#designed-recipes)). Rocket.Chat opens a
-change stream at startup and uses transactions (Rocket.Chat), so
+change stream at startup and uses transactions ([Rocket.Chat](rocketchat.md)), so
 `mongodb` has the option `replica-set`, which a target or a parent
 includes as `recipes.mongodb.replica-set`.
 
@@ -176,7 +176,7 @@ collections. The map goes unchanged into the `string_data` of the Secret
 
 | Alternative | Why it was not taken |
 |---|---|
-| A list of users, each with `database`, `roles` and `password` | The generator writes each Secret value as one string, so a list reaches the pod only as the YAML text of the resolver `yaml`. The image has no YAML parser: no Python, jq, awk or sed, and mongosh 2.6.0 cannot `require` one. No recipe needs more than `readWrite` on its own database (Rocket.Chat). |
+| A list of users, each with `database`, `roles` and `password` | The generator writes each Secret value as one string, so a list reaches the pod only as the YAML text of the resolver `yaml`. The image has no YAML parser: no Python, jq, awk or sed, and mongosh 2.6.0 cannot `require` one. No recipe needs more than `readWrite` on its own database ([Rocket.Chat](rocketchat.md)). |
 | Users created when the data directory is initialized, as the entrypoint creates `root` | A user added later, or a parent added to a `mongodb` that has data, would never be created. |
 
 DEC-331: An additional container `users` in the pod of `mongodb` creates

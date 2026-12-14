@@ -17,7 +17,7 @@ image `ghcr.io/gethomepage/homepage`. Its repository holds no chart,
 Kustomize base or compose file.
 
 DEC-225: `homepage` is a designed recipe on
-`ghcr.io/gethomepage/homepage:v2.7.0` (Designed recipes). The project's
+`ghcr.io/gethomepage/homepage:v2.7.0` ([Designed recipes](../sources.md#designed-recipes)). The project's
 README and its Docker installation page carry a compose example. It
 bind-mounts the absolute placeholder path `/path/to/config` at
 `/app/config` and, as optional, the Docker socket, and Compose sources stop

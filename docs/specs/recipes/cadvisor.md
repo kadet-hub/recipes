@@ -18,7 +18,7 @@ for linux/amd64 and linux/arm64. The image reports the revision `ddc2d54`
 in `cadvisor_version_info`, the commit of the tag v0.61.1. google/cadvisor
 had published no security advisory by 2026-11-28.
 
-DEC-466: `cadvisor` is a designed recipe on the image (Designed recipes),
+DEC-466: `cadvisor` is a designed recipe on the image ([Designed recipes](../sources.md#designed-recipes)),
 although google/cadvisor ships a Kustomize base in `deploy/kubernetes/base`.
 `check` takes no Kustomize source (RCP-23), and DEC-15 kept kustomize out
 of `check` and the registry gate. The base at the tag v0.61.1 also runs

@@ -28,7 +28,7 @@ advisory database for `heckel.io/ntfy/v2`, GHSA-pqhx-w72w-m393, names
 timestamps, so the image needs no package rule.
 
 DEC-335: `ntfy` is a designed recipe on
-`docker.io/binwiederhier/ntfy:v2.37.2` (Designed recipes). The project
+`docker.io/binwiederhier/ntfy:v2.37.2` ([Designed recipes](../sources.md#designed-recipes)). The project
 ships no chart and no Kustomize base, and Compose sources stop on each of
 its compose files. `docker-compose.yml` in the repository's root and the
 compose example under "Docker" in `docs/install.md` bind-mount the absolute

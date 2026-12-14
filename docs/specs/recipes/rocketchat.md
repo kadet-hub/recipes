@@ -62,7 +62,7 @@ subchart runs MongoDB as a replica set of one member as well.
 
 DEC-327: Rocket.Chat connects as the user `rocketchat`, which the option
 `users` of `mongodb` creates with `readWrite` on the database `rocketchat`
-(MongoDB application users). The URL
+([MongoDB application users](mongodb.md#mongodb-application-users)). The URL
 `mongodb://rocketchat:<password>@mongodb:27017/rocketchat?directConnection=true`
 is in the Secret `rocketchat-rocketchat`, which the chart renders from
 `externalMongodbUrl`. Without `authSource` the user authenticates in the

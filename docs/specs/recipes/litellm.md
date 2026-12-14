@@ -84,7 +84,7 @@ text without calling a provider (`mock_completion` in `litellm/main.py` of
 1.108.0), and `/health` reports the model healthy the same way. The model
 has a price per token, so LiteLLM records spend. The recipe `ollama` with
 `smollm:135m` was considered. Ollama's image is 3383 MB compressed for
-amd64 (Ollama) against LiteLLM's 420 MB (sums of the layer sizes, MB =
+amd64 ([Ollama](ollama.md)) against LiteLLM's 420 MB (sums of the layer sizes, MB =
 10^6 bytes), and it would prove Ollama's
 inference, which `check ollama` already does. The stub of Open WebUI's
 smoke test was considered as well. It adds a container that the test has
