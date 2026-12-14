@@ -1,0 +1,18 @@
+classes:
+  - recipes.headroom
+parameters:
+  namespace: headroom
+  kapitan:
+    vars:
+      target: headroom
+  applications:
+    headroom:
+      # tests/smoke's token.
+      proxy_token: smoke-token
+  components:
+    headroom:
+      env:
+        # /v1/compress answers callers beyond loopback only with this.
+        HEADROOM_COMPRESS_ALLOW_REMOTE: "1"
+        # /readyz otherwise needs api.anthropic.com to answer.
+        HEADROOM_SKIP_UPSTREAM_CHECK: "1"

@@ -1,0 +1,62 @@
+parameters:
+  components:
+    headroom:
+      application: headroom
+      # renovate: Source
+      image: ghcr.io/headroomlabs-ai/headroom:0.43.1-nonroot@sha256:fba3d548b636511891265f0c5e5d1d901b82bdd07c913c571bcbc6f2245776b2
+      # The claim is ReadWriteOnce, so the old pod lets go of it first.
+      update_strategy:
+        type: Recreate
+      args:
+        host-option: --host
+        host: 0.0.0.0
+        port-option: --port
+        port: ${components.headroom.ports.http.service_port}
+      security_profile: restricted
+      # The user of the -nonroot image, numeric for runAsNonRoot.
+      workload_security_context:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      ports:
+        http:
+          service_port: 8787
+      service:
+        type: ClusterIP
+      # The proxy refuses a bind beyond loopback without a token (DEC-478).
+      env:
+        HEADROOM_PROXY_TOKEN:
+          secretKeyRef:
+            key: HEADROOM_PROXY_TOKEN
+        HF_HOME: /data/hf
+        TIKTOKEN_CACHE_DIR: /data/tiktoken
+      secrets:
+        proxy:
+          string_data:
+            HEADROOM_PROXY_TOKEN:
+              value: ${applications.headroom.proxy_token}
+      # The endpoint of the image's HEALTHCHECK, which needs no token.
+      healthcheck:
+        readiness:
+          type: http
+          port: http
+          path: /readyz
+          period_seconds: 30
+          timeout_seconds: 5
+          failure_threshold: 3
+      volume_mounts:
+        models:
+          mount_path: /data
+        state:
+          mount_path: /home/nonroot/.headroom
+      volumes:
+        models:
+          persistentVolumeClaim:
+            claimName: headroom-models
+        # Headroom's savings history and statistics stay in memory.
+        state:
+          emptyDir:
+            medium: Memory
+      persistent_volume_claims:
+        headroom-models:
+          storage: 1Gi

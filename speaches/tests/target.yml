@@ -1,0 +1,12 @@
+classes:
+  - recipes.speaches
+parameters:
+  namespace: speaches
+  kapitan:
+    vars:
+      target: speaches
+  components:
+    speaches:
+      env:
+        # The consumer's setting: the models come from the claim.
+        HF_HUB_OFFLINE: "1"

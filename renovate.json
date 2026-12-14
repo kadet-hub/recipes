@@ -374,12 +374,28 @@
       "groupName": "actual"
     },
     {
+      "description": "RCP-16: opnsense-exporter's Source line and its main image move in one pull request",
+      "matchPackageNames": [
+        "AthennaMind/opnsense-exporter",
+        "ghcr.io/athennamind/opnsense-exporter"
+      ],
+      "groupName": "opnsense-exporter"
+    },
+    {
       "description": "RCP-16: ejabberd's Source line and its main image move in one pull request",
       "matchPackageNames": [
         "processone/ejabberd",
         "ghcr.io/processone/ejabberd"
       ],
       "groupName": "ejabberd"
+    },
+    {
+      "description": "RCP-16: open-archiver's Source line and its main image move in one pull request",
+      "matchPackageNames": [
+        "LogicLabs-OU/OpenArchiver",
+        "docker.io/logiclabshq/open-archiver"
+      ],
+      "groupName": "open-archiver"
     },
     {
       "description": "RCP-16: memos' Source line and its main image move in one pull request",
@@ -396,6 +412,28 @@
         "docker.io/sissbruecker/linkding"
       ],
       "groupName": "linkding"
+    },
+    {
+      "description": "RCP-16: speaches' Source line and its main image move in one pull request",
+      "matchPackageNames": [
+        "speaches-ai/speaches",
+        "ghcr.io/speaches-ai/speaches"
+      ],
+      "groupName": "speaches"
+    },
+    {
+      "description": "RCP-16: speaches runs a release candidate; the default versionings see no update from v0.9.0-rc.3 to v0.9.0",
+      "matchPackageNames": [
+        "speaches-ai/speaches"
+      ],
+      "versioning": "semver"
+    },
+    {
+      "description": "RCP-16: speaches tags each image <version>-<variant>, so the versioning reads the version of the -cpu tags",
+      "matchPackageNames": [
+        "ghcr.io/speaches-ai/speaches"
+      ],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-rc\\.(?<prerelease>\\d+))?-cpu$"
     },
     {
       "description": "RCP-16: immich's server and machine learning images move in one pull request",

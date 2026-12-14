@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# The exporter answers through its Service with the version of the DaemonSet's
+# image and finds at least one disk of the node, which needs the privileged
+# container's access to the node's devices (RCP-576).
+set -euo pipefail
+ns=$(kubectl config view --minify -o jsonpath='{..namespace}')
+ds=smartctl-exporter-prometheus-smartctl-exporter-0
+image=$(kubectl -n "$ns" get daemonset "$ds" -o jsonpath='{.spec.template.spec.containers[0].image}')
+tag=${image##*:v}
+tag=${tag%%@*}
+devices=0
+# The exporter counts every disk it found, but serves a disk's series only
+# after a smartctl run on it without error (main.go and readjson.go at
+# v0.15.0). A runner's disk may fail to open, so the exit status is reported,
+# not required.
+for _ in $(seq 30); do
+  out=$(kubectl get --raw "/api/v1/namespaces/$ns/services/smartctl-exporter-prometheus-smartctl-exporter:http/proxy/metrics" || true)
+  devices=$(sed -n 's/^smartctl_devices \([0-9]*\)$/\1/p' <<<"$out")
+  status=$(grep -c '^smartctl_device_smartctl_exit_status{' <<<"$out" || true)
+  grep -q "^smartctl_exporter_build_info{.*version=\"$tag\"" <<<"$out" && (( ${devices:-0} > 0 )) && break
+  sleep 2
+done
+grep -q "^smartctl_exporter_build_info{.*version=\"$tag\"" <<<"$out" || { echo "no smartctl_exporter_build_info for $tag through the Service" >&2; exit 1; }
+(( ${devices:-0} > 0 )) || { echo "smartctl_devices is ${devices:-unset}, the exporter found no disk" >&2; kubectl -n "$ns" logs "daemonset/$ds" --tail=20 >&2; exit 1; }
+echo "smartctl_exporter $tag through the Service, $devices disks of the node found, an exit status for $status of them."

@@ -1,0 +1,55 @@
+parameters:
+  components:
+    speaches:
+      application: speaches
+      # renovate: upstream
+      image: ghcr.io/speaches-ai/speaches:0.9.0-rc.3-cpu@sha256:2163775b6df5e451a71200e8f675fed68dbd8ab184fc604453d549e486f22fd2
+      # One pod owns the claim, so the old pod stops before the new one starts.
+      update_strategy:
+        type: Recreate
+      security_profile: restricted
+      # ubuntu, the user of the image's USER, by number (DEC-476).
+      workload_security_context:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      ports:
+        http:
+          container_port: 8000
+          service_port: 8000
+      service:
+        type: ClusterIP
+      # The compose healthcheck.
+      healthcheck:
+        readiness:
+          type: command
+          command:
+            - curl
+            - --fail
+            - http://0.0.0.0:8000/health
+          period_seconds: 30
+          timeout_seconds: 10
+          failure_threshold: 3
+      # HF_HOME of the image, which holds hub/ and xet/ (DEC-475).
+      volume_mounts:
+        models:
+          mount_path: /home/ubuntu/.cache/huggingface
+      volumes:
+        models:
+          persistentVolumeClaim:
+            claimName: speaches-models
+      persistent_volume_claims:
+        speaches-models:
+          storage: 1Gi
+      # The claim hides the image's empty hub/ in HF_HOME, and /v1/models
+      # fails with CacheNotFound until it exists (DEC-475).
+      init_containers:
+        hub:
+          image: ${components.speaches.image}
+          command:
+            - mkdir
+            - -p
+            - /home/ubuntu/.cache/huggingface/hub
+          volume_mounts:
+            models:
+              mount_path: /home/ubuntu/.cache/huggingface

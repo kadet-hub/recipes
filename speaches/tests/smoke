@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# RCP-562: the pod under Pod Security restricted, then from a pod of the
+# speaches image through the cluster IP of the Service speaches on port 8000
+# /health, the built-in model, a voice copied into the claim and synthesized as
+# WAV, and the voice again after the pod restarted.
+set -euo pipefail
+voice=speaches-ai/piper-en_US-amy-low
+image=$(kubectl get deployment speaches -o jsonpath='{.spec.template.spec.containers[?(@.name=="speaches")].image}')
+# The Service's cluster IP needs no name lookup, so no request can leave the
+# cluster through a search domain of the node.
+url=http://$(kubectl get service speaches -o jsonpath='{.spec.clusterIP}'):8000
+
+# PodSecurity admission warns on a dry run of the label when a running pod
+# violates the level, so this runs before the test pod starts.
+namespace=$(kubectl config view --minify -o jsonpath='{..namespace}')
+warnings=$(kubectl label --dry-run=server --overwrite namespace "$namespace" \
+  pod-security.kubernetes.io/enforce=restricted 2>&1 >/dev/null)
+[[ -z $warnings ]] || { echo "$warnings" >&2; exit 1; }
+
+# The image brings curl, so the test needs no other image.
+kubectl run speaches-smoke --image="$image" --restart=Never --command -- sleep 900 >/dev/null
+work=
+trap 'rm -rf "$work"; kubectl delete pod speaches-smoke --wait=false >/dev/null' EXIT
+kubectl wait pod/speaches-smoke --for=condition=Ready --timeout=300s >/dev/null
+run() { kubectl exec speaches-smoke -- "$@"; }
+fail() { echo "$1" >&2; kubectl logs deployment/speaches --tail=40 >&2 || true; exit 1; }
+# A request's status. The body goes to /tmp/out in the test pod.
+call() { run curl -sS -o /tmp/out -w '%{http_code}' "$@"; }
+
+# The Service gets the ready pod as its endpoint a moment after the pod is
+# ready. The last answer or curl error goes into the failure.
+reachable() {
+  local out
+  for _ in $(seq 30); do
+    out=$(run curl -fsS "$url/health" 2>&1) && return
+    sleep 2
+  done
+  fail "/health through the Service speaches: ${out:-no answer}"
+}
+models() { run curl -fsS "$url/v1/models" | jq -r '.data[].id'; }
+# Synthesizes a text with the voice as WAV: the status, the RIFF header and
+# the size are the test.
+speak() {
+  local status
+  status=$(call -m 120 -H 'Content-Type: application/json' \
+    --data "{\"input\":\"Hello world.\",\"model\":\"$voice\",\"voice\":\"amy\",\"response_format\":\"wav\"}" \
+    "$url/v1/audio/speech")
+  [[ $status == 200 ]] || fail "speech with $voice answered $status, not 200: $(run head -c 300 /tmp/out)"
+  [[ $(run head -c 4 /tmp/out) == RIFF ]] || fail "speech with $voice is no WAV file"
+  size=$(run sh -c 'wc -c < /tmp/out')
+  (( size > 10000 )) || fail "speech with $voice has $size bytes"
+}
+
+reachable
+[[ $(models) == *silero_vad_v5* ]] || fail "/v1/models does not list the built-in model silero_vad_v5"
+[[ $(models) != *$voice* ]] || fail "$voice is listed before the copy"
+
+# The voice as a consumer without a route to Hugging Face gets it: files fetched
+# on the host, checked against their SHA-256 and copied into the claim, the
+# model card README.md included, which speaches reads to list a model, with
+# HF_HUB_OFFLINE=1 from tests/target.yml. A pod would look up huggingface.co
+# through the search domains of its node first, and a wildcard record there
+# answers with another host's certificate.
+rev=57e4081137e6a011741e8cb8e7b91ee67f0e4b4a
+work=$(mktemp -d)
+cache=$work/models--${voice//\//--}
+mkdir -p "$cache/refs" "$cache/snapshots/$rev"
+printf %s "$rev" >"$cache/refs/main"
+for file in README.md config.json model.onnx; do
+  curl -fsSL --retry 3 -o "$cache/snapshots/$rev/$file" "https://huggingface.co/$voice/resolve/$rev/$file"
+done
+sha256sum --check --quiet - <<EOF || fail "the files of $voice differ from the ones the test pins"
+0156e66e6b900a4d2926226ad54860ecf1c1b9632ceef553e44ac7dd3594d205  $cache/snapshots/$rev/README.md
+2250a9a605b8dc35a116717fadc5056695dd809e34a15d02f72a0f52d53d3ebb  $cache/snapshots/$rev/config.json
+a5a91abb7de0f104358a25aded480ddacf1ff0762886325886ec406a2e86aab3  $cache/snapshots/$rev/model.onnx
+EOF
+tar c -C "$work" . | kubectl exec -i deployment/speaches -- tar x -C /home/ubuntu/.cache/huggingface/hub
+[[ $(models) == *$voice* ]] || fail "/v1/models does not list $voice after the copy"
+speak
+first=$size
+
+kubectl delete pod -l name=speaches --wait >/dev/null
+kubectl rollout status deployment/speaches --timeout=300s >/dev/null
+reachable
+# The voice comes from the claim speaches-models, the only place it was written to.
+[[ $(models) == *$voice* ]] || fail "after the pod restarted, /v1/models does not list $voice"
+speak
+# check reports the last line.
+echo "speaches answered /health through the Service speaches, listed silero_vad_v5, listed $voice after its files were copied into the claim and synthesized $first bytes of WAV with it, and after the pod restarted listed the voice again and synthesized $size bytes. The pod passes Pod Security restricted."

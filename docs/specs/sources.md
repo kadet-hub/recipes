@@ -15,6 +15,7 @@ Named here, defined in other files:
 - [jitsi-meet.md](recipes/jitsi-meet.md): DEC-306, DEC-307, DEC-308, DEC-309
 - [miniflux.md](recipes/miniflux.md): DEC-334
 - [navidrome.md](recipes/navidrome.md): DEC-215
+- [speaches.md](recipes/speaches.md): DEC-473, DEC-475
 - [umami.md](recipes/umami.md): DEC-120, DEC-121
 
 ## Decisions
@@ -229,7 +230,7 @@ and the README lists the renames.
 
 | Compose | Recipe | Decision |
 |---|---|---|
-| `services.<service>` | a component: a Deployment, or a StatefulSet if it mounts a named volume | |
+| `services.<service>` | a component: a Deployment, or a StatefulSet if it mounts a named volume | DEC-475: a named volume that the operator fills before the first start has its own row below. |
 | `image` | `image` as `tag@sha256:<digest>` | `latest` or a missing tag is pinned to the most specific version tag with the same digest at migration, which the README names. |
 | `entrypoint`, `command` | `command`, `args` | Compose overrides ENTRYPOINT and CMD the same way. A string is split as `docker compose` splits it. `args` is a mapping (RCP-43). |
 | `environment`, `env_file` | `env` | A credential, or a value that contains one such as a database URL, becomes a key of the component's `secrets`, referenced with `secretKeyRef`. Its value is a parameter under `applications.<name>` that the recipe leaves unset, so the compile fails until the target sets it (RCP-19). |
@@ -263,6 +264,10 @@ and the README lists the renames.
 | `tmpfs` | `volumes` with an `emptyDir` of `medium: Memory` and the entry's `size` as `sizeLimit`, `volume_mounts` at its path | DEC-309. `mode` and `noexec` are dropped. |
 | bind mount of a file that the pinned repository does not contain, which the documentation copies from a file the image carries byte for byte at the mount target | nothing | DEC-301. The README names the file and its SHA-256. |
 | `read_only: true` without a `tmpfs` at `/tmp`, where the service writes temporary files there | an `emptyDir` at `/tmp` | DEC-215. Docker leaves `/tmp` of a read-only container read-only, and the `emptyDir` stands in for the `tmpfs` that the compose file lacks. |
+| `develop` | nothing | DEC-473. It configures `docker compose watch`, which rebuilds the image or copies source into a development container. |
+| `extends` of a service in another file of the pinned repository | the service, resolved first as an `extends` within the file is | DEC-473. The README names the other file's SHA-256. |
+| `build` of a service that names a published `image` | nothing, the recipe pins the image | DEC-473. |
+| a named volume of one service that holds data the operator copies in before the first start | a standalone claim in `persistent_volume_claims` and a Deployment with the strategy `Recreate`, in place of the StatefulSet's claim template | DEC-475. |
 
 What the table does not map is a gap, and so is each of these:
 
@@ -302,7 +307,9 @@ What the table does not map is a gap, and so is each of these:
   Revised in #198: `gitlab` keeps nginx's port 80 as its
   Service port and renders no SSH port (DEC-444), and probes
   `/users/sign_in` in place of its `healthcheck` (DEC-446), exceptions
-  for one recipe.
+  for one recipe. Revised in #212: `develop`, `extends` of another file
+  of the repository, `build` with an image and a named volume as a
+  standalone claim, for speaches (DEC-473, DEC-475).
 
   - Test: manual: review against the compose file
   - Since: #8; included recipe, directory bind mount, `HEALTHCHECK`: #63;
@@ -310,7 +317,8 @@ What the table does not map is a gap, and so is each of these:
     `cap_add`: #68; `init`, wait for the database: #91; file the image
     carries: #118; `.env`, configuration directory, `aliases`,
     `read_only`, `tmpfs`: #117; `/tmp` of a read-only service: #115;
-    `pg_isready` over TCP: #141; gitlab's ports and probes: #198
+    `pg_isready` over TCP: #141; gitlab's ports and probes: #198;
+    `develop`, `extends`, `build`, standalone claim: #212
 
 - RCP-38: A compose recipe MUST be at level `deploys`. `check lint` MUST
   fail on an RBAC object in the compiled recipe, on a workload whose
