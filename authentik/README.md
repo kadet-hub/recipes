@@ -5,7 +5,7 @@ LDAP and RADIUS, as one server and one worker, rendered by the kadet-hub
 `kubernetes` generator 1.18.0 from authentik's Helm chart 2026.8.5. The
 database is the included recipe `postgresql`.
 
-Source: `oci://ghcr.io/goauthentik/helm-charts/authentik:2026.8.5@sha256:9683518d02b5e41f69d045b59a779c40260608b5631d18273407ea2cfe708712`
+Source: `oci://ghcr.io/goauthentik/helm-charts/authentik:2026.8.5@sha256:1ddb1f44b3a6d322dcc26cf6181d0765c28f256f97a813b825511a567b36c766`
 
 Level: `deploys`
 
