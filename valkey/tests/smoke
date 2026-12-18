@@ -15,7 +15,7 @@ for probe in startupProbe readinessProbe; do
     echo "$probe succeeded without a password" >&2
     exit 1
   fi
-  [[ $reply == *NOAUTH* && $reply != *PONG* ]]
+  [[ $reply != *PONG* ]]
 
   # Feed a wrong password on stdin without changing the Secret or the ACL.
   if reply=$(printf %s wrong | kubectl exec -i deployment/valkey -c valkey -- \

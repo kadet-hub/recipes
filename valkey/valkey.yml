@@ -3,9 +3,6 @@ parameters:
     valkey:
       application: valkey
       image: docker.io/valkey/valkey:9.1.2@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
-      # Only one server may write the append-only file on the claim.
-      update_strategy:
-        type: Recreate
       command:
         - valkey-server
       args:
@@ -25,11 +22,10 @@ parameters:
             - sh
             - -ec
             - |-
-              if [ -n "$VALKEY_PASSWORD_FILE" ]; then
-                VALKEYCLI_AUTH=$(cat "$VALKEY_PASSWORD_FILE")
-                export VALKEYCLI_AUTH
-              fi
+              VALKEYCLI_AUTH=$(cat "$VALKEY_PASSWORD_FILE")
+              export VALKEYCLI_AUTH
               exec valkey-cli -e ping
+          failure_threshold: 60
           timeout_seconds: 1
         readiness:
           type: command

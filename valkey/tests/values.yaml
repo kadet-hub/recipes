@@ -15,7 +15,6 @@ resources:
     memory: 128Mi
   limits:
     memory: 512Mi
-deploymentStrategy: Recreate
 env:
   VALKEY_PASSWORD_FILE: /run/valkey-password
 extraVolumeMounts:
@@ -30,11 +29,10 @@ startupProbe:
         - sh
         - -ec
         - |-
-          if [ -n "$VALKEY_PASSWORD_FILE" ]; then
-            VALKEYCLI_AUTH=$(cat "$VALKEY_PASSWORD_FILE")
-            export VALKEYCLI_AUTH
-          fi
+          VALKEYCLI_AUTH=$(cat "$VALKEY_PASSWORD_FILE")
+          export VALKEYCLI_AUTH
           exec valkey-cli -e ping
+    failureThreshold: 60
 readinessProbe:
   enabled: true
   customProbe:
@@ -43,10 +41,8 @@ readinessProbe:
         - sh
         - -ec
         - |-
-          if [ -n "$VALKEY_PASSWORD_FILE" ]; then
-            VALKEYCLI_AUTH=$(cat "$VALKEY_PASSWORD_FILE")
-            export VALKEYCLI_AUTH
-          fi
+          VALKEYCLI_AUTH=$(cat "$VALKEY_PASSWORD_FILE")
+          export VALKEYCLI_AUTH
           exec valkey-cli -e ping
 livenessProbe:
   customProbe:

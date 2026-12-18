@@ -98,15 +98,26 @@ The Service sends traffic to the pod only after the default user can log
 in and run PING. PING does not test write access or other ACL users.
 Liveness checks only that the TCP port accepts connections. A bad password
 can keep a running pod out of service without triggering a liveness
-restart. Repeated startup failures can still restart the container.
+restart.
+
+While Valkey loads the append-only file it answers PING with an error, so
+startup fails until the data is loaded. The startup probe allows 60
+failures at the default period of 10 seconds, about ten minutes. After
+that Kubernetes restarts the container and the load begins again. If your
+data needs longer, raise
+`components.valkey.healthcheck.startup.failure_threshold`.
 
 ## Updating from 1.0.3
 
-Expect one pod replacement and a brief interruption. With `Recreate`,
-the old server stops before the new one opens the same claim. With the
-default `appendonly yes`, Valkey reloads the queue from that claim.
-Keep the claim. If you rotate the password, restart the pod so the init
-script and probes read the new key.
+The update replaces the pod. As in 1.0.3, the Deployment starts the new
+pod before it stops the old one, so for a moment two servers use the same
+claim. The new server loads the append-only file once at its start. Items
+written to the old server after that can be lost. To avoid this, stop the
+clients that write to Valkey before the update.
+
+Keep the claim, because the new server loads its data from there. If you
+rotate the password, restart the pod so the init script and probes read
+the new key.
 
 This also applies to the 13 recipes that include Valkey. A published
 version of Immich or another parent keeps its pinned Valkey digest.
@@ -127,11 +138,11 @@ objects differ only in their selector scheme: the Deployment and the Service
 select on `name`, the chart on `app.kubernetes.io/name` and `instance`. Both
 select the same pods. The chart binds no role.
 
-`tests/values.yaml` sets the chart's custom probes, password file mount
-and deployment strategy. `tests/smoke` runs both commands from the
-Deployment. It checks for PONG and exit zero with the mounted key, then
-an authentication error and a nonzero exit with the password missing or
-wrong. It also checks the liveness port and writes and reads a value.
+`tests/values.yaml` sets the chart's custom probes and password file
+mount. `tests/smoke` runs both commands from the Deployment. It checks for
+PONG and exit zero with the mounted key, a nonzero exit without the
+password file variable, and `WRONGPASS` with a nonzero exit for a wrong
+password. It also checks the liveness port and writes and reads a value.
 
 ## Replacing a Helm release
 
