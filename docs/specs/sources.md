@@ -504,9 +504,11 @@ append-only file, so startup now fails during the load. At the default
 period of 10 seconds, 60 failures allow about ten minutes. After that the
 kubelet restarts the container and the load begins again.
 
-The Deployment keeps the rolling update of 1.0.3. During an update two
-servers use the same claim for a moment, and items written to the old
-server in that moment can be lost.
+The Deployment keeps the rolling update of 1.0.3. During an update both
+servers use the same claim, and the old one accepts writes until the new
+pod is Ready. That now includes the time the new server needs to load the
+append-only file, and repeated startup failures prolong it further. Items
+written to the old server after the new one has read the file can be lost.
 
 - RCP-589: Startup and readiness of `valkey` MUST run `valkey-cli -e ping`
   as the ACL user `default`. The client MUST receive the password from

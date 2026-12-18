@@ -110,10 +110,17 @@ data needs longer, raise
 ## Updating from 1.0.3
 
 The update replaces the pod. As in 1.0.3, the Deployment starts the new
-pod before it stops the old one, so for a moment two servers use the same
-claim. The new server loads the append-only file once at its start. Items
-written to the old server after that can be lost. To avoid this, stop the
-clients that write to Valkey before the update.
+pod before it stops the old one, and both servers use the same claim. The
+old server keeps accepting writes until the new pod is Ready. In 1.0.3 the
+new pod could count as Ready while it was still loading the append-only
+file. Now it has to finish loading first, so a large file makes the overlap
+longer. If startup keeps failing, the overlap lasts until you fix the cause
+or roll back.
+
+The new server reads the append-only file when it starts. Items written to
+the old server after that can be lost. To avoid this, stop the clients that
+write to Valkey before the update and start them again once the old pod has
+stopped.
 
 Keep the claim, because the new server loads its data from there. If you
 rotate the password, restart the pod so the init script and probes read
