@@ -153,10 +153,39 @@ password. It also checks the liveness port and writes and reads a value.
 
 ## Replacing a Helm release
 
-Not tested.
+Plan for a short outage. Clients cannot connect from the moment the chart's
+pod stops until the recipe's pod is ready. The general steps in
+[docs/specs/migration.md](../docs/specs/migration.md) avoid an outage by
+keeping the chart's pod running next to the new one. Here both servers
+would write to the same claim, and writes to the old one could be lost.
 
-1. Delete the Deployment `valkey` with `--cascade=orphan`, because its
-   selector changes.
-2. Delete the release's Helm secrets `sh.helm.release.v1.valkey.*`.
-3. Apply the recipe with `kubectl apply --server-side --force-conflicts`.
-4. Once the recipe's pod is ready, delete the orphaned ReplicaSet.
+These steps were run once on kind with Kubernetes 1.37.0, for a release
+named `valkey` that helm 4.3.3 installed from chart 0.12.0 with
+`tests/values.yaml`. The claim and the queued items were kept. A release
+without `appendonly yes` was not tested.
+
+Set `applications.valkey.password` to the release's password so clients can
+log in again. Run the commands in the release's namespace, and keep the
+claim `valkey`.
+
+1. Stop the chart's pod and wait until it is gone:
+
+   ```sh
+   old=$(kubectl get pods -l app.kubernetes.io/instance=valkey -o jsonpath='{.items[0].metadata.name}')
+   kubectl scale deployment/valkey --replicas=0
+   kubectl wait --for=delete "pod/$old" --timeout=120s
+   kubectl get pods -l app.kubernetes.io/instance=valkey
+   ```
+
+   Continue only when the last command lists no pods.
+2. Delete the Deployment, because its selector changes:
+   `kubectl delete deployment/valkey`.
+3. Delete the release's Helm secrets `sh.helm.release.v1.valkey.*`:
+   `kubectl delete secret -l owner=helm,name=valkey`.
+4. Apply the recipe, with its compiled manifests in `<dir>`, and wait for
+   its pod:
+
+   ```sh
+   kubectl apply --server-side --force-conflicts -Rf <dir>
+   kubectl rollout status deployment/valkey
+   ```

@@ -513,6 +513,13 @@ Clients lose their connections and cannot reconnect through the Service
 until the new pod is ready. Loading a large append-only file can prolong
 the outage.
 
+`Recreate` does not cover the switch from a Helm release. The recipe's
+selector differs from the chart's, so the new Deployment does not own the
+chart's pod and would start its own next to it. The steps in
+[migration.md](migration.md) keep the chart's pods serving until the
+recipe's are ready. For `valkey` that would put two servers on the claim,
+so its README stops the chart's pod first and accepts a short outage.
+
 - RCP-589: Startup and readiness of `valkey` MUST run `valkey-cli -e ping`
   as the ACL user `default`. The client MUST receive the password from
   `valkey-auth` through its environment. The password MUST stay out of
@@ -525,6 +532,13 @@ the outage.
 - RCP-590: The `valkey` Deployment MUST use the `Recreate` update strategy.
 
   - Test: `check valkey --level deploys`, manual: AC-539
+  - Since: this change
+
+- RCP-591: The steps in `valkey/README.md` that replace a Helm release MUST
+  wait until the chart's pod is gone before they apply the recipe. They
+  MUST keep the claim.
+
+  - Test: manual: AC-540
   - Since: this change
 
 ## Verification
@@ -549,6 +563,12 @@ the outage.
   recipe. Check that the old server container finished before the new one
   started, that the claim UID stayed the same and that the new server
   returns the queued items in order.
+
+- AC-540 (RCP-591): On kind, install the chart with `tests/values.yaml`,
+  queue items and follow the README's steps. Check that the chart's pod was
+  gone before the recipe's container started, that the claim UID stayed the
+  same, that the new server returns the queued items in order and that
+  `valkey/tests/smoke` passes.
 
 - AC-21 (RCP-23): `check`'s tests serve a chart repository on localhost.
   `check` takes the archive whose SHA-256 the `Source` line names, and
