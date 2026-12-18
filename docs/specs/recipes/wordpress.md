@@ -113,6 +113,33 @@ two replicas would reject each other's cookies. The keys are therefore
 parameters under `applications.wordpress` that the target sets (RCP-19),
 in the Secret `wordpress`.
 
+The pod reads the Secret into its environment at startup. On kind, after
+all eight values changed in the Secret, the old cookie still opened the
+dashboard. After a rollout restart the same request redirected to the
+login page. The README gives both steps and the check with the old cookie.
+
+An image upgrade can also need a manual database update. The front page
+and the REST API still answered while the dashboard showed
+`Database Update Required`. The README tells the operator to check the
+dashboard after an upgrade.
+
+## Resources
+
+On a single kind node with Kubernetes 1.37 on amd64, WordPress 7.1.4
+averaged 1.9m CPU over 20 seconds after installation with only the probes.
+Over the next 20 seconds a client fetched the front page twice a second.
+WordPress averaged 64m CPU. The container's peak memory reached 195 MiB
+by the end of the idle period and 198 MiB by the end of the run, rounded
+up. The measurements use the change in `usage_usec` in the container's
+cgroup v2 `cpu.stat` and the high water mark in `memory.peak`.
+
+The requests of 100m and 256Mi leave room above that load. The memory
+limit of 512Mi allows for more concurrent PHP requests. The init container
+`wp-content` runs only at startup. Sampling its cgroup every 10 ms during
+directory creation caught 28 ms of CPU time and a peak of 6 MiB, rounded
+up. It requests 50m and 16Mi with a memory limit of 32Mi. Neither
+container has a CPU limit, as in `mariadb`.
+
 ## Pod Security
 
 The image starts as root. The entrypoint then copies WordPress and Apache
@@ -183,7 +210,9 @@ needs WordPress's files and `wp-config.php`, which only the WordPress pod
 writes, and the claim is `ReadWriteOnce`. It would install only once, so a
 changed parameter would not reach the account. The Service is `ClusterIP`,
 so until the target exposes it only the cluster reaches the installation,
-and the README asks for it before the exposure.
+and the README directs the operator to finish the installation through
+a port forward before exposing the Service. A ready pod can still serve
+the installer (DEC-114).
 
 - RCP-180: `wordpress` MUST run `docker.io/library/wordpress` with the tag
   of DEC-111, pinned to its index, as the StatefulSet `wordpress` with the
@@ -191,9 +220,10 @@ and the README asks for it before the exposure.
   mount the claim `data` at `/var/www/html/wp-content` from the
   subdirectory that the init container `wp-content` creates, and MUST set
   the keys and salts from the parameters of `applications.wordpress` through
-  the Secret `wordpress`.
+  the Secret `wordpress`. Both containers MUST request CPU and memory
+  and set a memory limit as described under Resources.
 
-  - Test: `check lint`; CI `check` job, report lines `image` and `smoke`
+  - Test: manual: inspect the compiled StatefulSet for resources; `check lint`; CI `check` job, report lines `image` and `smoke`
   - Since: #88
 
 - RCP-181: `wordpress` MUST include `recipes.mariadb` and connect to the
@@ -222,7 +252,10 @@ and the README asks for it before the exposure.
   permalink. It MUST upload a PNG through `/wp/v2/media` and fetch it byte
   for byte from its `source_url`. Once the pod `wordpress-0` was deleted
   and its successor is ready, it MUST read the post and the PNG again and
-  reach `/wp/v2/users/me` with the session of the login.
+  reach `/wp/v2/users/me` with the session of the login. It MUST then
+  replace all eight keys and salts in the Secret, restart the StatefulSet
+  and require that the old session redirects from `/wp-admin/` to the
+  login page.
 
   The installation goes through the Service as a visitor's would, so the
   test needs no image besides WordPress's and no access to the claim
@@ -250,7 +283,8 @@ and the README asks for it before the exposure.
 - AC-110 (RCP-180 to RCP-183): `check wordpress --level deploys` passes in
   CI on each Kubernetes minor, its report lists the objects of `mariadb`
   as included, and its smoke test reads the post and the PNG after the
-  restart.
+  restart. The session survives that restart and fails after key rotation
+  and a second restart.
 
 ## Implementation inventory
 
