@@ -486,7 +486,7 @@ recipe on Strimzi's operator, which becomes the chart recipe `strimzi`
   - Test: manual: review
   - Since: #10
 
-### Valkey probes
+### Valkey probes and updates
 
 DEC-496: The Valkey chart 0.12.0 checks startup and liveness with
 `valkey-cli ping`. With ACL authentication the server replies
@@ -504,11 +504,21 @@ append-only file, so startup now fails during the load. At the default
 period of 10 seconds, 60 failures allow about ten minutes. After that the
 kubelet restarts the container and the load begins again.
 
-The Deployment keeps the rolling update of 1.0.3. During an update both
-servers use the same claim, and the old one accepts writes until the new
-pod is Ready. That now includes the time the new server needs to load the
-append-only file, and repeated startup failures prolong it further. Items
-written to the old server after the new one has read the file can be lost.
+With the rolling update in 1.0.3, both Valkey servers could write to the
+same claim. The new server could miss writes that the old server accepted
+after the new one had read the append-only file.
+
+With `Recreate`, Kubernetes stops the old pod before it starts the new one.
+Clients lose their connections and cannot reconnect through the Service
+until the new pod is ready. Loading a large append-only file can prolong
+the outage.
+
+`Recreate` does not cover the switch from a Helm release. The recipe's
+selector differs from the chart's, so the new Deployment does not own the
+chart's pod and would start its own next to it. The steps in
+[migration.md](migration.md) keep the chart's pods serving until the
+recipe's are ready. For `valkey` that would put two servers on the claim,
+so its README stops the chart's pod first and accepts a short outage.
 
 - RCP-589: Startup and readiness of `valkey` MUST run `valkey-cli -e ping`
   as the ACL user `default`. The client MUST receive the password from
@@ -517,7 +527,23 @@ written to the old server after the new one has read the file can be lost.
   the TCP port independently of authentication.
 
   - Test: `check valkey --level deploys`, `valkey/tests/smoke`
-  - Since: Valkey probe fix (unreleased)
+  - Since: https://github.com/kadet-hub/recipes/pull/262
+
+- RCP-590: The `valkey` Deployment MUST use the `Recreate` strategy from
+  `components.valkey.update_strategy.type`. Recipes that include `valkey`
+  MUST also render its Deployment with `Recreate`.
+
+  - Test: `check valkey --level deploys`, manual: AC-539 and `kapitan compile`
+    with each parent recipe's `tests/target.yml`. Check that `Deployment/valkey`
+    has `spec.strategy.type: Recreate`.
+  - Since: this change
+
+- RCP-591: The steps in `valkey/README.md` that replace a Helm release MUST
+  wait until the chart's pod is gone before they apply the recipe. They
+  MUST keep the claim.
+
+  - Test: manual: AC-540
+  - Since: this change
 
 ## Verification
 
@@ -536,6 +562,17 @@ written to the old server after the new one has read the file can be lost.
   gets `PONG` and exit zero with the Secret. Without the password file
   variable it gets a nonzero exit status. With a wrong password it gets
   `WRONGPASS` and a nonzero exit status.
+
+- AC-539 (RCP-590): On kind, queue items in Valkey 1.0.3 and update the
+  recipe. Check that the old server container finished before the new one
+  started, that the claim UID stayed the same and that the new server
+  returns the queued items in order.
+
+- AC-540 (RCP-591): On kind, install the chart with `tests/values.yaml`,
+  queue items and follow the README's steps. Check that the chart's pod was
+  gone before the recipe's container started, that the claim UID stayed the
+  same, that the new server returns the queued items in order and that
+  `valkey/tests/smoke` passes.
 
 - AC-21 (RCP-23): `check`'s tests serve a chart repository on localhost.
   `check` takes the archive whose SHA-256 the `Source` line names, and

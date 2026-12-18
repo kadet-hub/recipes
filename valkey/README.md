@@ -56,6 +56,7 @@ your choice. Without it the compile stops with
 
 | Chart value | Inventory |
 |---|---|
+| `deploymentStrategy` | `components.valkey.update_strategy.type` |
 | `image.tag` | `components.valkey.image`, tag and digest |
 | `auth.aclUsers.default.password` | `applications.valkey.password` |
 | `valkeyConfig` | `applications.valkey.config` |
@@ -94,6 +95,12 @@ reads the mounted key `default-password` of Secret `valkey-auth` and passes
 it to the client in `VALKEYCLI_AUTH`. The password stays out of the command
 line. The client exits nonzero on a server error.
 
+Readiness uses the startup command. If your target overrides
+`env.VALKEY_PASSWORD_FILE` or `healthcheck.startup.command` under
+`components.valkey`, it also changes how the readiness probe logs in.
+Keep the path in sync with the mount for `default-password`. If you
+replace either command, make sure it fails when login fails.
+
 The Service sends traffic to the pod only after the default user can log
 in and run PING. PING does not test write access or other ACL users.
 Liveness checks only that the TCP port accepts connections. A bad password
@@ -109,27 +116,20 @@ data needs longer, raise
 
 ## Updating from 1.0.3
 
-The update replaces the pod. As in 1.0.3, the Deployment starts the new
-pod before it stops the old one, and both servers use the same claim. The
-old server keeps accepting writes until the new pod is Ready. In 1.0.3 the
-new pod could count as Ready while it was still loading the append-only
-file. Now it has to finish loading first, so a large file makes the overlap
-longer. If startup keeps failing, the overlap lasts until you fix the cause
-or roll back.
+Plan for a short outage. With the `Recreate` strategy, Kubernetes stops
+the old pod before it starts the new one. Clients lose their connections
+and cannot reconnect through the Service until the new pod is ready.
 
-The new server reads the append-only file when it starts. Items written to
-the old server after that can be lost. To avoid this, stop the clients that
-write to Valkey before the update and start them again once the old pod has
-stopped.
+Keep the existing claim. The new server loads the append-only file from
+that claim. A large file can extend the outage. In 1.0.3, the rolling
+update let the old server accept writes after the new server had read
+the file. Those writes could be lost.
 
-Keep the claim, because the new server loads its data from there. If you
-rotate the password, restart the pod so the init script and probes read
-the new key.
+If you rotate the password, restart the pod so the init script and probes
+read the new key.
 
-This also applies to the 13 recipes that include Valkey. A published
-version of Immich or another parent keeps its pinned Valkey digest.
-After the Valkey release, the maintainer tags a new parent release that
-includes it. Update the parent pin to pick up the fix.
+Recipes that include Valkey, such as Immich, pin it by digest. To pick
+up the fix, update your parent recipe pin to a release that includes it.
 
 ## Left out
 
@@ -145,18 +145,66 @@ objects differ only in their selector scheme: the Deployment and the Service
 select on `name`, the chart on `app.kubernetes.io/name` and `instance`. Both
 select the same pods. The chart binds no role.
 
-`tests/values.yaml` sets the chart's custom probes and password file
-mount. `tests/smoke` runs both commands from the Deployment. It checks for
-PONG and exit zero with the mounted key, a nonzero exit without the
-password file variable, and `WRONGPASS` with a nonzero exit for a wrong
-password. It also checks the liveness port and writes and reads a value.
+`tests/values.yaml` sets the chart's custom probes, password file mount
+and the `Recreate` strategy. `tests/smoke` runs both probe commands from
+the Deployment. It checks for PONG and exit zero with the mounted key, a
+nonzero exit without the password file variable, and `WRONGPASS` with a
+nonzero exit for a wrong password. It also checks the liveness port and
+writes and reads a value.
 
 ## Replacing a Helm release
 
-Not tested.
+Plan for a short outage. Clients cannot connect from the moment the chart's
+pod stops until the recipe's pod is ready. The general steps in
+[docs/specs/migration.md](../docs/specs/migration.md) avoid an outage by
+keeping the chart's pod running next to the new one. Here both servers
+would write to the same claim, and writes to the old one could be lost.
 
-1. Delete the Deployment `valkey` with `--cascade=orphan`, because its
-   selector changes.
-2. Delete the release's Helm secrets `sh.helm.release.v1.valkey.*`.
-3. Apply the recipe with `kubectl apply --server-side --force-conflicts`.
-4. Once the recipe's pod is ready, delete the orphaned ReplicaSet.
+These steps were run once on kind with Kubernetes 1.37.0, for a release
+named `valkey` that helm 4.3.3 installed from chart 0.12.0 with
+`tests/values.yaml`, so with `appendonly yes` and a claim of 8Gi. The claim
+and the queued items were kept. Other settings were not tested.
+
+Before you stop anything, compare the release with your target:
+
+- `applications.valkey.password` must be the release's password, so clients
+  can log in again.
+- The data must be on the claim `valkey`, without `dataStorage.subPath`. The
+  recipe mounts the root of that claim. Keep the claim during the switch.
+- `components.valkey.persistent_volume_claims.valkey.storage` must be the
+  size the claim requests. The recipe's default is 8Gi. Kubernetes rejects a
+  smaller size, and by then the old Deployment is gone.
+- `applications.valkey.config` must have the persistence settings of the
+  release's `valkeyConfig`. If the release does not set `appendonly yes`,
+  set `appendonly no` explicitly, because the recipe's default is
+  `appendonly yes`.
+
+The chart leaves `valkeyConfig` empty by default, so such a release keeps its
+data only in the snapshot `dump.rdb`. With `appendonly yes`, Valkey 9.1.2
+loads only the append-only file at startup. If there is none, it ignores
+`dump.rdb`, starts empty and still becomes ready. A later snapshot can then
+overwrite the old `dump.rdb`.
+
+Run the commands in the release's namespace.
+
+1. Stop the chart's pod and wait until it is gone:
+
+   ```sh
+   old=$(kubectl get pods -l app.kubernetes.io/instance=valkey -o jsonpath='{.items[0].metadata.name}')
+   kubectl scale deployment/valkey --replicas=0
+   kubectl wait --for=delete "pod/$old" --timeout=120s
+   kubectl get pods -l app.kubernetes.io/instance=valkey
+   ```
+
+   Continue only when the last command lists no pods.
+2. Delete the Deployment, because its selector changes:
+   `kubectl delete deployment/valkey`.
+3. Delete the release's Helm secrets `sh.helm.release.v1.valkey.*`:
+   `kubectl delete secret -l owner=helm,name=valkey`.
+4. Apply the recipe, with its compiled manifests in `<dir>`, and wait for
+   its pod:
+
+   ```sh
+   kubectl apply --server-side --force-conflicts -Rf <dir>
+   kubectl rollout status deployment/valkey
+   ```
