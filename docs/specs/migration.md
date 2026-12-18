@@ -12,8 +12,10 @@ Replacing a running Helm release cannot be a plain `kubectl apply`:
 differently stay behind, and Helm still owns the objects. The recipe's
 README documents these steps, and the `migrates` level runs them on a kind
 cluster where helm installed the chart with `tests/values.yaml`.
-The recipe `valkey` is an exception: its README stops the chart's pod first
-([sources.md](sources.md)).
+
+CI checks `valkey` at `deploys` and skips the Helm migration. The manual
+[Valkey procedure](../../valkey/README.md#replacing-a-helm-release) stops
+the chart's pod first so only one server writes to the claim at a time.
 
 1. Delete the release's Helm secrets (`sh.helm.release.v1.<release>.*`), so
    Helm forgets the release without deleting its objects.
