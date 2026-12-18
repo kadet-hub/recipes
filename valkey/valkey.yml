@@ -8,6 +8,7 @@ parameters:
       args:
         config: /data/conf/valkey.conf
       env:
+        VALKEY_PASSWORD_FILE: /run/valkey-password
         VALKEY_LOG_LEVEL: notice
       ports:
         tcp:
@@ -18,14 +19,21 @@ parameters:
         startup:
           type: command
           command:
-            - valkey-cli
-            - ping
+            - sh
+            - -ec
+            - |-
+              VALKEYCLI_AUTH=$(cat "$VALKEY_PASSWORD_FILE")
+              export VALKEYCLI_AUTH
+              exec valkey-cli -e ping
+          failure_threshold: 60
+          timeout_seconds: 1
+        readiness:
+          type: command
+          command: ${components.valkey.healthcheck.startup.command}
           timeout_seconds: 1
         liveness:
-          type: command
-          command:
-            - valkey-cli
-            - ping
+          type: tcp
+          port: tcp
           timeout_seconds: 1
       resources:
         requests:
@@ -80,11 +88,22 @@ parameters:
             valkey-auth-secret:
               mount_path: /valkey-auth-secret
               read_only: true
+            # The chart adds extraVolumeMounts to both containers.
+            probe-password:
+              volume: valkey-auth-secret
+              mount_path: /run/valkey-password
+              sub_path: default-password
+              read_only: true
       volume_mounts:
         valkey-data:
           mount_path: /data
         valkey-acl:
           mount_path: /etc/valkey
+        probe-password:
+          volume: valkey-auth-secret
+          mount_path: /run/valkey-password
+          sub_path: default-password
+          read_only: true
       volumes:
         scripts:
           configMap:

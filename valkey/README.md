@@ -26,7 +26,7 @@ Moving from it changes these objects:
 | `--appendonly yes` as an argument | `appendonly yes` in `applications.valkey.config` |
 | UID and GID 999 | UID and GID 1000, as the chart sets them |
 | password ref with the `base64` backend in the class | password set by the target, with the ref backend of your choice |
-| TCP readiness and liveness probes | `valkey-cli ping` as startup and liveness probe, no readiness probe |
+| TCP readiness and liveness probes | Authenticated PING for startup and readiness, TCP for liveness |
 
 The data of the StatefulSet's claim `data-valkey-0` is not moved. Copy it
 into the new claim before deleting the old one.
@@ -82,6 +82,55 @@ Any list set in the target is appended to the recipe's list. To replace
 one, set the key to `~` in a class included after the recipe and the new
 list in the target.
 
+## Health checks
+
+The upstream Helm chart 0.12.0 runs `valkey-cli ping` for startup and
+liveness by default. It leaves readiness off. With authentication enabled,
+the command prints `NOAUTH Authentication required.` and exits zero.
+Kubernetes counts that as success.
+
+The recipe runs `valkey-cli -e ping` for startup and readiness. Each probe
+reads the mounted key `default-password` of Secret `valkey-auth` and passes
+it to the client in `VALKEYCLI_AUTH`. The password stays out of the command
+line. The client exits nonzero on a server error.
+
+The Service sends traffic to the pod only after the default user can log
+in and run PING. PING does not test write access or other ACL users.
+Liveness checks only that the TCP port accepts connections. A bad password
+can keep a running pod out of service without triggering a liveness
+restart.
+
+While Valkey loads the append-only file it answers PING with an error, so
+startup fails until the data is loaded. The startup probe allows 60
+failures at the default period of 10 seconds, about ten minutes. After
+that Kubernetes restarts the container and the load begins again. If your
+data needs longer, raise
+`components.valkey.healthcheck.startup.failure_threshold`.
+
+## Updating from 1.0.3
+
+The update replaces the pod. As in 1.0.3, the Deployment starts the new
+pod before it stops the old one, and both servers use the same claim. The
+old server keeps accepting writes until the new pod is Ready. In 1.0.3 the
+new pod could count as Ready while it was still loading the append-only
+file. Now it has to finish loading first, so a large file makes the overlap
+longer. If startup keeps failing, the overlap lasts until you fix the cause
+or roll back.
+
+The new server reads the append-only file when it starts. Items written to
+the old server after that can be lost. To avoid this, stop the clients that
+write to Valkey before the update and start them again once the old pod has
+stopped.
+
+Keep the claim, because the new server loads its data from there. If you
+rotate the password, restart the pod so the init script and probes read
+the new key.
+
+This also applies to the 13 recipes that include Valkey. A published
+version of Immich or another parent keeps its pinned Valkey digest.
+After the Valkey release, the maintainer tags a new parent release that
+includes it. Update the parent pin to pick up the fix.
+
 ## Left out
 
 The chart's test pod runs only inside `helm test`. `tests/smoke` checks the
@@ -96,9 +145,11 @@ objects differ only in their selector scheme: the Deployment and the Service
 select on `name`, the chart on `app.kubernetes.io/name` and `instance`. Both
 select the same pods. The chart binds no role.
 
-`tests/smoke` sends PING, SET and GET as the user `default` with the
-password from the Secret, and expects PING without a password to be
-refused.
+`tests/values.yaml` sets the chart's custom probes and password file
+mount. `tests/smoke` runs both commands from the Deployment. It checks for
+PONG and exit zero with the mounted key, a nonzero exit without the
+password file variable, and `WRONGPASS` with a nonzero exit for a wrong
+password. It also checks the liveness port and writes and reads a value.
 
 ## Replacing a Helm release
 

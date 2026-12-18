@@ -486,6 +486,39 @@ recipe on Strimzi's operator, which becomes the chart recipe `strimzi`
   - Test: manual: review
   - Since: #10
 
+### Valkey probes
+
+DEC-496: The Valkey chart 0.12.0 checks startup and liveness with
+`valkey-cli ping`. With ACL authentication the server replies
+`NOAUTH Authentication required.` and the client exits zero. The chart
+leaves readiness off. A client that cannot log in can therefore pass both
+checks.
+
+The chart accepts literal values in `env`. Its `extraVolumeMounts` can
+mount the existing Secret key in the server container. Each probe reads
+that file and sets `VALKEYCLI_AUTH` for the client. A TCP liveness probe
+keeps a bad password from restarting a running server.
+
+Valkey answers an authenticated PING with an error while it loads the
+append-only file, so startup now fails during the load. At the default
+period of 10 seconds, 60 failures allow about ten minutes. After that the
+kubelet restarts the container and the load begins again.
+
+The Deployment keeps the rolling update of 1.0.3. During an update both
+servers use the same claim, and the old one accepts writes until the new
+pod is Ready. That now includes the time the new server needs to load the
+append-only file, and repeated startup failures prolong it further. Items
+written to the old server after the new one has read the file can be lost.
+
+- RCP-589: Startup and readiness of `valkey` MUST run `valkey-cli -e ping`
+  as the ACL user `default`. The client MUST receive the password from
+  `valkey-auth` through its environment. The password MUST stay out of
+  command arguments. Startup MUST allow 60 failures. Liveness MUST check
+  the TCP port independently of authentication.
+
+  - Test: `check valkey --level deploys`, `valkey/tests/smoke`
+  - Since: Valkey probe fix (unreleased)
+
 ## Verification
 
 - AC-10 (RCP-1, RCP-23, RCP-37 to RCP-39): `check lint` fails on a compose
@@ -498,6 +531,11 @@ recipe on Strimzi's operator, which becomes the chart recipe `strimzi`
   CI, its README names the kadet-hub/examples recipe it replaces, and
   `valkey.yml` names the chart file of its init script and has
   `valkey.yml.LICENSE`.
+
+- AC-538 (RCP-589): For both commands from the Deployment, the smoke test
+  gets `PONG` and exit zero with the Secret. Without the password file
+  variable it gets a nonzero exit status. With a wrong password it gets
+  `WRONGPASS` and a nonzero exit status.
 
 - AC-21 (RCP-23): `check`'s tests serve a chart repository on localhost.
   `check` takes the archive whose SHA-256 the `Source` line names, and

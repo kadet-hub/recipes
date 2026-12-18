@@ -1,12 +1,36 @@
 #!/usr/bin/env bash
-# What the chart's left-out test pod checks, and the kadet-hub/examples recipe
-# before it: Valkey answers PING as the ACL user default with the password
-# from the Secret, and a value written is read back.
+# RCP-589. Run the commands Kubernetes runs, including their exit checks.
 set -euo pipefail
-password=$(kubectl get secret valkey-auth -o jsonpath='{.data.default-password}' | base64 -d)
-cli() { kubectl exec deployment/valkey -c valkey -- valkey-cli --no-auth-warning --user default --pass "$password" "$@"; }
-[[ $(cli ping) == PONG ]]
-[[ $(kubectl exec deployment/valkey -c valkey -- valkey-cli ping) == NOAUTH* ]]
-cli set smoke ok >/dev/null
-[[ $(cli get smoke) == ok ]]
-echo "PING, SET and GET as user default, PING without password refused"
+server=$(kubectl get deployment valkey -o json |
+  jq -ec '.spec.template.spec.containers[] | select(.name == "valkey")')
+run=(kubectl exec deployment/valkey -c valkey --)
+
+for probe in startupProbe readinessProbe; do
+  mapfile -d '' -t command < <(jq -j --arg probe "$probe" '.[$probe].exec.command[] | ., "\u0000"' <<<"$server")
+  (( ${#command[@]} )) || { echo "$probe has no command" >&2; exit 1; }
+  reply=$("${run[@]}" "${command[@]}" 2>&1)
+  [[ $reply == PONG ]] || { echo "$probe expected PONG, got $reply" >&2; exit 1; }
+
+  if reply=$("${run[@]}" env -u VALKEY_PASSWORD_FILE "${command[@]}" 2>&1); then
+    echo "$probe succeeded without a password" >&2
+    exit 1
+  fi
+  [[ $reply != *PONG* ]]
+
+  # Feed a wrong password on stdin without changing the Secret or the ACL.
+  if reply=$(printf %s wrong | kubectl exec -i deployment/valkey -c valkey -- \
+    env VALKEY_PASSWORD_FILE=/dev/stdin "${command[@]}" 2>&1); then
+    echo "$probe succeeded with a wrong password" >&2
+    exit 1
+  fi
+  [[ $reply == *WRONGPASS* && $reply != *PONG* ]]
+done
+jq -e '.livenessProbe.tcpSocket.port == "tcp"' <<<"$server" >/dev/null
+
+kubectl exec -i deployment/valkey -c valkey -- sh -e <<'EOF'
+  VALKEYCLI_AUTH=$(cat "$VALKEY_PASSWORD_FILE")
+  export VALKEYCLI_AUTH
+  valkey-cli -e set smoke ok >/dev/null
+  test "$(valkey-cli -e get smoke)" = ok
+EOF
+echo "Startup and readiness require the default password. SET and GET passed."
