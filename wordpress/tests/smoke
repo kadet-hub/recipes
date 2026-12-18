@@ -6,7 +6,7 @@
 # restarted. After key rotation and a rollout, the old cookie must fail.
 set -euo pipefail
 url=http://wordpress
-user="admin"
+user=admin
 password=smoke-admin-password
 marker=smoke-post-kept-in-mariadb
 image=$(kubectl get statefulset wordpress -o jsonpath='{.spec.template.spec.containers[?(@.name=="wordpress")].image}')
@@ -55,11 +55,9 @@ login() {
     --data-urlencode log="$user" --data-urlencode pwd="$1" --data-urlencode testcookie=1 "$url/wp-login.php"
 }
 status=$(login wrong-password)
-[[ $status == 200 ]] || fail "a wrong password got $status"
-if run grep -q wordpress_logged_in_ /tmp/jar; then fail "a wrong password got a session"; fi
+[[ $status == 200 ]] && ! run grep -q wordpress_logged_in_ /tmp/jar || fail "a wrong password got $status and a session"
 status=$(login "$password")
-[[ $status == 302 ]] || fail "the login got $status"
-run grep -q wordpress_logged_in_ /tmp/jar || fail "the login got no session"
+[[ $status == 302 ]] && run grep -q wordpress_logged_in_ /tmp/jar || fail "the login got $status and no session"
 
 post=$(jq -nc --arg m "$marker" '{title: "Smoke", content: $m, status: "publish"}' |
   rest -H 'Content-Type: application/json' --data @- "$url/?rest_route=/wp/v2/posts")

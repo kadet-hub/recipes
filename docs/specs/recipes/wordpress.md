@@ -236,6 +236,13 @@ and the README directs the operator to finish the installation through
 a port forward before exposing the Service. A ready pod can still serve
 the installer (DEC-114).
 
+During installation WordPress requests the first post at the site URL to
+test pretty permalinks (`wp_install_maybe_enable_pretty_permalinks`). The
+forwarded port is on the operator's machine. On kind the request from
+the pod failed, so WordPress left `permalink_structure` empty and used
+`?p=1` for the first post. The README tells the operator to choose a
+permalink structure before changing the site URLs.
+
 - RCP-180: `wordpress` MUST run `docker.io/library/wordpress` with the tag
   of DEC-111, pinned to its index, as the StatefulSet `wordpress` with the
   user `www-data`, UID 33, the sysctl and the profile of DEC-113. It MUST
@@ -246,7 +253,7 @@ the installer (DEC-114).
   and set a memory limit as described under Resources.
 
   - Test: manual: inspect the compiled StatefulSet for resources; `check lint`; CI `check` job, report lines `image` and `smoke`
-  - Since: #88
+  - Since: #88, #261
 
 - RCP-181: `wordpress` MUST include `recipes.mariadb` and connect to the
   Service `mariadb` with the database and user of `applications.mariadb`
@@ -291,7 +298,7 @@ the installer (DEC-114).
   the entrypoint had written new random keys.
 
   - Test: CI `check` job, report line `smoke`
-  - Since: #88
+  - Since: #88, #261
 
 - RCP-184: Renovate MUST NOT need a release timestamp for the image of
   `wordpress`.

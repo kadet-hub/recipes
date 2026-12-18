@@ -76,6 +76,27 @@ password with which WordPress connects as the user `app`, and
 backend of your choice. Without them the compile stops with
 `Interpolation key 'applications.wordpress.auth_key' not found`.
 
+## Install WordPress before exposing the Service
+
+A ready pod can still serve the installer. The first visitor can claim
+the site by creating the admin account. Keep the Service private and
+restrict access from other pods until you finish the installation.
+In the site's namespace, start a port forward.
+
+```sh
+kubectl port-forward service/wordpress 8080:80
+```
+
+Open `/wp-admin/install.php` on local port 8080. Name the site and create
+the admin account. WordPress records the URL you used for installation.
+The installer leaves plain links such as `?p=1`, so choose your preferred
+format under Settings > Permalinks.
+Before you publish the site, set WordPress Address and Site Address
+under Settings > General to the URLs visitors will use. Stop the port
+forward and expose the Service through your target's Ingress or route.
+`wp-config.php` turns on HTTPS when a proxy sends
+`X-Forwarded-Proto: https`.
+
 ## Rotate the keys and salts
 
 WordPress reads the eight values from the pod's environment. Updating
@@ -106,12 +127,8 @@ the login page. Everyone has to sign in again.
 The tag names the PHP version, and Renovate keeps it. Pick another PHP
 version with a tag such as `7.1.4-php8.4-apache` when a plugin needs it.
 
-WordPress requests 100m CPU and 256Mi of memory, with a 1Gi memory
-limit. On kind, it averaged 64m CPU at two front page requests per
-second and used up to 198 MiB. Two simultaneous uploads of 12 and 24
-megapixel photos used up to 764 MiB. The init container requests 50m CPU
-and 16Mi of memory, with a 32Mi memory limit. See the
-[measurements](../docs/specs/recipes/wordpress.md#resources).
+WordPress has a 1Gi memory limit. Two simultaneous photo uploads
+used up to 764 MiB in the [load test](../docs/specs/recipes/wordpress.md#resources).
 
 Exceeding the memory limit can cause an OOM kill. Kubernetes then restarts
 the container, and the site is unavailable until its only pod is ready
@@ -140,25 +157,6 @@ The database update is manual. Even when the front page works, open
 `/wp-admin/` after the rollout. If you see `Database Update Required`,
 run the update there. Wait for `Update Complete` and check that the
 dashboard opens.
-
-## Install WordPress before exposing the Service
-
-A ready pod can still serve the installer. The first visitor can claim
-the site by creating the admin account. Keep the Service private and
-restrict access from other pods until you finish the installation.
-In the site's namespace, start a port forward.
-
-```sh
-kubectl port-forward service/wordpress 8080:80
-```
-
-Open `/wp-admin/install.php` on local port 8080. Name the site and create
-the admin account. WordPress records the URL you used for installation.
-Before you publish the site, set WordPress Address and Site Address
-under Settings > General to the URLs visitors will use. Stop the port
-forward and expose the Service through your target's Ingress or route.
-`wp-config.php` turns on HTTPS when a proxy sends
-`X-Forwarded-Proto: https`.
 
 ## Pod security and readiness
 
