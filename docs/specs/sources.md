@@ -529,9 +529,13 @@ so its README stops the chart's pod first and accepts a short outage.
   - Test: `check valkey --level deploys`, `valkey/tests/smoke`
   - Since: https://github.com/kadet-hub/recipes/pull/262
 
-- RCP-590: The `valkey` Deployment MUST use the `Recreate` update strategy.
+- RCP-590: The `valkey` Deployment MUST use the `Recreate` strategy from
+  `components.valkey.update_strategy.type`. Recipes that include `valkey`
+  MUST also render its Deployment with `Recreate`.
 
-  - Test: `check valkey --level deploys`, manual: AC-539
+  - Test: `check valkey --level deploys`, manual: AC-539 and `kapitan compile`
+    with each parent recipe's `tests/target.yml`. Check that `Deployment/valkey`
+    has `spec.strategy.type: Recreate`.
   - Since: this change
 
 - RCP-591: The steps in `valkey/README.md` that replace a Helm release MUST
