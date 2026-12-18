@@ -145,11 +145,12 @@ objects differ only in their selector scheme: the Deployment and the Service
 select on `name`, the chart on `app.kubernetes.io/name` and `instance`. Both
 select the same pods. The chart binds no role.
 
-`tests/values.yaml` sets the chart's custom probes and password file
-mount. `tests/smoke` runs both commands from the Deployment. It checks for
-PONG and exit zero with the mounted key, a nonzero exit without the
-password file variable, and `WRONGPASS` with a nonzero exit for a wrong
-password. It also checks the liveness port and writes and reads a value.
+`tests/values.yaml` sets the chart's custom probes, password file mount
+and the `Recreate` strategy. `tests/smoke` runs both probe commands from
+the Deployment. It checks for PONG and exit zero with the mounted key, a
+nonzero exit without the password file variable, and `WRONGPASS` with a
+nonzero exit for a wrong password. It also checks the liveness port and
+writes and reads a value.
 
 ## Replacing a Helm release
 
