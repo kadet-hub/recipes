@@ -26,7 +26,7 @@ Moving from it changes these objects:
 | `--appendonly yes` as an argument | `appendonly yes` in `applications.valkey.config` |
 | UID and GID 999 | UID and GID 1000, as the chart sets them |
 | password ref with the `base64` backend in the class | password set by the target, with the ref backend of your choice |
-| TCP readiness and liveness probes | `valkey-cli ping` as startup and liveness probe, no readiness probe |
+| TCP readiness and liveness probes | Authenticated PING for startup and readiness, TCP for liveness |
 
 The data of the StatefulSet's claim `data-valkey-0` is not moved. Copy it
 into the new claim before deleting the old one.
@@ -82,6 +82,37 @@ Any list set in the target is appended to the recipe's list. To replace
 one, set the key to `~` in a class included after the recipe and the new
 list in the target.
 
+## Health checks
+
+The upstream Helm chart 0.12.0 runs `valkey-cli ping` for startup and
+liveness by default. It leaves readiness off. With authentication enabled,
+the command prints `NOAUTH Authentication required.` and exits zero.
+Kubernetes counts that as success.
+
+The recipe runs `valkey-cli -e ping` for startup and readiness. Each probe
+reads the mounted key `default-password` of Secret `valkey-auth` and passes
+it to the client in `VALKEYCLI_AUTH`. The password stays out of the command
+line. The client exits nonzero on a server error.
+
+The Service sends traffic to the pod only after the default user can log
+in and run PING. PING does not test write access or other ACL users.
+Liveness checks only that the TCP port accepts connections. A bad password
+can keep a running pod out of service without triggering a liveness
+restart. Repeated startup failures can still restart the container.
+
+## Updating from 1.0.3
+
+Expect one pod replacement and a brief interruption. With `Recreate`,
+the old server stops before the new one opens the same claim. With the
+default `appendonly yes`, Valkey reloads the queue from that claim.
+Keep the claim. If you rotate the password, restart the pod so the init
+script and probes read the new key.
+
+This also applies to the 13 recipes that include Valkey. A published
+version of Immich or another parent keeps its pinned Valkey digest.
+After the Valkey release, the maintainer tags a new parent release that
+includes it. Update the parent pin to pick up the fix.
+
 ## Left out
 
 The chart's test pod runs only inside `helm test`. `tests/smoke` checks the
@@ -96,9 +127,11 @@ objects differ only in their selector scheme: the Deployment and the Service
 select on `name`, the chart on `app.kubernetes.io/name` and `instance`. Both
 select the same pods. The chart binds no role.
 
-`tests/smoke` sends PING, SET and GET as the user `default` with the
-password from the Secret, and expects PING without a password to be
-refused.
+`tests/values.yaml` sets the chart's custom probes, password file mount
+and deployment strategy. `tests/smoke` runs both commands from the
+Deployment. It checks for PONG and exit zero with the mounted key, then
+an authentication error and a nonzero exit with the password missing or
+wrong. It also checks the liveness port and writes and reads a value.
 
 ## Replacing a Helm release
 

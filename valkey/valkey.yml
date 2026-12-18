@@ -3,11 +3,15 @@ parameters:
     valkey:
       application: valkey
       image: docker.io/valkey/valkey:9.1.2@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+      # Only one server may write the append-only file on the claim.
+      update_strategy:
+        type: Recreate
       command:
         - valkey-server
       args:
         config: /data/conf/valkey.conf
       env:
+        VALKEY_PASSWORD_FILE: /run/valkey-password
         VALKEY_LOG_LEVEL: notice
       ports:
         tcp:
@@ -18,14 +22,22 @@ parameters:
         startup:
           type: command
           command:
-            - valkey-cli
-            - ping
+            - sh
+            - -ec
+            - |-
+              if [ -n "$VALKEY_PASSWORD_FILE" ]; then
+                VALKEYCLI_AUTH=$(cat "$VALKEY_PASSWORD_FILE")
+                export VALKEYCLI_AUTH
+              fi
+              exec valkey-cli -e ping
+          timeout_seconds: 1
+        readiness:
+          type: command
+          command: ${components.valkey.healthcheck.startup.command}
           timeout_seconds: 1
         liveness:
-          type: command
-          command:
-            - valkey-cli
-            - ping
+          type: tcp
+          port: tcp
           timeout_seconds: 1
       resources:
         requests:
@@ -80,11 +92,22 @@ parameters:
             valkey-auth-secret:
               mount_path: /valkey-auth-secret
               read_only: true
+            # The chart adds extraVolumeMounts to both containers.
+            probe-password:
+              volume: valkey-auth-secret
+              mount_path: /run/valkey-password
+              sub_path: default-password
+              read_only: true
       volume_mounts:
         valkey-data:
           mount_path: /data
         valkey-acl:
           mount_path: /etc/valkey
+        probe-password:
+          volume: valkey-auth-secret
+          mount_path: /run/valkey-password
+          sub_path: default-password
+          read_only: true
       volumes:
         scripts:
           configMap:
