@@ -56,6 +56,7 @@ your choice. Without it the compile stops with
 
 | Chart value | Inventory |
 |---|---|
+| `deploymentStrategy` | `components.valkey.update_strategy.type` |
 | `image.tag` | `components.valkey.image`, tag and digest |
 | `auth.aclUsers.default.password` | `applications.valkey.password` |
 | `valkeyConfig` | `applications.valkey.config` |
@@ -94,6 +95,12 @@ reads the mounted key `default-password` of Secret `valkey-auth` and passes
 it to the client in `VALKEYCLI_AUTH`. The password stays out of the command
 line. The client exits nonzero on a server error.
 
+Readiness uses the startup command. If your target overrides
+`env.VALKEY_PASSWORD_FILE` or `healthcheck.startup.command` under
+`components.valkey`, it also changes how the readiness probe logs in.
+Keep the path in sync with the mount for `default-password`. If you
+replace either command, make sure it fails when login fails.
+
 The Service sends traffic to the pod only after the default user can log
 in and run PING. PING does not test write access or other ACL users.
 Liveness checks only that the TCP port accepts connections. A bad password
@@ -109,27 +116,20 @@ data needs longer, raise
 
 ## Updating from 1.0.3
 
-The update replaces the pod. As in 1.0.3, the Deployment starts the new
-pod before it stops the old one, and both servers use the same claim. The
-old server keeps accepting writes until the new pod is Ready. In 1.0.3 the
-new pod could count as Ready while it was still loading the append-only
-file. Now it has to finish loading first, so a large file makes the overlap
-longer. If startup keeps failing, the overlap lasts until you fix the cause
-or roll back.
+Plan for a short outage. With the `Recreate` strategy, Kubernetes stops
+the old pod before it starts the new one. Clients lose their connections
+and cannot reconnect through the Service until the new pod is ready.
 
-The new server reads the append-only file when it starts. Items written to
-the old server after that can be lost. To avoid this, stop the clients that
-write to Valkey before the update and start them again once the old pod has
-stopped.
+Keep the existing claim. The new server loads the append-only file from
+that claim. A large file can extend the outage. In 1.0.3, the rolling
+update let the old server accept writes after the new server had read
+the file. Those writes could be lost.
 
-Keep the claim, because the new server loads its data from there. If you
-rotate the password, restart the pod so the init script and probes read
-the new key.
+If you rotate the password, restart the pod so the init script and probes
+read the new key.
 
-This also applies to the 13 recipes that include Valkey. A published
-version of Immich or another parent keeps its pinned Valkey digest.
-After the Valkey release, the maintainer tags a new parent release that
-includes it. Update the parent pin to pick up the fix.
+Recipes that include Valkey, such as Immich, pin it by digest. To pick
+up the fix, update your parent recipe pin to a release that includes it.
 
 ## Left out
 
