@@ -161,12 +161,30 @@ would write to the same claim, and writes to the old one could be lost.
 
 These steps were run once on kind with Kubernetes 1.37.0, for a release
 named `valkey` that helm 4.3.3 installed from chart 0.12.0 with
-`tests/values.yaml`. The claim and the queued items were kept. A release
-without `appendonly yes` was not tested.
+`tests/values.yaml`, so with `appendonly yes` and a claim of 8Gi. The claim
+and the queued items were kept. Other settings were not tested.
 
-Set `applications.valkey.password` to the release's password so clients can
-log in again. Run the commands in the release's namespace, and keep the
-claim `valkey`.
+Before you stop anything, compare the release with your target:
+
+- `applications.valkey.password` must be the release's password, so clients
+  can log in again.
+- The data must be on the claim `valkey`, without `dataStorage.subPath`. The
+  recipe mounts the root of that claim. Keep the claim during the switch.
+- `components.valkey.persistent_volume_claims.valkey.storage` must be the
+  size the claim requests. The recipe's default is 8Gi. Kubernetes rejects a
+  smaller size, and by then the old Deployment is gone.
+- `applications.valkey.config` must have the persistence settings of the
+  release's `valkeyConfig`. If the release does not set `appendonly yes`,
+  set `appendonly no` explicitly, because the recipe's default is
+  `appendonly yes`.
+
+The chart leaves `valkeyConfig` empty by default, so such a release keeps its
+data only in the snapshot `dump.rdb`. With `appendonly yes`, Valkey 9.1.2
+loads only the append-only file at startup. If there is none, it ignores
+`dump.rdb`, starts empty and still becomes ready. A later snapshot can then
+overwrite the old `dump.rdb`.
+
+Run the commands in the release's namespace.
 
 1. Stop the chart's pod and wait until it is gone:
 
