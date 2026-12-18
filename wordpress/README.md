@@ -106,11 +106,26 @@ the login page. Everyone has to sign in again.
 The tag names the PHP version, and Renovate keeps it. Pick another PHP
 version with a tag such as `7.1.4-php8.4-apache` when a plugin needs it.
 
-WordPress requests 100m CPU and 256Mi of memory, with a 512Mi memory
+WordPress requests 100m CPU and 256Mi of memory, with a 1Gi memory
 limit. On kind, it averaged 64m CPU at two front page requests per
-second and used up to 198 MiB. The init container requests 50m CPU and
-16Mi of memory, with a 32Mi memory limit. See the
+second and used up to 198 MiB. Two simultaneous uploads of 12 and 24
+megapixel photos used up to 764 MiB. The init container requests 50m CPU
+and 16Mi of memory, with a 32Mi memory limit. See the
 [measurements](../docs/specs/recipes/wordpress.md#resources).
+
+Exceeding the memory limit can cause an OOM kill. Kubernetes then restarts
+the container, and the site is unavailable until its only pod is ready
+again. Raise the limit for larger or more simultaneous uploads, or for
+more visitors at once:
+
+```yaml
+parameters:
+  components:
+    wordpress:
+      resources:
+        limits:
+          memory: 2Gi
+```
 
 ## Upgrade WordPress
 

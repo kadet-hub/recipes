@@ -74,7 +74,7 @@ parameters:
           cpu: 100m
           memory: 256Mi
         limits:
-          memory: 512Mi
+          memory: 1Gi
       # WordPress with its options from the database, at the generator's
       # default period, timeout and threshold.
       healthcheck:

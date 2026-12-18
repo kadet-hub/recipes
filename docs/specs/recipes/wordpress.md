@@ -133,12 +133,34 @@ by the end of the idle period and 198 MiB by the end of the run, rounded
 up. The measurements use the change in `usage_usec` in the container's
 cgroup v2 `cpu.stat` and the high water mark in `memory.peak`.
 
-The requests of 100m and 256Mi leave room above that load. The memory
-limit of 512Mi allows for more concurrent PHP requests. The init container
-`wp-content` runs only at startup. Sampling its cgroup every 10 ms during
-directory creation caught 28 ms of CPU time and a peak of 6 MiB, rounded
-up. It requests 50m and 16Mi with a memory limit of 32Mi. Neither
-container has a CPU limit, as in `mariadb`.
+Concurrent load was measured on a single kind node with the same versions
+and without a memory limit on the WordPress container. Each run started
+with a fresh WordPress pod on the installed site. The peaks are
+`memory.peak` of the container, rounded up.
+
+| Load | Peak memory |
+|---|---|
+| 10 clients fetching the front page repeatedly for 10 seconds | 310 MiB |
+| 25 clients fetching the front page repeatedly for 10 seconds | 442 MiB |
+| two simultaneous uploads of JPEG photos, 4000x3000 and 6000x4000, through the REST API | 764 MiB |
+
+All 1999 and 3513 front page requests returned 200. Both uploads returned
+201 and generated thumbnails. There were no OOM kills. The uploads
+directory existed before the measured pair. An earlier pair is excluded
+because one of its requests failed while creating that directory.
+
+The requests of 100m and 256Mi leave room above the light load of two
+requests per second. The memory limit of 1Gi leaves 260 MiB above the
+highest measured peak. Larger photos, more simultaneous uploads or plugins
+can need more. Exceeding the limit can cause an OOM kill. Kubernetes then
+restarts the container, and the site with its single replica is
+unavailable until the pod is ready again. A target raises the limit with
+`components.wordpress.resources.limits.memory`, for example to `2Gi`.
+
+The init container `wp-content` runs only at startup. Sampling its cgroup
+every 10 ms during directory creation caught 28 ms of CPU time and a peak
+of 6 MiB, rounded up. It requests 50m and 16Mi with a memory limit of
+32Mi. Neither container has a CPU limit, as in `mariadb`.
 
 ## Pod Security
 
