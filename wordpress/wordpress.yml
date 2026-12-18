@@ -69,6 +69,12 @@ parameters:
       ports:
         http:
           service_port: 80
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 1Gi
       # WordPress with its options from the database, at the generator's
       # default period, timeout and threshold.
       healthcheck:
@@ -85,6 +91,12 @@ parameters:
             - mkdir
             - -p
             - /data/wp-content
+          resources:
+            requests:
+              cpu: 50m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
           volume_mounts:
             data:
               mount_path: /data

@@ -3,7 +3,7 @@
 # WordPress image and through the Service wordpress on port 80 the
 # installation, a login, a post through the REST API read on its permalink
 # and a PNG uploaded and fetched, and all three again after wordpress-0
-# restarted.
+# restarted. After key rotation and a rollout, the old cookie must fail.
 set -euo pipefail
 url=http://wordpress
 user=admin
@@ -82,5 +82,21 @@ check "after the restart"
 # The new pod signs cookies with the same keys only when they come from the Secret.
 name=$(rest "$url/?rest_route=/wp/v2/users/me" | jq -r .slug) || fail "the session ended with the restart"
 [[ $name == "$user" ]] || fail "/wp/v2/users/me is $name"
+
+# Use the same cookie jar before and after the rollout. A change to the
+# Secret alone leaves the running pod's environment untouched.
+dashboard() {
+  run curl -sS -b /tmp/jar -o /dev/null -w '%{http_code} %{redirect_url}' "$url/wp-admin/"
+}
+[[ $(dashboard) == "200 "* ]] || fail "the login cannot open the dashboard before key rotation"
+kubectl get secret wordpress -o json |
+  jq '.data |= with_entries(.value = ("rotated-" + .key | @base64))' |
+  kubectl replace -f - >/dev/null
+kubectl rollout restart statefulset/wordpress >/dev/null
+kubectl rollout status statefulset/wordpress --timeout=300s >/dev/null
+reachable
+result=$(dashboard)
+[[ $result == "302 $url/wp-login.php?"* ]] || fail "old session after key rotation: $result"
+
 # check reports the last line.
-echo "WordPress $version installed through the Service wordpress, published $link and served $src, both again after wordpress-0 restarted, with the session of $user. The pods pass Pod Security restricted."
+echo "WordPress $version served the post and PNG after restart. The session survived the restart and failed after key rotation and a second restart. The pods pass Pod Security restricted."
