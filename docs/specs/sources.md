@@ -486,7 +486,7 @@ recipe on Strimzi's operator, which becomes the chart recipe `strimzi`
   - Test: manual: review
   - Since: #10
 
-### Valkey probes
+### Valkey probes and updates
 
 DEC-496: The Valkey chart 0.12.0 checks startup and liveness with
 `valkey-cli ping`. With ACL authentication the server replies
@@ -504,11 +504,14 @@ append-only file, so startup now fails during the load. At the default
 period of 10 seconds, 60 failures allow about ten minutes. After that the
 kubelet restarts the container and the load begins again.
 
-The Deployment keeps the rolling update of 1.0.3. During an update both
-servers use the same claim, and the old one accepts writes until the new
-pod is Ready. That now includes the time the new server needs to load the
-append-only file, and repeated startup failures prolong it further. Items
-written to the old server after the new one has read the file can be lost.
+With the rolling update in 1.0.3, both Valkey servers could write to the
+same claim. The new server could miss writes that the old server accepted
+after the new one had read the append-only file.
+
+With `Recreate`, Kubernetes stops the old pod before it starts the new one.
+Clients lose their connections and cannot reconnect through the Service
+until the new pod is ready. Loading a large append-only file can prolong
+the outage.
 
 - RCP-589: Startup and readiness of `valkey` MUST run `valkey-cli -e ping`
   as the ACL user `default`. The client MUST receive the password from
@@ -517,7 +520,12 @@ written to the old server after the new one has read the file can be lost.
   the TCP port independently of authentication.
 
   - Test: `check valkey --level deploys`, `valkey/tests/smoke`
-  - Since: Valkey probe fix (unreleased)
+  - Since: https://github.com/kadet-hub/recipes/pull/262
+
+- RCP-590: The `valkey` Deployment MUST use the `Recreate` update strategy.
+
+  - Test: `check valkey --level deploys`, manual: AC-539
+  - Since: this change
 
 ## Verification
 
@@ -536,6 +544,11 @@ written to the old server after the new one has read the file can be lost.
   gets `PONG` and exit zero with the Secret. Without the password file
   variable it gets a nonzero exit status. With a wrong password it gets
   `WRONGPASS` and a nonzero exit status.
+
+- AC-539 (RCP-590): On kind, queue items in Valkey 1.0.3 and update the
+  recipe. Check that the old server container finished before the new one
+  started, that the claim UID stayed the same and that the new server
+  returns the queued items in order.
 
 - AC-21 (RCP-23): `check`'s tests serve a chart repository on localhost.
   `check` takes the archive whose SHA-256 the `Source` line names, and
