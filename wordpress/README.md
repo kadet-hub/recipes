@@ -68,16 +68,28 @@ The eight keys and salts of `wp-config.php` must be set:
 `applications.wordpress.logged_in_salt` and
 `applications.wordpress.nonce_salt`. Each is a long random string, such as the values that
 `https://api.wordpress.org/secret-key/1.1/salt/` generates. WordPress
-signs its login cookies with them, so a change logs every user out. The
-included recipe `mariadb` requires `applications.mariadb.password`, the
+signs its login cookies with them.
+
+The included recipe `mariadb` requires `applications.mariadb.password`, the
 password with which WordPress connects as the user `app`, and
 `applications.mariadb.root_password`. Set all of them as refs with the
 backend of your choice. Without them the compile stops with
 `Interpolation key 'applications.wordpress.auth_key' not found`.
 
-The recipe does not install WordPress. The first visitor of
-`/wp-admin/install.php` names the site and creates the admin account, so
-install it before the Service is reachable by others.
+## Rotate the keys and salts
+
+WordPress reads the eight values from the pod's environment. Updating
+the Secret alone leaves existing sessions valid. Keep a browser signed
+in to the dashboard. Replace all eight values, compile the target and
+apply the manifests. Then run these commands in the site's namespace.
+
+```sh
+kubectl rollout restart statefulset/wordpress
+kubectl rollout status statefulset/wordpress
+```
+
+Open `/wp-admin/` again in the same browser. WordPress must send you to
+the login page. Everyone has to sign in again.
 
 ## Settings
 
@@ -85,7 +97,8 @@ install it before the Service is reachable by others.
 |---|---|
 | WordPress and PHP version | `components.wordpress.image`, tag and digest |
 | `wp-content` volume size, 8Gi | `components.wordpress.volume_claims.data.spec.resources.requests.storage` |
-| resources | `components.wordpress.resources` |
+| WordPress resources | `components.wordpress.resources` |
+| init container resources | `components.wordpress.init_containers.wp-content.resources` |
 | further `wp-config.php` settings, such as `WP_HOME` | `components.wordpress.env.WORDPRESS_CONFIG_EXTRA`, PHP that `wp-config.php` runs |
 | table prefix, `wp_` | `components.wordpress.env.WORDPRESS_TABLE_PREFIX` |
 | database, its user and both passwords | the settings of `mariadb` |
@@ -93,17 +106,46 @@ install it before the Service is reachable by others.
 The tag names the PHP version, and Renovate keeps it. Pick another PHP
 version with a tag such as `7.1.4-php8.4-apache` when a plugin needs it.
 
+WordPress requests 100m CPU and 256Mi of memory, with a 512Mi memory
+limit. On kind, it averaged 64m CPU at two front page requests per
+second and used up to 198 MiB. The init container requests 50m CPU and
+16Mi of memory, with a 32Mi memory limit. See the
+[measurements](../docs/specs/recipes/wordpress.md#resources).
+
+## Upgrade WordPress
+
 The core files come from the image at every start of the pod, and
 `wp-config.php` from the environment. Only `wp-content`, with uploads,
 plugins and themes, lives on the claim. WordPress's automatic core updates
 are on, as in the image, but they write into the container and are lost
-with the pod. A new WordPress version comes with the image tag. After it,
-open `/wp-admin/` once if WordPress asks to update its database.
+with the pod. To upgrade, change the image tag and digest, compile the
+target and apply the manifests.
 
-The site URL is the URL the installation was opened at. Exposing the
-Service, such as with an Ingress or a route, is left to the target.
+The database update is manual. Even when the front page works, open
+`/wp-admin/` after the rollout. If you see `Database Update Required`,
+run the update there. Wait for `Update Complete` and check that the
+dashboard opens.
+
+## Install WordPress before exposing the Service
+
+A ready pod can still serve the installer. The first visitor can claim
+the site by creating the admin account. Keep the Service private and
+restrict access from other pods until you finish the installation.
+In the site's namespace, start a port forward.
+
+```sh
+kubectl port-forward service/wordpress 8080:80
+```
+
+Open `/wp-admin/install.php` on local port 8080. Name the site and create
+the admin account. WordPress records the URL you used for installation.
+Before you publish the site, set WordPress Address and Site Address
+under Settings > General to the URLs visitors will use. Stop the port
+forward and expose the Service through your target's Ingress or route.
 `wp-config.php` turns on HTTPS when a proxy sends
 `X-Forwarded-Proto: https`.
+
+## Pod security and readiness
 
 The pod runs as the image's user `www-data`, UID 33, and passes Pod
 Security `restricted`. Apache binds port 80 as that user because the pod
@@ -132,4 +174,5 @@ API with the login's cookie it publishes a post, which it reads without
 the session on its permalink, and uploads a PNG, which it fetches byte for
 byte. It deletes the pod `wordpress-0` and reads the post and the PNG again
 once the new pod is ready, and reaches `/wp/v2/users/me` with the same
-session.
+session. It replaces the eight keys and salts in the Secret and restarts
+the StatefulSet. The old session must now redirect to the login page.
