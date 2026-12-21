@@ -5,7 +5,7 @@ replica with its admin account, rendered by the kadet-hub `kubernetes`
 generator 1.18.0 from Forgejo's Helm chart 17.3.2. The included recipe
 `postgresql` is the database.
 
-Source: `oci://code.forgejo.org/forgejo-helm/forgejo:17.3.2@sha256:73accaef0604d6e701a7b141e71a8b9a007c1475807240403d8bca0aeda24b74`
+Source: `oci://code.forgejo.org/forgejo-helm/forgejo:17.3.5@sha256:14f3dbbda6c1a810a0f6245d75f16f8339dbc689e6988f904ec0868842bd133b`
 
 Level: `deploys`
 
