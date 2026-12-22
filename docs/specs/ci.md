@@ -239,8 +239,7 @@ free for this public repository.
   recipe and `convert` did not succeed.
 
   A skipped job there means the run left out a proof it needed, for
-  example after an edit of an `if:`. `version` runs on pull requests only,
-  so its skip passes.
+  example after an edit of an `if:`.
 
   - Test: CI `ci` job; manual: workflow review
   - Since: #181
