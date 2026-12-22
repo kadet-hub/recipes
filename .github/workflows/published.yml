@@ -1,0 +1,45 @@
+name: published
+
+# Fails while main is ahead of what users get from the registry (RCP-597).
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  published:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download -R kadet-hub/registry -p index.json -D "$RUNNER_TEMP"
+      - id: compare
+        run: |
+          set -euo pipefail
+          # Each recipe's newest version that is not yanked, as {key: version, value: its record}.
+          newest='.recipes | map_values(to_entries | map(select(.value.yanked | not))
+            | max_by(.key | split(".") | map(tonumber)) | select(.))'
+          {
+            for init in */init.yml; do
+              name=${init%/init.yml}
+              published=$(jq -r --arg name "$name" "$newest"' | .[$name] // empty | "\(.key) \(.value.source.sha)"' "$RUNNER_TEMP/index.json")
+              if [[ -z $published ]]; then
+                echo "- $name: no published version"
+              elif ! git diff --quiet "${published#* }" HEAD -- "$name" ":!$name/tests"; then
+                echo "- $name: main has changes that ${published% *} lacks"
+              fi
+            done
+            jq -r "$newest"' | . as $new | to_entries[] | "\(.key): \(.value.key)" as $recipe | .value.value.includes[]?
+              | select(.version != $new[.name].key)
+              | "- \($recipe) includes \(.name) \(.version), the newest is \($new[.name].key)"' "$RUNNER_TEMP/index.json"
+          } | tee "$GITHUB_STEP_SUMMARY"
+          [[ ! -s $GITHUB_STEP_SUMMARY ]]
