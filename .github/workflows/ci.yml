@@ -49,6 +49,7 @@ jobs:
   # The recipes this run checks, each at the level its README states, with the
   # recipes that include or require a changed one (RCP-13, RCP-13a, RCP-28, RCP-50 to RCP-50b).
   select:
+    needs: version # RCP-406a
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -245,8 +246,8 @@ jobs:
           ./zizmor --format plain .github
 
   # A change under check/, outside its tests, raises check's VERSION (RCP-406).
+  # It succeeds on other events: a skipped job would skip every job behind select (RCP-406a).
   version:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -255,7 +256,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - run: |
+      - if: github.event_name == 'pull_request'
+        run: |
           set -euo pipefail
           # HEAD is the merge commit and HEAD^1 the base.
           if git diff --quiet HEAD^1 HEAD -- check ':!check/tests'; then exit 0; fi
