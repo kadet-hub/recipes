@@ -155,6 +155,7 @@ rules themselves it links the requirements of this spec.
 | `check/pyproject.toml`, `check/uv.lock` | Kapitan 0.36.3, omegaconf 2.4.0.dev4, PyYAML; pip-audit in the group `audit` (RCP-68); the entry point `kadet-convert` ([converter.md](converter.md)) |
 | `.github/workflows/ci.yml` | RCP-13, RCP-20, RCP-28, RCP-68, RCP-70, RCP-406, RCP-423, RCP-592 |
 | `.github/workflows/check.yml` | The `check` jobs of one Kubernetes minor: RCP-20, RCP-21, RCP-70, RCP-271, RCP-423, RCP-592 |
+| `.github/workflows/published.yml` | Whether `main` is published (RCP-597) |
 | `.github/workflows/request-review.yml` | requests `neat-bot` (RCP-57) |
 | `.github/ISSUE_TEMPLATE/recipe-request.yml` | Recipe requests, listed on kadet-hub.org/wanted/ (CAT-41 in kadet-hub/registry) |
 | Rulesets `tag creation`, `release tags` | RCP-31, applied with `gh api` |
