@@ -33,7 +33,7 @@ import yaml
 import compare
 import lint
 
-VERSION = "0.26.0"
+VERSION = "0.26.2"
 # kapicorp/kapitan master plus open pull requests, built by kadet-hub/kapitan
 # (RCP-24). Renovate moves the digest of the tag next (RCP-29).
 # renovate: datasource=docker depName=ghcr.io/kadet-hub/kapitan
@@ -755,7 +755,16 @@ def migrate(cluster, tgz, chart, objs, recipe, namespace, namespaces, prereqs, s
                         if any(r["kind"] == "Deployment" and r["name"] == name for r in rs["metadata"].get("ownerReferences") or [])]
             cluster.kubectl("delete", "deployment", name, "-n", ns, "--cascade=orphan")
         rest = [o for o in objs if o["kind"] != "Service"]
-        cluster.apply_for_real(rest, "--force-conflicts")
+        # RCP-595: without the CA, the API server rejects each request a new webhook configuration matches.
+        cas = {o["kind"]: json.loads(cluster.kubectl("get", o["kind"], o["metadata"]["name"], "-o", "json"))
+               ["webhooks"][0]["clientConfig"].get("caBundle") for o in leftovers if o["kind"].endswith("WebhookConfiguration")}
+        named = {(o["kind"], o["metadata"]["name"]) for o in chart}
+        first = copy.deepcopy(rest)
+        for o in first:
+            if cas.get(o["kind"]) and (o["kind"], o["metadata"]["name"]) not in named:
+                for webhook in o["webhooks"]:
+                    webhook["clientConfig"]["caBundle"] = cas[o["kind"]]
+        cluster.apply_for_real(first, "--force-conflicts")
         wait_rollouts(cluster, rest)
         cluster.apply([o for o in objs if o["kind"] == "Service"], "--force-conflicts")
         # helm 4 owns its fields as the manager helm; an apply as helm without them removes those only it set.

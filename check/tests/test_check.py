@@ -387,9 +387,11 @@ class Migrate(unittest.TestCase):
     """RCP-14: the steps of Migration in their order with tests/smoke before, during and after; RCP-14a."""
 
     CHART = [{**obj("Deployment", "web"), "spec": {"selector": {"matchLabels": {"app.kubernetes.io/name": "web"}}}},
-             obj("Service", "web"), obj("Role", "web:leader"), obj("PersistentVolumeClaim", "data")]
+             obj("Service", "web"), obj("Role", "web:leader"), obj("PersistentVolumeClaim", "data"),
+             obj("ValidatingWebhookConfiguration", "web")]
     RECIPE = [{**obj("Deployment", "web"), "spec": {"selector": {"matchLabels": {"name": "web"}}}},
-              obj("Service", "web"), obj("Role", "web-leader")]
+              obj("Service", "web"), obj("Role", "web-leader"),
+              {**obj("ValidatingWebhookConfiguration", "web-web"), "webhooks": [{"name": "web", "clientConfig": {}}]}]
 
     def migrate(self, failing_run=None, error=check.Failed("smoke failed"), labelled=(), smoke_wait=0.001, failing_step=None):
         self.steps, self.report, calls = [], [], []
@@ -401,6 +403,8 @@ class Migrate(unittest.TestCase):
             self.steps.append(" ".join(args) + (f" {names}" if names else ""))
             if args[:1] == (failing_step,):
                 raise check.Failed(f"kubectl {failing_step} failed")
+            if args[:2] == ("get", "ValidatingWebhookConfiguration"):
+                return json.dumps({"webhooks": [{"clientConfig": {"caBundle": "Y2E="}}]})
             return json.dumps(replicasets) if args[:2] == ("get", "replicasets") else ""
 
         def smoke(cluster, recipe):
@@ -412,7 +416,9 @@ class Migrate(unittest.TestCase):
 
         cluster = mock.Mock(kubeconfig=Path("/nonexistent"))
         cluster.kubectl.side_effect = kubectl
-        cluster.apply_for_real.side_effect = lambda objs, *f: self.steps.append(f"apply_for_real {[o['kind'] for o in objs]} {f}")
+        self.applied = []
+        cluster.apply_for_real.side_effect = lambda objs, *f: (
+            self.applied.extend(objs), self.steps.append(f"apply_for_real {[o['kind'] for o in objs]} {f}"))
         cluster.apply.side_effect = lambda objs, *f: self.steps.append(f"apply {[o['kind'] for o in objs]} {f}")
         for target in ("check.prepare", "check.install"):
             mock.patch(target).start()
@@ -432,20 +438,28 @@ class Migrate(unittest.TestCase):
             "delete secret -n nextcloud -l owner=helm,name=web",
             "get replicasets -n nextcloud -o json",
             "delete deployment web -n nextcloud --cascade=orphan",
-            "apply_for_real ['Deployment', 'Role'] ('--force-conflicts',)",
+            "get ValidatingWebhookConfiguration web -o json",
+            "apply_for_real ['Deployment', 'Role', 'ValidatingWebhookConfiguration'] ('--force-conflicts',)",
             "rollout",
             "apply ['Service'] ('--force-conflicts',)",
-            "apply --server-side --field-manager helm -f - ['web', 'web', 'web-leader', 'data']",
+            "apply --server-side --field-manager helm -f - ['web', 'web', 'web-leader', 'web-web', 'data']",
             "rollout",
             f"sleep {check.SERVICE_SWITCH_WAIT}",
             "delete replicaset web-1 -n nextcloud --cascade=foreground",
-            "delete --ignore-not-found -f - ['web:leader']",
+            "delete --ignore-not-found -f - ['web:leader', 'web']",
         ])
-        self.assertEqual(self.report[:4], ["migrates: selector changed: Deployment/web", "migrates: leftover: Role/web:leader",
+        self.assertEqual(self.report[:5], ["migrates: selector changed: Deployment/web", "migrates: leftover: Role/web:leader",
+                                           "migrates: leftover: ValidatingWebhookConfiguration/web",
                                            "migrates: leftover kept, it holds data: PersistentVolumeClaim/data",
                                            "migrates: chart installed with helm v4.3.1+gc0d08d0, smoke before: ok"])
-        self.assertRegex(self.report[4], r"^migrates: smoke during the steps: \d+ runs passed$")
-        self.assertEqual(self.report[5:], ["migrates: smoke after: ok", "migrates: no object labelled app.kubernetes.io/managed-by: Helm"])
+        self.assertRegex(self.report[5], r"^migrates: smoke during the steps: \d+ runs passed$")
+        self.assertEqual(self.report[6:], ["migrates: smoke after: ok", "migrates: no object labelled app.kubernetes.io/managed-by: Helm"])
+
+    def test_new_webhook_configuration_has_the_ca_of_the_chart(self):
+        """RCP-595."""
+        self.migrate()
+        self.assertEqual(self.applied[-1]["webhooks"], [{"name": "web", "clientConfig": {"caBundle": "Y2E="}}])
+        self.assertEqual(self.RECIPE[-1]["webhooks"], [{"name": "web", "clientConfig": {}}])
 
     def test_installs_with_the_schema_flags_of_the_chart(self):
         """RCP-577."""
@@ -454,11 +468,11 @@ class Migrate(unittest.TestCase):
 
     def test_failed_run_during_the_steps_fails(self):
         self.assertTrue(self.migrate(failing_run=2))
-        self.assertRegex(self.report[4], r"^migrates: smoke during the steps failed in 1 of \d+ runs, first: Failed: smoke failed$")
+        self.assertRegex(self.report[5], r"^migrates: smoke during the steps failed in 1 of \d+ runs, first: Failed: smoke failed$")
 
     def test_timed_out_run_during_the_steps_fails(self):
         self.assertTrue(self.migrate(failing_run=2, error=subprocess.TimeoutExpired(["tests/smoke"], 600)))
-        self.assertRegex(self.report[4], r"failed in 1 of \d+ runs, first: TimeoutExpired: Command '\['tests/smoke'\]' timed out")
+        self.assertRegex(self.report[5], r"failed in 1 of \d+ runs, first: TimeoutExpired: Command '\['tests/smoke'\]' timed out")
 
     def test_failed_step_does_not_wait_for_smoke(self):
         start = time.monotonic()

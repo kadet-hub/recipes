@@ -9,11 +9,11 @@ injected() {
   kubectl get mutatingwebhookconfigurations,validatingwebhookconfigurations -o json |
     jq -e '(.items | length > 0) and all(.items[]; .webhooks[0].clientConfig.caBundle)' >/dev/null
 }
-for _ in $(seq 120); do
+for try in $(seq 120); do
   injected && break
+  ((try < 120)) || { echo "no caBundle in every webhook configuration after 120 seconds" >&2; exit 1; }
   sleep 1
 done
-injected || { echo "no caBundle in every webhook configuration after 120 seconds" >&2; exit 1; }
 # A new issuance on every run, also when check repeats the test during a
 # migration (RCP-14).
 kubectl -n default delete certificate/smoke secret/smoke-tls --ignore-not-found
