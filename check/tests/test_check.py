@@ -17,6 +17,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -589,6 +590,26 @@ class SmokeFailure(unittest.TestCase):
         self.assertEqual(self.smoke("for _ in 1 2; do login && break; done; [[ a == b ]] || true"), "passed\n")
 
 
+class ClusterCreate(unittest.TestCase):
+    """RCP-594: the node asks mirror.gcr.io for Docker Hub content first, for digests only, then Docker Hub."""
+
+    def test_docker_hub_mirror(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        with mock.patch("check.run") as run:
+            check.Cluster("recipe", tmp).create()
+        cmd = run.call_args.args[0]
+        self.assertEqual(cmd[cmd.index("--config") + 1], "-")
+        (config,) = check.load_all(run.call_args.kwargs["input"])
+        (node,) = config["nodes"]
+        (mount,) = node["extraMounts"]
+        self.assertEqual(mount["containerPath"], "/etc/containerd/certs.d/docker.io")
+        self.assertTrue(Path(mount["hostPath"]).is_absolute())
+        hosts = tomllib.loads((Path(mount["hostPath"]) / "hosts.toml").read_text())
+        self.assertEqual(hosts, {"server": "https://registry-1.docker.io",
+                                 "host": {"https://mirror.gcr.io": {"capabilities": ["pull"]}}})
+
+
 class GivenCompile(unittest.TestCase):
     """RCP-34, RCP-38, RCP-44: a compose recipe (miniflux) and a designed one (mysql) at renders on a given
     compiled output: lint, then the apply of RCP-26 on one cluster, and nothing compared."""
@@ -657,7 +678,9 @@ class GivenCompile(unittest.TestCase):
                 status, lines = self.main("mysql", args=args)
                 self.assertEqual(status, 0, lines)
                 self.assertIn(line, lines)
-                self.prove.call_args.args[0].create()
+                cluster = self.prove.call_args.args[0]
+                cluster.kubeconfig = self.tmp / "kubeconfig"  # check removed its work directory
+                cluster.create()
                 cmd = self.ran[-1][0]
                 if args:
                     self.assertEqual(cmd[cmd.index("--image") + 1], image)

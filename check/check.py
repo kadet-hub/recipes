@@ -33,7 +33,7 @@ import yaml
 import compare
 import lint
 
-VERSION = "0.26.2"
+VERSION = "0.26.3"
 # kapicorp/kapitan master plus open pull requests, built by kadet-hub/kapitan
 # (RCP-24). Renovate moves the digest of the tag next (RCP-29).
 # renovate: datasource=docker depName=ghcr.io/kadet-hub/kapitan
@@ -380,8 +380,16 @@ class Cluster:
         return run(["kubectl", "--kubeconfig", str(self.kubeconfig), *args], input=input, timeout=timeout)
 
     def create(self):
+        # RCP-594: Docker Hub limits downloads per address; "pull" alone leaves resolving a tag to Docker Hub.
+        hosts = self.kubeconfig.resolve().with_name("docker.io")
+        hosts.mkdir(exist_ok=True)
+        (hosts / "hosts.toml").write_text('server = "https://registry-1.docker.io"\n\n'
+                                          '[host."https://mirror.gcr.io"]\ncapabilities = ["pull"]\n')
+        mount = {"hostPath": str(hosts), "containerPath": "/etc/containerd/certs.d/docker.io", "readOnly": True}
+        config = {"kind": "Cluster", "apiVersion": "kind.x-k8s.io/v1alpha4",
+                  "nodes": [{"role": "control-plane", "extraMounts": [mount]}]}
         run(["kind", "create", "cluster", "--name", self.name, *(["--image", self.image] if self.image else []),
-             "--kubeconfig", str(self.kubeconfig), "--wait", "120s"])
+             "--kubeconfig", str(self.kubeconfig), "--wait", "120s", "--config", "-"], input=dump_all([config]))
 
     def delete(self):
         subprocess.run(["kind", "delete", "cluster", "--name", self.name], capture_output=True)
