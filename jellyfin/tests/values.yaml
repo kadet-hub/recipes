@@ -1,3 +1,4 @@
-# The chart's defaults: claims for /config and /media, no Ingress, route,
-# NetworkPolicy, ServiceMonitor or DLNA.
-{}
+# The chart's defaults apart from the strategy: claims for /config and /media,
+# no Ingress, route, NetworkPolicy, ServiceMonitor or DLNA.
+deploymentStrategy:
+  type: Recreate

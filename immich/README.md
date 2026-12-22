@@ -65,11 +65,17 @@ before the server is reachable by others.
 |---|---|
 | `controllers.main.containers.main.image.tag` | `<s>.image` and `<m>.image`, tag and digest |
 | the library claim of `immich.persistence.library.existingClaim`, 10Gi | `applications.immich.library_storage` |
+| `server.controllers.main.strategy` | `<s>.update_strategy.type`, `Recreate` |
 | `server.controllers.main.containers.main.env` | `<s>.env` |
 | `machine-learning.controllers.main.containers.main.env` | `<m>.env` |
 | `machine-learning.persistence.cache`, an emptyDir | `<m>.volumes.cache` |
 | `controllers.main.containers.main.resources` | `<s>.resources`, `<m>.resources` |
 | `defaultPodOptions.nodeSelector`, `.tolerations`, `.affinity` | `<d>.node_selector`, `<d>.tolerations`, `<d>.affinity` |
+
+An update stops the old pod before the new one starts, so the server is
+unreachable until the new pod is ready. The chart defaults to a rolling
+update, which can hang or run two servers on the same library, because only
+one node can mount a ReadWriteOnce claim.
 
 `DB_VECTOR_EXTENSION=pgvector` keeps Immich on pgvector, which the option
 `pgvector` of `postgresql` creates. `DB_SSL_MODE=require` encrypts the

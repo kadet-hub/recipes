@@ -472,5 +472,6 @@ reclass-rs 0.10.1 from check's lock, on the recipes at `a723bd2`.
 
 - AC-541 (RCP-596): On kind, restart the Deployment of `jellyfin`. The old
   server container has ended before the new one starts, and the claim keeps
-  its UID. The recipe applies over an installation that still has the
-  rolling update.
+  its UID. For each recipe that changes from a rolling update, the new
+  Deployment applies over the old one with `kubectl apply --server-side`,
+  after the step its README names, if any.

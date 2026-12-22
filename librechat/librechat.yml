@@ -10,8 +10,9 @@ parameters:
         automount_service_account_token: true
       # The chart sets the API default explicitly.
       enable_service_links: true
+      # Only one node can mount the claim, so the old pod stops first (RCP-596).
       update_strategy:
-        type: RollingUpdate
+        type: Recreate
       # The chart's hash of its ConfigMap as tests/values.yaml renders it. It
       # does not follow a change of the recipe or the target.
       pod_annotations:

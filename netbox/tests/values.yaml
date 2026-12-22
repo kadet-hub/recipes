@@ -11,6 +11,11 @@ superuser:
 secretKey: smoke-secret-key-smoke-secret-key-smoke-secret-key-smoke
 apiTokenPeppers:
   1: smoke-pepper-smoke-pepper-smoke-pepper-smoke-pepper-smoke
+updateStrategy:
+  type: Recreate
+worker:
+  updateStrategy:
+    type: Recreate
 postgresql:
   enabled: false
 valkey:

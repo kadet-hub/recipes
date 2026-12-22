@@ -3,6 +3,9 @@ parameters:
     netbox:
       application: netbox
       image: ghcr.io/netbox-community/netbox:v4.7.4@sha256:69cd72d0b0e4928a90940a7011954aaa7060c75fddd8dc6cea2f19407bae45b1
+      # Only one node can mount the claim, so the old pod stops first (RCP-596).
+      update_strategy:
+        type: Recreate
       # The chart's hashes of its ConfigMap and Secrets as tests/values.yaml
       # renders them. They do not follow a change of the recipe or the target.
       pod_annotations:

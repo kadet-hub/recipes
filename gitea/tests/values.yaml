@@ -8,6 +8,8 @@ image:
 # image runs as UID 1000, so this changes nothing for it.
 containerSecurityContext:
   runAsNonRoot: true
+strategy:
+  type: Recreate
 postgresql-ha:
   enabled: false
 valkey-cluster:

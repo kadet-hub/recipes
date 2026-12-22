@@ -2,7 +2,8 @@
 
 The Jellyfin 12.4 media server with its web client and API on port 8096,
 rendered by the kadet-hub `kubernetes` generator 1.18.0 from the Jellyfin
-project's Helm chart `jellyfin` 3.7.0 with its default values.
+project's Helm chart `jellyfin` 3.7.0 with its default values, apart from
+the update strategy.
 
 Source: `https://jellyfin.github.io/jellyfin-helm/jellyfin:3.7.0@sha256:d649534398b4e04f08ab6a38f7344f09ac7d6d9767dc000820c7e61d9f7a8b8b`
 
@@ -47,6 +48,7 @@ No parameter has to be set.
 | `persistence.config.size` | `<c>.persistent_volume_claims.jellyfin-config.storage` |
 | `persistence.media.size` | `<c>.persistent_volume_claims.jellyfin-media.storage` |
 | `persistence.*.storageClass` | `<c>.persistent_volume_claims.<claim>.storage_class` |
+| `deploymentStrategy.type` | `<c>.update_strategy.type`, `Recreate` |
 | `jellyfin.env` | `<c>.env`, a mapping of name to value |
 | `resources` | `<c>.resources` |
 | `service.type` | `generators.kubernetes.services.jellyfin.type` |
@@ -54,6 +56,11 @@ No parameter has to be set.
 | `podSecurityContext`, `securityContext` | `<c>.workload_security_context`, `<c>.security_context` |
 | `volumes`, `volumeMounts` | `<c>.volumes.<name>`, `<c>.volume_mounts.<name>` |
 | `startupProbe.failureThreshold` | `<c>.healthcheck.startup.failure_threshold` |
+
+An update stops the old pod before the new one starts, so Jellyfin is
+unreachable until the new pod is ready. The chart defaults to a rolling
+update, which can hang or run two servers on the same database, because only
+one node can mount a ReadWriteOnce claim.
 
 Hardware transcoding is not tested, because kind has no GPU. The chart's
 README enables it with the capability `SYS_ADMIN` in `securityContext`

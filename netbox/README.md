@@ -86,6 +86,7 @@ choice. Without one of these parameters the compile stops with
 | `apiTokenPeppers` | `<s>.api_token_peppers.value`, for a second pepper |
 | `externalDatabase.host`, `.database`, `.username` | `applications.postgresql.cluster`, `.database` and `.owner`, which `postgresql`'s README lists |
 | `persistence.size`, `persistence.storageClass` | `<c>.persistent_volume_claims.netbox-media.storage`, `.storage_class`, 1Gi |
+| `updateStrategy.type`, `worker.updateStrategy.type` | `<c>.update_strategy.type`, which the worker takes, `Recreate` |
 | `resources`, `worker.resources` | `<c>.resources`, `<w>.resources` |
 | `nodeSelector`, `tolerations`, `affinity` | `<c>.node_selector`, `<c>.tolerations`, `<c>.affinity`, and the same below `<w>` |
 | `service.type` | `<c>.service.type` |
@@ -97,6 +98,11 @@ The chart's `extraConfig` changes settings this way. To change a setting,
 put a YAML file with the changed keys into a ConfigMap of the target. Add
 it to `<c>.volumes` and `<w>.volumes`, and mount it at
 `/run/config/extra/0` in both `volume_mounts`.
+
+An update stops the old pod before the new one starts, so NetBox is
+unreachable until the new pod is ready. The chart defaults to a rolling
+update, which can hang or run two servers on the same files, because only
+one node can mount a ReadWriteOnce claim.
 
 The database connection uses `sslmode=require`, because CloudNativePG
 serves TLS. NetBox keeps its tasks in database 0 and its cache in database 1

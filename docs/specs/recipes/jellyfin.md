@@ -27,7 +27,8 @@ The chart and Jellyfin are GPL-2.0. The recipe carries no template, file
 or values text of the chart, so DEC-16 applies as for nextcloud, and no
 class file has a `.LICENSE` (RCP-42).
 
-`tests/values.yaml` keeps the chart's defaults. The release name
+`tests/values.yaml` keeps the chart's defaults apart from the update
+strategy (RCP-596). The release name
 `jellyfin` equals the chart's name, so the chart names its Deployment,
 Service and ServiceAccount `jellyfin` and its claims `jellyfin-config` and
 `jellyfin-media`. The claims ask for 5Gi and 25Gi with ReadWriteOnce and
