@@ -47,11 +47,12 @@ uv run --locked --project check python -m unittest discover -s check/tests -t ch
 ```
 
 A change under `check/` outside `check/tests/` raises `VERSION` in
-`check/check.py`, or the CI job `version` fails (RCP-406). The registry
-gate and the `to-recipe` skill run a tagged `check` release, so the new
-version reaches them once the maintainer tags it (RCP-22). A requirement
-you add or change names its check in the `Test:` line. CI also runs
-actionlint and zizmor on the workflows and pip-audit on `check/uv.lock`.
+`check/check.py`, or the CI job `version` fails (RCP-406) and CI checks no
+recipe (RCP-406a). The registry gate and the `to-recipe` skill run a tagged
+`check` release, so the new version reaches them once the maintainer tags
+it (RCP-22). A requirement you add or change names its check in the `Test:`
+line. CI also runs actionlint and zizmor on the workflows and pip-audit on
+`check/uv.lock`.
 
 ## Pull requests
 
