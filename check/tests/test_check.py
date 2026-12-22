@@ -544,6 +544,28 @@ class GivenOutputs(unittest.TestCase):
         self.assertEqual(self.ran, [])
 
 
+class SmokeFailure(unittest.TestCase):
+    """RCP-593: a smoke test that fails without output is reported with the line number at which it failed."""
+
+    def smoke(self, last):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        (tmp / "tests").mkdir()
+        script = tmp / "tests/smoke"
+        script.write_text(f"#!/usr/bin/env bash\nset -euo pipefail\npassword=hunter2\nlogin() {{ jq -e .token >/dev/null <<<'{{}}'; }}\n{last}\necho passed\n")
+        script.chmod(0o755)
+        return check.smoke(check.Cluster("smoke", tmp), tmp)
+
+    def test_silent_failure_names_the_line(self):
+        for last, line in (("[[ $password == other ]]", 5), ("login", 4)):
+            with self.subTest(last), self.assertRaisesRegex(check.Failed, rf"(?m)\bline {line}$") as failed:
+                self.smoke(last)
+            self.assertNotIn("hunter2", str(failed.exception))
+
+    def test_handled_failure_passes(self):
+        self.assertEqual(self.smoke("for _ in 1 2; do login && break; done; [[ a == b ]] || true"), "passed\n")
+
+
 class GivenCompile(unittest.TestCase):
     """RCP-34, RCP-38, RCP-44: a compose recipe (miniflux) and a designed one (mysql) at renders on a given
     compiled output: lint, then the apply of RCP-26 on one cluster, and nothing compared."""

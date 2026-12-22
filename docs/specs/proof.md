@@ -93,6 +93,21 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
   - Test: CI `check` job
   - Since: #2
 
+- RCP-593: When `tests/smoke` fails, `check` MUST add to its error the line
+  number at which it failed.
+
+  A test such as `[[ ... ]]`, `grep -q` or `jq -e` prints nothing when it
+  fails. The rocketchat smoke test failed that way on 1.36 in run
+  51052110162, and the log did not show at which check. `check` sets a
+  trap that bash reads from `BASH_ENV`, so the smoke tests need no change.
+
+  The number locates the failing pipeline. A command left of `||` is not
+  named. Lines from a failure handler or an enclosing call can appear as
+  well.
+
+  - Test: `check/tests/test_check.py` (`SmokeFailure`)
+  - Since: this change
+
 - RCP-409: A `tests/smoke` MUST NOT end a pipe in a reader that can exit
   before its input ends, such as `grep -q`, `grep -m`, `head` or a `sed`
   or `awk` that quits. It reads the output whole first, into a variable or

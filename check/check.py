@@ -33,7 +33,7 @@ import yaml
 import compare
 import lint
 
-VERSION = "0.25.4"
+VERSION = "0.26.0"
 # kapicorp/kapitan master plus open pull requests, built by kadet-hub/kapitan
 # (RCP-24). Renovate moves the digest of the tag next (RCP-29).
 # renovate: datasource=docker depName=ghcr.io/kadet-hub/kapitan
@@ -676,7 +676,10 @@ def deploy(cluster, objs, recipe, prereqs=()):
 
 
 def smoke(cluster, recipe):
-    env = {**os.environ, "KUBECONFIG": str(cluster.kubeconfig)}
+    # RCP-593: bash reads this file before the script; a failing [[ ]] or grep -q prints nothing itself.
+    trap = cluster.kubeconfig.with_name("smoke-trap")
+    trap.write_text("set -E\ntrap 'echo \"line $LINENO\" >&2' ERR\n")
+    env = {**os.environ, "KUBECONFIG": str(cluster.kubeconfig), "BASH_ENV": str(trap)}
     return run([str((recipe / "tests/smoke").resolve())], cwd=recipe, env=env, timeout=600)
 
 
