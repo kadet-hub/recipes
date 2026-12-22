@@ -183,6 +183,20 @@ sequenceDiagram
     changes only `check/tests/`
   - Since: #133; `check/tests/` exempt: #137
 
+- RCP-406a: CI MUST NOT start the jobs that `select` chooses before
+  `version` passed.
+
+  A change under `check/` runs every recipe, and all of it is wasted when
+  `version` fails. That happened in 100 runs between 2026-11-14 and
+  2026-12-22, which used 73,589 of 154,442 job-minutes. `select` therefore
+  needs `version`. GitHub skips a job when any job it depends on, directly
+  or not, was skipped. On runs without a pull request `version` therefore
+  succeeds without a comparison, because a skip would leave out every proof.
+
+  - Test: `check/tests/test_workflows.py`
+    (`test_proofs_wait_for_version`)
+  - Since: this change
+
 ## Verification
 
 - AC-4 (RCP-15): a fresh clone of a consumer project fetches cert-manager

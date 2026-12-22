@@ -267,6 +267,8 @@ flowchart TD
   `org.opencontainers.image.revision` label and in kadet-hub/kapitan#1.
   The window, 00:00 to 06:00 Europe/Berlin, keeps a build every 15
   minutes from turning into a stream of pull requests.
+  `updateNotScheduled: false` keeps Renovate from pushing to the open pull
+  request outside it. Without it, #235 had 82 CI runs by 2026-12-22.
   The pin has no minimum release age: a digest update of a moving tag has
   no release timestamp, so the repository's `minimumReleaseAge` with
   `minimumReleaseAgeBehaviour: timestamp-required` would hold it forever.
