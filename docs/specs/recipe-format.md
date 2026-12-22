@@ -270,6 +270,23 @@ belong in the recipe.
   - Test: manual: review; CI `check` job
   - Since: #10
 
+- RCP-596: A recipe's Deployment that mounts a ReadWriteOnce claim MUST NOT
+  start a new pod next to the old one. It uses the strategy `Recreate`, or
+  a rolling update with `maxSurge: 0`.
+
+  Only one node can mount such a claim. With a surge, a new pod on another
+  node waits for the claim, while the Deployment keeps the old pod until
+  the new one is ready, so the update hangs. On the same node both pods run
+  on the same files. For `jellyfin` that includes its database. The price is a
+  short outage during each update. The charts of `gitea`, `immich`,
+  `jellyfin`, `librechat`, `mattermost` and `netbox` default to a rolling
+  update, so their `tests/values.yaml` set `Recreate` and their READMEs
+  name the difference.
+
+  - Test: CI `check` job, which compares the strategy with the chart's;
+    manual: AC-541
+  - Since: this change
+
 ## Required parameters and backends
 
 A program that writes a target for a recipe, such as the quickstart, a
@@ -452,3 +469,8 @@ reclass-rs 0.10.1 from check's lock, on the recipes at `a723bd2`.
   puts a designed recipe's `Source` line and its `# renovate: Source`
   class line into one branch, as it did for rabbitmq's
   `4.4.0-management`.
+
+- AC-541 (RCP-596): On kind, restart the Deployment of `jellyfin`. The old
+  server container has ended before the new one starts, and the claim keeps
+  its UID. The recipe applies over an installation that still has the
+  rolling update.
