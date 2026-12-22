@@ -138,7 +138,7 @@ would be a manual edit that nothing prompts.
   binary (KV-1 to KV-6 in renovate-config's
   [spec](https://github.com/kadet-hub/renovate-config/blob/main/docs/specs/kubernetes-versions.md)).
   The `select` job fetches it at a commit of renovate-config, and the
-  `check` job is a matrix of recipe and minor. Renovate moves the commit
+  `check` job runs once per minor and recipe (RCP-592). Renovate moves the commit
   through the preset `github>kadet-hub/renovate-config`, which
   `renovate.json` extends, so a new minor replaces the oldest in one pull
   request.
@@ -164,6 +164,19 @@ would be a manual edit that nothing prompts.
   - Test: CI `check` job, one leg per minor, report line `node image`;
     `check/tests/test_check.py`; manual: Renovate dry run
   - Since: #59, #61
+
+- RCP-592: A job matrix in `.github/workflows/` MUST have one dimension.
+
+  GitHub allows at most 256 jobs per matrix and fails the run above that
+  ([limits](https://docs.github.com/en/actions/reference/limits)). One
+  matrix of recipe and minor reaches 255 jobs at 85 recipes, and there were
+  78 on 2026-12-22. The `check` job in `ci.yml` is therefore a matrix of
+  the minors only. For each minor it calls `check.yml`, whose matrix has one
+  job per recipe. `lint` has one job per recipe as well, so the next limit
+  is 256 recipes.
+
+  - Test: `check/tests/test_workflows.py` (`Workflows`)
+  - Since: this change
 
 ## Disk space of the runners
 
