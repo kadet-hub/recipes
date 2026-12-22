@@ -545,7 +545,7 @@ class GivenOutputs(unittest.TestCase):
 
 
 class SmokeFailure(unittest.TestCase):
-    """RCP-593: a smoke test that fails without output is reported with the command that failed, unexpanded."""
+    """RCP-593: a smoke test that fails without output is reported with the line number at which it failed."""
 
     def smoke(self, last):
         tmp = Path(tempfile.mkdtemp())
@@ -556,10 +556,9 @@ class SmokeFailure(unittest.TestCase):
         script.chmod(0o755)
         return check.smoke(check.Cluster("smoke", tmp), tmp)
 
-    def test_silent_failure_names_the_command(self):
-        for last, line in (('[[ $password == other ]]', r"line 5: \[\[ \$password == other \]\]"),
-                           ("login", r"line 4: jq -e \.token")):
-            with self.subTest(last), self.assertRaisesRegex(check.Failed, line) as failed:
+    def test_silent_failure_names_the_line(self):
+        for last, line in (("[[ $password == other ]]", 5), ("login", 4)):
+            with self.subTest(last), self.assertRaisesRegex(check.Failed, rf"(?m)\bline {line}$") as failed:
                 self.smoke(last)
             self.assertNotIn("hunter2", str(failed.exception))
 

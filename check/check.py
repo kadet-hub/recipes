@@ -678,7 +678,7 @@ def deploy(cluster, objs, recipe, prereqs=()):
 def smoke(cluster, recipe):
     # RCP-593: bash reads this file before the script; a failing [[ ]] or grep -q prints nothing itself.
     trap = cluster.kubeconfig.with_name("smoke-trap")
-    trap.write_text("set -E\ntrap 'echo \"line $LINENO: $BASH_COMMAND\" >&2' ERR\n")
+    trap.write_text("set -E\ntrap 'echo \"line $LINENO\" >&2' ERR\n")
     env = {**os.environ, "KUBECONFIG": str(cluster.kubeconfig), "BASH_ENV": str(trap)}
     return run([str((recipe / "tests/smoke").resolve())], cwd=recipe, env=env, timeout=600)
 

@@ -94,16 +94,16 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
   - Since: #2
 
 - RCP-593: When `tests/smoke` fails, `check` MUST add to its error the line
-  number and the text of the command that failed.
+  number at which it failed.
 
   A test such as `[[ ... ]]`, `grep -q` or `jq -e` prints nothing when it
   fails. The rocketchat smoke test failed that way on 1.36 in run
-  51052110162, and the log did not show at which check. `check` names the
-  command as it stands in the script, with variables not expanded, because
-  the job log is public and a value can be a password. It does so with a trap
-  that bash reads from `BASH_ENV`, so the smoke tests need no change. The
-  first line it names is the cause. More can follow when the command ran in a
-  function or a command substitution.
+  51052110162, and the log did not show at which check. `check` sets a
+  trap that bash reads from `BASH_ENV`, so the smoke tests need no change.
+
+  The number locates the failing pipeline. A command left of `||` is not
+  named. Lines from a failure handler or an enclosing call can appear as
+  well.
 
   - Test: `check/tests/test_check.py` (`SmokeFailure`)
   - Since: this change
