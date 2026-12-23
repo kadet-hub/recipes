@@ -23,7 +23,9 @@ the chart's pod first so only one server writes to the claim at a time.
    so its pods keep serving.
 3. Apply the recipe without its Services with
    `kubectl apply --server-side --force-conflicts`, and wait for the
-   rollout of its workloads.
+   rollout of its workloads. In a webhook configuration under a new name,
+   each webhook carries the `caBundle` of the chart's webhook of the same
+   name (RCP-595).
 4. Apply the recipe's Services the same way.
 5. Apply every object of the recipe and every object step 7 keeps once
    more with only its `apiVersion`, `kind`, name and namespace, as the
@@ -142,14 +144,30 @@ run failed as well. The dry run failed with `InternalError` from
 kube-apiserver, and the log cut its message off.
 
 With the steps above, cert-manager's webhook stayed available, which
-answers the question the first proposal left open. One window remains that
-no probe hit. The recipe's webhook configurations are new objects
-(Derived name, RCP-12), and step 3 creates them without `caBundle`.
-cainjector set it 9 to 26 ms later, as a watch on them saw. kube-apiserver
-calls the chart's and the recipe's configurations, and without `caBundle`
-it cannot verify the webhook's certificate. A request for a cert-manager
-resource in that window fails, because the webhooks' `failurePolicy` is
-`Fail`.
+answers the question the first proposal left open.
+
+The recipe's webhook configurations are new objects (Derived name, RCP-12).
+Before check 0.26.2, step 3 created them without `caBundle`, and cainjector
+set it 9 to 26 ms later. kube-apiserver calls the chart's and the recipe's
+configurations, and without `caBundle` it cannot verify the webhook's
+certificate. A request for a cert-manager resource in that window failed,
+because the webhooks' `failurePolicy` is `Fail`. No probe above hit the
+window, but CI did. Between 2026-12-14 and 2026-12-22, 5 of 93 cert-manager
+jobs failed in it.
+
+- RCP-595: A webhook that step 3 creates MUST have a `caBundle` from its
+  first version on, when the webhook of the same name in the chart's
+  configuration of the same kind has one.
+
+  Both configurations call the same webhook, whose CA stays in the Secret
+  `cert-manager-webhook-ca`. On kind with Kubernetes 1.36.4, a watch saw no
+  version without `caBundle` when it was copied, and 2 of 4 without the
+  copy. cainjector then applies the same value and owns the field too, so
+  a later apply of the recipe, which has no `caBundle`, keeps it.
+
+  - Test: `check/tests/test_check.py` (`Migrate`); CI `check` job of
+    cert-manager; manual: AC-542, for the steps in the README
+  - Since: this change
 
 `tests/smoke` in a loop passed the first proposal as well. A refused new
 connection reaches it only when kube-apiserver has no open one. The
@@ -199,6 +217,12 @@ node's rules works only on kind and for one proxy mode.
   their order against a fake cluster, prints the Deployment with a changed
   selector and the leftover, keeps a CRD and a claim, and fails on a failed
   smoke run during the steps and on an object labelled by Helm.
+
+- AC-542 (RCP-595): On kind, install the chart of cert-manager with helm 4
+  and follow the steps in `cert-manager/README.md` by hand, while server-side
+  dry runs of a Certificate repeat. No dry run fails, and a watch shows no
+  version of the recipe's webhook configurations without `caBundle`. Without
+  the CA in step 3, the watch shows two such versions.
 
 ## Verification
 

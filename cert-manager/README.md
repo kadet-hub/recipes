@@ -111,7 +111,13 @@ labels after step 5, which is not tested.
    change.
 3. Apply the recipe without its three Services with
    `kubectl apply --server-side --force-conflicts`, and wait for the
-   rollout of the three Deployments.
+   rollout of the three Deployments. For this apply, set
+   `webhooks[0].clientConfig.caBundle` in both webhook configurations
+   `cert-manager-cert-manager-webhook` to the value the chart's
+   `cert-manager-webhook` has:
+   `kubectl get validatingwebhookconfiguration cert-manager-webhook -o jsonpath='{.webhooks[0].clientConfig.caBundle}'`.
+   Without it, requests for cert-manager resources fail until cainjector
+   has set the value. Later applies do not need it.
 4. Apply the Services `cert-manager`, `cert-manager-cainjector` and
    `cert-manager-webhook` the same way.
 5. Apply every object of the recipe and every object step 7 keeps, such
@@ -123,8 +129,3 @@ labels after step 5, which is not tested.
    Deployments.
 7. Delete the webhook configurations `cert-manager-webhook` and the RBAC
    objects listed under Renamed RBAC objects by their chart names.
-
-Step 3 creates the webhook configurations
-`cert-manager-cert-manager-webhook` without `caBundle`. cainjector set it
-within 9 to 26 ms on kind, and a request for a cert-manager resource in that
-window fails.
