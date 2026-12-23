@@ -127,7 +127,8 @@ argument as a literal `${...}` and reads nothing.
 - RCP-21: A pull request that moves a recipe to a new chart version MUST
   show, apart from the object diff, every image that changed, the `can-i`
   diff of each subject between the old and the new recipe, and any added
-  webhook, hostPath volume, privileged container or host namespace.
+  webhook, hostPath volume, privileged container, host namespace, Linux
+  capability or host port.
 
   `renders` compares the recipe with the chart. A compromised chart
   release passes it. This diff is what a reviewer can still catch.
@@ -145,8 +146,9 @@ argument as a literal `${...}` and reads nothing.
     `only new: <rule>`, with `cluster-wide` in place of `in <namespace>`
     for a ClusterRoleBinding (DEC-346);
   - `added webhook`, `added hostPath volume`, `added privileged
-    container` and `added host namespace` (`hostNetwork`, `hostPID`,
-    `hostIPC`), each with its object.
+    container`, `added host namespace` (`hostNetwork`, `hostPID`,
+    `hostIPC`), `added capability` (`securityContext.capabilities.add`)
+    and `added host port` (`hostPort`), each with its object.
 
   An image is any reference pinned by digest anywhere in the objects:
   containers, image arguments and custom resources. RCP-6 pins every
@@ -164,7 +166,7 @@ argument as a literal `${...}` and reads nothing.
   - Test: `check/tests/test_compare.py` (`Changes`),
     `check/tests/test_check.py` (`BaseChanges`, `GivenOutputs`); CI
     `check` job, report lines `base:` (AC-6)
-  - Since: #174
+  - Since: #174; capabilities and host ports: this change
 
 DEC-345: The changes against the base are lines of the `check` report,
 which the `check` job writes to its job summary with the rest of the
@@ -214,8 +216,8 @@ feature's design (OQ-6).
 - AC-6 (RCP-20, RCP-21): actionlint passes. A fixture pair of an old and a
   new recipe with an added image, an added ClusterRole verb and an added
   hostPath volume makes `check` list all three. A webhook, a privileged
-  container and a host namespace that the new recipe adds are listed
-  too, and an unchanged pair lists nothing. In CI, on a pull request that
+  container, a host namespace, a capability and a host port that the new
+  recipe adds are listed too, and an unchanged pair lists nothing. In CI, on a pull request that
   changes no recipe, the report of every recipe says `base: same images,
   permissions, webhooks and host access`.
 
