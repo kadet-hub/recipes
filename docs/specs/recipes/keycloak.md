@@ -63,8 +63,8 @@ The four CRDs are vendored from keycloak/keycloak-k8s-resources at tag
 license that RCP-35 asks for. The chart package has no license file. The
 chart passes the default Keycloak image to the operator by tag, in
 `RELATED_IMAGE_KEYCLOAK` and `kc.operator.keycloak.image`. The recipe pins
-both by digest (RCP-6), and `tests/values.yaml` sets the same values. The
-chart's Deployment, pod template, Service and ServiceAccount carry
+both by digest (RCP-6), which the comparison ignores (RCP-9). The chart's
+Deployment, pod template, Service and ServiceAccount carry
 `app.quarkus.io/*` annotations with the build's commit and time. RCP-9
 compares them, so the recipe writes them as the chart renders them.
 
