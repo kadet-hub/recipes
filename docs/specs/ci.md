@@ -399,6 +399,18 @@ flowchart TD
     with cryptography 48.0.1 fail
   - Since: #53
 
+- RCP-601: CI MUST fail when ruff reports a finding in `check/`, or
+  shellcheck one of level warning or above in a recipe's `tests/smoke`.
+
+  Both are the lock's group `lint`, pinned and moved like pip-audit.
+  `check/pyproject.toml` names ruff's rules (syntax errors and Pyflakes),
+  because ruff's default set grows with its releases. In ruff 0.17 the
+  default set also holds style rules.
+
+  - Test: CI `test` job; manual: `ruff check check` fails on an unused
+    variable, and `shellcheck -S warning` on `user=admin`
+  - Since: this change
+
 - RCP-67: `check/pyproject.toml` MAY lift a dependency's version constraint
   only to reach a release that fixes a published advisory. The override is
   removed once upstream allows the fixed release.
