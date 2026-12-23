@@ -756,14 +756,16 @@ def migrate(cluster, tgz, chart, objs, recipe, namespace, namespaces, prereqs, s
             cluster.kubectl("delete", "deployment", name, "-n", ns, "--cascade=orphan")
         rest = [o for o in objs if o["kind"] != "Service"]
         # RCP-595: without the CA, the API server rejects each request a new webhook configuration matches.
-        cas = {o["kind"]: json.loads(cluster.kubectl("get", o["kind"], o["metadata"]["name"], "-o", "json"))
-               ["webhooks"][0]["clientConfig"].get("caBundle") for o in leftovers if o["kind"].endswith("WebhookConfiguration")}
+        cas = {(o["kind"], webhook["name"]): webhook["clientConfig"].get("caBundle")
+               for o in leftovers if o["kind"].endswith("WebhookConfiguration")
+               for webhook in json.loads(cluster.kubectl("get", o["kind"], o["metadata"]["name"], "-o", "json"))["webhooks"]}
         named = {(o["kind"], o["metadata"]["name"]) for o in chart}
         first = copy.deepcopy(rest)
         for o in first:
-            if cas.get(o["kind"]) and (o["kind"], o["metadata"]["name"]) not in named:
-                for webhook in o["webhooks"]:
-                    webhook["clientConfig"]["caBundle"] = cas[o["kind"]]
+            if (o["kind"], o["metadata"]["name"]) not in named:
+                for webhook in o.get("webhooks", []):
+                    if ca := cas.get((o["kind"], webhook["name"])):
+                        webhook["clientConfig"]["caBundle"] = ca
         cluster.apply_for_real(first, "--force-conflicts")
         wait_rollouts(cluster, rest)
         cluster.apply([o for o in objs if o["kind"] == "Service"], "--force-conflicts")

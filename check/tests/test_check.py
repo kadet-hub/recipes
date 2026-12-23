@@ -404,7 +404,7 @@ class Migrate(unittest.TestCase):
             if args[:1] == (failing_step,):
                 raise check.Failed(f"kubectl {failing_step} failed")
             if args[:2] == ("get", "ValidatingWebhookConfiguration"):
-                return json.dumps({"webhooks": [{"clientConfig": {"caBundle": "Y2E="}}]})
+                return json.dumps({"webhooks": [{"name": args[2], "clientConfig": {"caBundle": f"CA of {args[2]}"}}]})
             return json.dumps(replicasets) if args[:2] == ("get", "replicasets") else ""
 
         def smoke(cluster, recipe):
@@ -458,8 +458,17 @@ class Migrate(unittest.TestCase):
     def test_new_webhook_configuration_has_the_ca_of_the_chart(self):
         """RCP-595."""
         self.migrate()
-        self.assertEqual(self.applied[-1]["webhooks"], [{"name": "web", "clientConfig": {"caBundle": "Y2E="}}])
+        self.assertEqual(self.applied[-1]["webhooks"], [{"name": "web", "clientConfig": {"caBundle": "CA of web"}}])
         self.assertEqual(self.RECIPE[-1]["webhooks"], [{"name": "web", "clientConfig": {}}])
+
+    def test_each_webhook_gets_the_ca_of_its_own_name(self):
+        """RCP-595."""
+        kind = "ValidatingWebhookConfiguration"
+        self.CHART = [*self.CHART, obj(kind, "api")]
+        self.RECIPE = [*self.RECIPE, {**obj(kind, "web-api"), "webhooks": [{"name": n, "clientConfig": {}} for n in ("api", "new")]}]
+        self.migrate()
+        self.assertEqual([w["clientConfig"] for o in self.applied if o["kind"] == kind for w in o["webhooks"]],
+                         [{"caBundle": "CA of web"}, {"caBundle": "CA of api"}, {}])
 
     def test_installs_with_the_schema_flags_of_the_chart(self):
         """RCP-577."""
