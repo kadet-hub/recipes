@@ -154,9 +154,9 @@ because the webhooks' `failurePolicy` is `Fail`. No probe above hit the
 window, but CI did. Between 2026-12-14 and 2026-12-22, 5 of 93 cert-manager
 jobs failed in it.
 
-- RCP-595: A webhook configuration that step 3 creates MUST have a
-  `caBundle` from its first version on, when the chart's configuration of
-  the same kind has one.
+- RCP-595: A webhook that step 3 creates MUST have a `caBundle` from its
+  first version on, when the webhook of the same name in the chart's
+  configuration of the same kind has one.
 
   Both configurations call the same webhook, whose CA stays in the Secret
   `cert-manager-webhook-ca`. On kind with Kubernetes 1.36.4, a watch saw no
@@ -165,7 +165,7 @@ jobs failed in it.
   a later apply of the recipe, which has no `caBundle`, keeps it.
 
   - Test: `check/tests/test_check.py` (`Migrate`); CI `check` job of
-    cert-manager
+    cert-manager; manual: AC-542, for the steps in the README
   - Since: this change
 
 `tests/smoke` in a loop passed the first proposal as well. A refused new
@@ -216,6 +216,12 @@ node's rules works only on kind and for one proxy mode.
   their order against a fake cluster, prints the Deployment with a changed
   selector and the leftover, keeps a CRD and a claim, and fails on a failed
   smoke run during the steps and on an object labelled by Helm.
+
+- AC-542 (RCP-595): On kind, install the chart of cert-manager with helm 4
+  and follow the steps in `cert-manager/README.md` by hand, while server-side
+  dry runs of a Certificate repeat. No dry run fails, and a watch shows no
+  version of the recipe's webhook configurations without `caBundle`. Without
+  the CA in step 3, the watch shows two such versions.
 
 ## Verification
 
