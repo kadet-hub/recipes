@@ -26,8 +26,8 @@ mattermost/mattermost, built for amd64 only. Team Edition has no OpenID
 Connect. Its only SSO provider is GitLab. `postgresql` requires `cnpg`, so
 install `cnpg` first, in a target of its own.
 
-`tests/values.yaml` changes four things against the chart's defaults
-(DEC-291 to DEC-294):
+Apart from the update strategy under Settings, `tests/values.yaml` changes
+four things against the chart's defaults (DEC-291 to DEC-294):
 
 - the image names its registry and its tag without the chart's digest;
 - the database is the Cluster of `postgresql` instead of the chart's MySQL
