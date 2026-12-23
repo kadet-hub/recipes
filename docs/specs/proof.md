@@ -170,6 +170,10 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
   digest is still resolved at Docker Hub and cannot be out of date. The
   digest proves the content, whichever host delivers it.
 
+  The kind node image, `docker.io/kindest/node`, does not come through the
+  mirror. The runner's Docker pulls it from Docker Hub before the node and
+  its `hosts.toml` exist, so a 429 there still fails the job.
+
   - Test: `check/tests/test_check.py` (`ClusterCreate`); manual: with
     `registry-1.docker.io` pointed at 127.0.0.1 in the node's
     `/etc/hosts`, `crictl pull` of an image by digest succeeds, and fails
