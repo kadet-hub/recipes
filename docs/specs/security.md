@@ -217,9 +217,9 @@ feature's design (OQ-6).
   new recipe with an added image, an added ClusterRole verb and an added
   hostPath volume makes `check` list all three. A webhook, a privileged
   container, a host namespace, a capability and a host port that the new
-  recipe adds are listed too, and an unchanged pair lists nothing. In CI, on a pull request that
-  changes no recipe, the report of every recipe says `base: same images,
-  permissions, webhooks and host access`.
+  recipe adds are listed too, and an unchanged pair lists nothing. In CI,
+  on a pull request that changes no recipe, the report of every recipe
+  says `base: same images, permissions, webhooks and host access`.
 
 ## Open questions
 
