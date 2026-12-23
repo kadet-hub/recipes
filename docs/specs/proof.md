@@ -155,6 +155,32 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
   - Test: CI `lint` and `check` jobs, report line `generator`
   - Since: #2
 
+- RCP-594: The clusters of `check` MUST pull Docker Hub images by digest
+  from `mirror.gcr.io`, and from Docker Hub when the mirror does not
+  deliver them.
+
+  Docker Hub limits the downloads per address, and the runners pull without
+  a login. 12 isolated job failures between 2026-11-14 and 2026-12-22 show
+  `429 Too Many Requests`. `mirror.gcr.io` is Google's public cache of
+  Docker Hub. On 2026-12-22 it had the manifests of all 50 Docker Hub
+  images in the compiled recipes.
+
+  containerd reads the order from a `hosts.toml` that kind mounts into the
+  node. The mirror gets only the capability `pull`, so a tag without a
+  digest is still resolved at Docker Hub and cannot be out of date. The
+  digest proves the content, whichever host delivers it.
+
+  The kind node image, `docker.io/kindest/node`, does not come through the
+  mirror. The runner's Docker pulls it from Docker Hub before the node and
+  its `hosts.toml` exist, so a 429 there still fails the job.
+
+  - Test: `check/tests/test_check.py` (`ClusterCreate`); manual: with
+    `registry-1.docker.io` pointed at 127.0.0.1 in the node's
+    `/etc/hosts`, `crictl pull` of an image by digest succeeds, and fails
+    without the mirror's `hosts.toml`. With `mirror.gcr.io` pointed there
+    instead, the pull succeeds from Docker Hub
+  - Since: this change
+
 | Level | What is proven | Cluster |
 |---|---|---|
 | `renders` | Same objects after server-side dry run and normalization, selectors select the same objects, same permissions for every subject | kind, API server only |
