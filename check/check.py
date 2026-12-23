@@ -14,6 +14,7 @@ import argparse
 import concurrent.futures
 import copy
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -1079,7 +1080,7 @@ def main(argv=None):
         if args.report:
             args.report.write_text("\n".join(report) + "\n")
         return 1 if failed else 0
-    except (Failed, subprocess.TimeoutExpired, OSError) as e:
+    except (Failed, subprocess.TimeoutExpired, OSError, http.client.HTTPException) as e:
         print(f"error: {e}", file=sys.stderr)
         if args.report:
             args.report.write_text(f"error: {e}\n")

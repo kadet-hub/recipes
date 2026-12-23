@@ -7,6 +7,7 @@ RCP-34: check at renders on a given compiled output and chart render, without Ka
 import contextlib
 import functools
 import hashlib
+import http.client
 import http.server
 import io
 import json
@@ -230,7 +231,8 @@ class Errors(unittest.TestCase):
         for error, text in ((check.Failed("kind timed out"), "kind timed out"),
                             (subprocess.TimeoutExpired("kapitan inventory", 900),
                              "Command 'kapitan inventory' timed out after 900 seconds"),
-                            (urllib.error.URLError("timed out"), "<urlopen error timed out>")):
+                            (urllib.error.URLError("timed out"), "<urlopen error timed out>"),
+                            (http.client.IncompleteRead(b"abc", 97), "IncompleteRead(3 bytes read, 97 more expected)")):
             with self.subTest(text), mock.patch("check.cmd_check", side_effect=error), \
                     contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(check.main([str(tmp), "--report", str(tmp / "report.txt")]), 2)
