@@ -202,13 +202,22 @@ belong in the recipe.
   - Since: #2
 
 - RCP-6: Images MUST be pinned as `tag@sha256:digest`, also where an image
-  is passed in a container argument.
+  is passed in a container argument or an environment variable.
 
-  `check lint` reads the compiled output: every container image and every
-  argument of the form `--<...>image<...>=<ref>`.
+  `check lint` reads the compiled output: every container image, every
+  argument of the form `--<...>image<...>=<ref>` and every environment
+  variable whose name contains `IMAGE`.
 
-  - Test: `check lint`; `check/tests/test_lint.py`
-  - Since: #2
+  Two images are exempt in environment variables. Strimzi's chart appends
+  the Kafka version to the tag of the Kafka images. CloudNativePG compares
+  `OPERATOR_IMAGE_NAME` as text with the image of each instance's bootstrap
+  container, so a digest added within one operator version restarts every
+  PostgreSQL cluster. The exemption names version 1.30.1, so lint fails on
+  the next version without a digest.
+
+  - Test: `check lint`; `check/tests/test_lint.py` (partial: a variable
+    without `IMAGE` in its name, such as `STRIMZI_DEFAULT_MAVEN_BUILDER`)
+  - Since: #2; environment variables: this change
 
 - RCP-66: A class file MUST write each image reference as one literal
   `<registry>/<repository>:<tag>@sha256:<digest>`, or `<repository>:<tag>`
@@ -224,7 +233,7 @@ belong in the recipe.
 
   `check lint` fails on a string of a class file that holds `@sha256:` and
   `${`. A reference without a digest, such as Strimzi's
-  `STRIMZI_DEFAULT_BUILDAH_IMAGE`, is not recognized as one, so the rule
+  `kafka_image`, is not recognized as one, so the rule
   covers it only by review.
 
   - Test: `check lint`; `check/tests/test_lint.py` (`Lint.test_image_tag_from_interpolation`) (partial: references without a digest)

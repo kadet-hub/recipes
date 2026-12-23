@@ -66,14 +66,14 @@ The Deployment passes the images the operator starts in environment
 variables. The recipe pins the operator image by digest in the container
 and in the three variables that run it as the Topic Operator, the User
 Operator and the Kafka init container, as the examples class did.
-`tests/values.yaml` sets the same references as the tags of those three, so
-the chart renders them alike. The chart appends the Kafka version to the
-tag of each Kafka image and drops it when the values set a tag. The
-version maps `STRIMZI_KAFKA_IMAGES`, `STRIMZI_KAFKA_CONNECT_IMAGES` and
-`STRIMZI_KAFKA_MIRROR_MAKER_2_IMAGES` therefore stay as the chart renders
-them, by tag, and `kafka` names its image itself. The images of Kafka
-Bridge, Kafka Exporter, Cruise Control, Buildah and the Maven builder stay
-by tag too, because no recipe here starts them.
+The images of Kafka Bridge, Buildah and the Maven builder are pinned as well.
+The chart names all of them by tag, and the comparison ignores the recipe's
+digests (RCP-9). The chart appends the Kafka version to the tag of each
+Kafka image. The version maps `STRIMZI_KAFKA_IMAGES`,
+`STRIMZI_KAFKA_CONNECT_IMAGES` and `STRIMZI_KAFKA_MIRROR_MAKER_2_IMAGES`
+therefore stay as the chart renders them, by tag, and `kafka` names its
+image itself. Kafka Exporter and Cruise Control run the same Kafka images
+and stay by tag with them.
 
 The ConfigMap `strimzi-cluster-operator` holds the chart's log
 configuration, text of its templates (RCP-42).

@@ -27,6 +27,8 @@ DEPENDENCY = re.compile(r"^ghcr\.io/kadet-hub/([a-z0-9][a-z0-9._-]*)(:[\w.-]+)?@
 PINNED = re.compile(r"@sha256:[0-9a-f]{64}$")
 KUBERNETES = re.compile(r"^ghcr\.io/kadet-hub/kubernetes:(\d+)\.(\d+)\.(\d+)@")
 IMAGE_ARG = re.compile(r"^--?[\w-]*image[\w-]*=(.+)$")
+# Images an environment variable may name by tag (RCP-6).
+ENV_BY_TAG = re.compile(r"(^|=)quay\.io/strimzi/kafka:[\w.-]+$|^ghcr\.io/cloudnative-pg/cloudnative-pg:1\.30\.1$")
 FORBIDDEN_RESOLVER = re.compile(r"\$\{\s*(from_file|write|oc\.env|filename|parent_filename|path|parent_path)\s*:")
 SHA_COMMENT = re.compile(r"#.*SHA-256 ([0-9a-f]{64})")
 DESCRIPTION_LIMIT = 300
@@ -542,6 +544,9 @@ def lint_output(name, objects, chart_names):
             for c in (pod.get("initContainers") or []) + (pod.get("containers") or []):
                 images = [c.get("image", "")]
                 images += [m.group(1) for a in c.get("args") or [] if (m := IMAGE_ARG.match(str(a)))]
+                # Without / and : it is no reference, such as a pull policy.
+                images += [v for e in c.get("env") or [] if "IMAGE" in e["name"] for v in (e.get("value") or "").split()
+                           if re.search("[/:]", v) and not ENV_BY_TAG.search(v)]
                 for image in images:
                     if not PINNED.search(image):
                         errors.append(f"{o.get('kind')}/{obj_name}: image {image} is not pinned by digest (RCP-6)")

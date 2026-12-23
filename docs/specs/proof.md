@@ -285,13 +285,15 @@ flowchart TD
   the labels the API server adds to the pod template of a Job
   (`controller-uid`, `batch.kubernetes.io/controller-uid`, `job-name`,
   `batch.kubernetes.io/job-name`), also on a Job whose labels equal its
-  template's, and image digests on the recipe side, a custom resource's
-  `spec.image` included.
+  template's, and image digests on the recipe side, those in environment
+  variables and in a custom resource's `spec.image` included.
   Secrets the chart generates are compared by key.
 
   A custom resource such as Prometheus Operator's Prometheus names the image
   its operator runs in `spec.image`. A recipe pins it by digest (RCP-6),
-  while a chart usually writes the tag only.
+  while a chart usually writes the tag only. The same holds for an operator
+  that gets the images it starts in environment variables. Values that set the
+  recipe's reference in the chart would hide a new tag of the chart.
 
   Keeping the identifying labels would force a recipe to copy the chart's
   label scheme. What selects on them is checked by RCP-10 instead. Every
@@ -322,7 +324,8 @@ flowchart TD
 
   - Test: `check/tests/test_compare.py`; CI `check` job
   - Since: #2; `chart`, `release`, `heritage`, `component`: #29; the
-    labels of a Job: #127; a custom resource's `spec.image`: #220
+    labels of a Job: #127; a custom resource's `spec.image`: #220;
+    environment variables: this change
 
 - RCP-600: `check` MUST treat `spec.template` and
   `spec.jobTemplate.spec.template` as a pod template only when it is a

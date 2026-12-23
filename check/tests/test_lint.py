@@ -80,6 +80,24 @@ class Lint(unittest.TestCase):
         deployment["spec"]["template"]["spec"]["containers"][0]["args"] = ["--acme-http01-solver-image=quay.io/x:v1"]
         self.assertIn("image quay.io/x:v1 is not pinned", lint.lint_output("cert-manager", [deployment], set())[0])
 
+    def test_image_in_environment_variable(self):
+        env = [{"name": "BACKUP_IMAGE", "value": f"quay.io/x/backup:v1@{DIGEST}"},
+               {"name": "HELPER_IMAGE", "value": "quay.io/x/helper:v1"},
+               {"name": "IMAGE_FROM_FIELD", "valueFrom": {"fieldRef": {"fieldPath": "metadata.name"}}},
+               {"name": "IMAGE_PULL_POLICY", "value": "Always"},
+               {"name": "TASK_IMAGES", "value": f"a=quay.io/x/a:v1 b=quay.io/x/b:v1@{DIGEST}"},
+               {"name": "STRIMZI_KAFKA_IMAGES", "value": "4.3.1=quay.io/strimzi/kafka:1.3.0-kafka-4.3.1\n"},
+               {"name": "KAFKA_IMAGES", "value": "quay.io/strimzi/kafka:1.3.0-kafka-4.3.1,quay.io/x/c:v1"},
+               {"name": "KAFKA_IMAGE", "value": "registry.example.org/quay.io/strimzi/kafka:1.3.0-kafka-4.3.1"},
+               {"name": "OPERATOR_IMAGE_NAME", "value": "ghcr.io/cloudnative-pg/cloudnative-pg:1.30.1"},
+               {"name": "OPERATOR_IMAGE_NAME", "value": "ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0"}]
+        deployment = {"kind": "Deployment", "metadata": {"name": "app"}, "spec": {"template": {"spec": {"containers": [
+            {"image": f"quay.io/x/app:v1@{DIGEST}", "env": env}]}}}}
+        self.assertEqual(lint.lint_output("app", [deployment], set()),
+                         [f"Deployment/app: image {i} is not pinned by digest (RCP-6)" for i in (
+                             "quay.io/x/helper:v1", "a=quay.io/x/a:v1", "quay.io/strimzi/kafka:1.3.0-kafka-4.3.1,quay.io/x/c:v1",
+                             "registry.example.org/quay.io/strimzi/kafka:1.3.0-kafka-4.3.1", "ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0")])
+
     def test_string_template_is_no_pod_template(self):  # RCP-600
         db = {"kind": "Database", "metadata": {"name": "postgresql-app"}, "spec": {"template": "template1"}}
         self.assertEqual(lint.lint_output("postgresql", [db], set()), [])
