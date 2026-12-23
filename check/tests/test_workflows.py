@@ -1,5 +1,9 @@
 """RCP-592: a job matrix has one dimension, so its size does not multiply up to GitHub's limit of 256 jobs."""
 
+import json
+import os
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -30,6 +34,71 @@ class Workflows(unittest.TestCase):
                 self.assertIn("version", ancestors(name))
         self.assertNotIn("if", jobs["version"])
         self.assertNotIn("if", jobs["select"])
+
+
+class Published(unittest.TestCase):
+    """RCP-597: the step `compare` of published.yml, run on a repository and an index of its own."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name)
+        self.git("init", "-q")
+        for name in ("app", "db"):
+            self.write(f"{name}/init.yml", "v1")
+            self.write(f"{name}/tests/smoke", "v1")
+        self.sha = self.commit()
+        self.index = {"db": {"1.9.0": self.version(), "1.10.0": self.version()},
+                      "app": {"1.0.0": self.version(("db", "1.10.0"))}}
+
+    def git(self, *args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", *args],
+                              cwd=self.repo, check=True, capture_output=True, text=True).stdout.strip()
+
+    def write(self, path, text):
+        (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo / path).write_text(text)
+
+    def commit(self):
+        self.git("add", ".")
+        self.git("commit", "-qm", "c")
+        return self.git("rev-parse", "HEAD")
+
+    def version(self, *includes, **more):
+        return {"source": {"sha": self.sha}, "includes": [{"name": n, "version": v} for n, v in includes], **more}
+
+    def compare(self):
+        steps = yaml.safe_load((WORKFLOWS / "published.yml").read_text())["jobs"]["published"]["steps"]
+        with tempfile.TemporaryDirectory() as out:
+            (Path(out) / "index.json").write_text(json.dumps({"recipes": self.index}))
+            summary = Path(out) / "summary"
+            code = subprocess.run(["bash", "-c", next(s["run"] for s in steps if s.get("id") == "compare")], cwd=self.repo,
+                                  env={**os.environ, "RUNNER_TEMP": out, "GITHUB_STEP_SUMMARY": str(summary)},
+                                  capture_output=True).returncode
+            return code, summary.read_text().splitlines()
+
+    def test_published(self):
+        self.write("app/tests/smoke", "v2")
+        self.commit()
+        self.assertEqual(self.compare(), (0, []))
+
+    def test_changed_on_main(self):
+        self.write("app/init.yml", "v2")
+        self.commit()
+        self.assertEqual(self.compare(), (1, ["- app: main has changes that 1.0.0 lacks"]))
+
+    def test_never_published(self):
+        self.write("new/init.yml", "v1")
+        self.commit()
+        self.assertEqual(self.compare(), (1, ["- new: no published version"]))
+
+    def test_outdated_include(self):
+        self.index["app"]["1.0.0"] = self.version(("db", "1.9.0"))
+        self.assertEqual(self.compare(), (1, ["- app: 1.0.0 includes db 1.9.0, the newest is 1.10.0"]))
+
+    def test_yanked_version_does_not_count(self):
+        self.index["db"]["1.10.0"]["yanked"] = "broken"
+        self.assertEqual(self.compare(), (1, ["- app: 1.0.0 includes db 1.10.0, the newest is 1.9.0"]))
 
 
 if __name__ == "__main__":

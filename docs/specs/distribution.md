@@ -138,6 +138,26 @@ sequenceDiagram
   - Test: manual: `gh api repos/kadet-hub/recipes/rulesets`
   - Since: #41; the rulesets exist since the repository was set up
 
+- RCP-597: The workflow `published` MUST run once a day and fail while a
+  recipe on `main` differs from its newest published version, has no
+  published version, or its newest version includes an older version of
+  another recipe than the newest one.
+
+  Nothing else shows a fix that is merged and not released. On 2026-12-22
+  valkey 1.0.5 was published, but 11 of the 12 published recipes that
+  include valkey still installed an older version whose update can lose
+  writes. A recipe can be unchanged on `main` and still be outdated, since
+  a published version pins the recipes it includes by digest.
+
+  The workflow reads `index.json` of the registry's newest release. It
+  compares each recipe's directory with the commit its newest version was
+  published from, without `tests/`, which is not published. A yanked
+  version does not count. The run's summary lists what is behind. The run
+  stays red until the release, so it is no required check.
+
+  - Test: `check/tests/test_workflows.py` (`Published`)
+  - Since: this change
+
 ## Releases of check
 
 - RCP-22: `check` MUST be released with its own version tag
