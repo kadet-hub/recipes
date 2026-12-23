@@ -147,6 +147,29 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
   - Test: `check/tests/test_check.py` (`RolloutFailure`)
   - Since: #104
 
+- RCP-598: When `kind create cluster` fails with `port is already
+  allocated`, `check` MUST delete the cluster and create it once more.
+
+  kind picks a free port for the API server before Docker binds it, so
+  another process can take the port in between. 5 isolated job failures
+  between 2026-11-14 and 2026-12-22 show this error. A second failure and
+  any other error end the proof.
+
+  - Test: `check/tests/test_check.py` (`ClusterPort`)
+  - Since: this change
+
+- RCP-599: When a proof stops with an error, `check` MUST write the error
+  to the file `--report` names. A command that exceeds its time limit is
+  such an error, and it MUST name the command, the limit and the end of the
+  command's output.
+
+  The job summary shows only this file. Before check 0.26.4 it said `no
+  report` in these cases, and a time limit ended `check` with a Python
+  traceback.
+
+  - Test: `check/tests/test_check.py` (`Errors`)
+  - Since: this change
+
 - RCP-27: `check` MUST pull each generator a recipe pins only after
   verifying it as the consumers guide describes: the attestation of the
   latest index, that index listing the digest under the pinned version and
