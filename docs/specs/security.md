@@ -151,9 +151,10 @@ argument as a literal `${...}` and reads nothing.
     and `added host port` (`hostPort`), each with its object.
 
   An image is any reference pinned by digest anywhere in the objects:
-  containers, image arguments and custom resources. RCP-6 pins every
-  container image, so an unpinned image can only sit in a field such as
-  a custom resource's, and is not listed. A hostPath volume is one of a
+  containers, image arguments, environment variables and custom resources.
+  RCP-6 pins every container image, so an unpinned image can only sit in a
+  field such as a custom resource's or in an environment variable that
+  `check lint` lets pass, and is not listed. A hostPath volume is one of a
   pod or a PersistentVolume.
 
   Without a difference the report says `base: same images, permissions,
