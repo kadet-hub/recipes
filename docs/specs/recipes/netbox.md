@@ -216,7 +216,8 @@ taken about seven minutes.
   - Test: CI `check` job, report line `smoke`
   - Since: #79
 
-- RCP-602: The pods of `netbox` and `netbox-worker` MUST run on one node.
+- RCP-602: The pods of `netbox` and `netbox-worker` MUST run on one node,
+  unless the target sets `components.netbox.affinity` to `~`.
 
   Both mount the claim `netbox-media`, which is ReadWriteOnce, and
   `Recreate` (RCP-596) orders only the pods of one Deployment. Without the
@@ -224,7 +225,9 @@ taken about seven minutes.
   worker runs. Both Deployments carry the same required pod affinity on
   `kubernetes.io/hostname`. It selects both pods by their label `name`, so
   the first pod may start on any node and the other one follows it. The chart
-  sets no affinity, so `tests/values.yaml` sets the same one.
+  sets no affinity, so `tests/values.yaml` sets the same one for both. The
+  worker takes `components.netbox.affinity`, so `~` there removes the rule
+  from both Deployments. That is for a claim that several nodes can mount.
 
   - Test: CI `check` job, which compares the affinity with the chart's and
     whose `tests/smoke` requires that it selects both pods; manual: AC-543
@@ -233,7 +236,8 @@ taken about seven minutes.
 - AC-543 (RCP-602): On a kind cluster with two worker nodes and a volume
   without node affinity, start both Deployments repeatedly, and replace only
   the pod of `netbox` while the worker runs. Both pods run on one node every
-  time.
+  time. With `components.netbox.affinity` set to `~` in `tests/target.yml`,
+  neither compiled Deployment has an affinity.
 
 - AC-90 (RCP-140 to RCP-142): `check netbox --level deploys` passes in CI
   on each Kubernetes minor, its report lists the objects of `postgresql`
