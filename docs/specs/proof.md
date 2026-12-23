@@ -159,15 +159,23 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
   - Since: this change
 
 - RCP-599: When a proof stops with an error, `check` MUST write the error
-  to the file `--report` names. A command that exceeds its time limit is
-  such an error, and it MUST name the command, the limit and the end of the
-  command's output.
+  to the file `--report` names. A command that exceeds its time limit and a
+  download that fails are such errors. For a time limit, the error MUST name
+  the command, the limit and the end of the command's output.
 
   The job summary shows only this file. Before check 0.26.4 it said `no
   report` in these cases, and a time limit ended `check` with a Python
-  traceback.
+  traceback. The error for `kapitan inventory` (RCP-262, RCP-263) names only
+  the command and the limit.
 
-  - Test: `check/tests/test_check.py` (`Errors`)
+  The compile with `next` and the compile of the base never decide, so a time
+  limit there does not stop the proof. Their report line names the command and
+  the limit. A `kubectl` call that collects the state of a pod after a failed
+  rollout adds such a line to the error of the rollout.
+
+  - Related: RCP-21, RCP-24, RCP-270
+  - Test: `check/tests/test_check.py` (`Errors`, `RolloutFailure`,
+    `BaseChanges`, `NextAttestation`)
   - Since: this change
 
 - RCP-27: `check` MUST pull each generator a recipe pins only after

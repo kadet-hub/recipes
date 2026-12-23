@@ -314,6 +314,15 @@ def compile_recipe(project, out):
     run([str(kapitan), "compile", "--output-path", str(out)], cwd=project)
 
 
+def compile_error(e, length=None):
+    """The line of a failed compile that names the cause, or the command and its time limit (RCP-599)."""
+    lines = str(e).strip().splitlines()
+    if " timed out after " in lines[0]:
+        return lines[0].rstrip(":")
+    # Kapitan's last line names the target, an earlier one the cause; with --verbose as "Compile failed: ...".
+    return ([line for line in lines if "Compile failed" in line or "Error" in line] or lines)[-1].strip()[:length]
+
+
 def compile_next(project, out):
     """The kadet-hub/kapitan next image: reported, never decides (RCP-24). It runs only after its
     attestation verified; a failed verification fails the check (RCP-29a)."""
@@ -325,9 +334,7 @@ def compile_next(project, out):
              "-v", f"{project}:/src:ro,z", "-v", f"{out}:/out:z", KAPITAN_NEXT,
              "compile", "--verbose", "--output-path", "/out"])
     except Failed as e:
-        # Kapitan prints the cause only with --verbose, as "Compile failed: ...".
-        lines = [line for line in str(e).splitlines() if "Compile failed" in line or "Error" in line]
-        return (lines or str(e).splitlines())[-1].strip()
+        return compile_error(e)
     return None
 
 
@@ -348,9 +355,7 @@ def base_changes(recipe, base, objs, namespace, work, compiled=None):
         fetch_generators(old, project, sub)
         compile_recipe(project, sub / "out")
     except Failed as e:
-        # As in compile_next: Kapitan's last line names the target, an earlier one the cause.
-        lines = [line for line in str(e).splitlines() if "Compile failed" in line or "Error" in line]
-        return [f"not compared, the base does not compile: {(lines or str(e).strip().splitlines())[-1].strip()[:300]}"]
+        return [f"not compared, the base does not compile: {compile_error(e, 300)}"]
     return compare.changes(objects_of(compiled_files(sub / "out", recipe.name)), objs, namespace) or [
         "same images, permissions, webhooks and host access"]
 
@@ -478,9 +483,13 @@ class Cluster:
             ns, name = p["metadata"]["namespace"], p["metadata"]["name"]
             for args in (["describe", "pod"], ["logs", "--all-containers", "--prefix", "--timestamps", "--tail", "100"]):
                 # Not run(): logs of a container that has not started exit 1 with the reason, which is the point.
-                r = subprocess.run(["kubectl", "--kubeconfig", str(self.kubeconfig), *args, "-n", ns, name],
-                                   capture_output=True, text=True, timeout=60)
-                out.append(f"kubectl {' '.join(args)} -n {ns} {name}:\n{r.stdout}{r.stderr}")
+                cmd = f"kubectl {' '.join(args)} -n {ns} {name}"
+                try:
+                    r = subprocess.run(["kubectl", "--kubeconfig", str(self.kubeconfig), *args, "-n", ns, name],
+                                       capture_output=True, text=True, timeout=60)
+                    out.append(f"{cmd}:\n{r.stdout}{r.stderr}")
+                except subprocess.TimeoutExpired as e:
+                    out.append(f"{cmd} timed out after {e.timeout}s")
         return "\n".join(out)
 
 
@@ -1070,7 +1079,7 @@ def main(argv=None):
         if args.report:
             args.report.write_text("\n".join(report) + "\n")
         return 1 if failed else 0
-    except Failed as e:
+    except (Failed, subprocess.TimeoutExpired, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         if args.report:
             args.report.write_text(f"error: {e}\n")

@@ -19,6 +19,7 @@ import threading
 import time
 import tomllib
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -226,10 +227,14 @@ class Errors(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
         (tmp / "init.yml").touch()
-        with mock.patch("check.cmd_check", side_effect=check.Failed("kind timed out")), \
-                contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(check.main([str(tmp), "--report", str(tmp / "report.txt")]), 2)
-        self.assertEqual((tmp / "report.txt").read_text(), "error: kind timed out\n")
+        for error, text in ((check.Failed("kind timed out"), "kind timed out"),
+                            (subprocess.TimeoutExpired("kapitan inventory", 900),
+                             "Command 'kapitan inventory' timed out after 900 seconds"),
+                            (urllib.error.URLError("timed out"), "<urlopen error timed out>")):
+            with self.subTest(text), mock.patch("check.cmd_check", side_effect=error), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(check.main([str(tmp), "--report", str(tmp / "report.txt")]), 2)
+                self.assertEqual((tmp / "report.txt").read_text(), f"error: {text}\n")
 
 
 class RolloutFailure(unittest.TestCase):
@@ -244,13 +249,15 @@ class RolloutFailure(unittest.TestCase):
         {"metadata": {"namespace": "other", "name": "pull-0"}, "status": {"phase": "Pending"}},
     ]})
 
-    def wait(self, *answers):
+    def wait(self, *answers, hangs=None):
         cluster = check.Cluster("c", Path("/nonexistent"))
         sts = {"kind": "StatefulSet", "metadata": {"name": "web", "namespace": "app"}}
         self.ran = []
 
         def kubectl(cmd, **kw):
             self.ran.append(" ".join(cmd[3:]))
+            if self.ran[-1] == hangs:
+                raise subprocess.TimeoutExpired(cmd, kw["timeout"])
             return subprocess.CompletedProcess(cmd, 1, "", f"{' '.join(cmd[3:5])} output\n")
 
         with mock.patch.object(cluster, "kubectl", side_effect=answers), mock.patch("subprocess.run", side_effect=kubectl):
@@ -266,6 +273,14 @@ class RolloutFailure(unittest.TestCase):
         self.assertTrue(message.startswith("error: timed out waiting for the condition\n"))
         self.assertIn("kubectl describe pod -n app web-0:\ndescribe pod output", message)
         self.assertIn(f"kubectl {logs} -n other pull-0:\nlogs --all-containers output", message)
+
+    def test_kubectl_over_its_time_limit_keeps_the_rollout_error(self):
+        with self.assertRaises(check.Failed) as failed:
+            self.wait(check.Failed("error: timed out waiting for the condition"), self.PODS, hangs="describe pod -n app web-0")
+        message = str(failed.exception)
+        self.assertTrue(message.startswith("error: timed out waiting for the condition\n"))
+        self.assertIn("\nkubectl describe pod -n app web-0 timed out after 60s\n", message)
+        self.assertIn("kubectl describe pod -n other pull-0:\ndescribe pod output", message)
 
     def test_rollout_passes_without_report(self):
         self.wait("statefulset rolling update complete")
@@ -786,6 +801,12 @@ class BaseChanges(unittest.TestCase):
             lines = check.base_changes(RECIPES / "valkey", RECIPES, self.new, "valkey", self.tmp)
         self.assertEqual(lines, ["not compared, the base does not compile: Error compiling valkey: Could not load Kadet module: kubernetes"])
 
+    def test_base_compile_over_its_time_limit(self):
+        hangs = subprocess.TimeoutExpired("kapitan", 900, output=b"Error-free inventory rendered\n")
+        with mock.patch("subprocess.run", side_effect=hangs):
+            (line,) = check.base_changes(RECIPES / "valkey", RECIPES, self.new, "valkey", self.tmp)
+        self.assertRegex(line, r"^not compared, the base does not compile: \S*kapitan compile .* timed out after 900s$")
+
 
 class NextAttestation(unittest.TestCase):
     """RCP-29a: the next image runs only after gh attestation verify accepted it."""
@@ -802,6 +823,11 @@ class NextAttestation(unittest.TestCase):
         self.assertEqual(verify, ["gh", "attestation", "verify", f"oci://ghcr.io/kadet-hub/kapitan@{digest}",
                                   "--owner", "kadet-hub", "--cert-identity", check.NEXT_IDENTITY])
         self.assertEqual(docker[:2], ["docker", "run"])
+
+    def test_compile_over_its_time_limit(self):
+        hangs = subprocess.TimeoutExpired("docker", 900, output=b"Rendered inventory\n")
+        with mock.patch("subprocess.run", side_effect=[subprocess.CompletedProcess([], 0, "", ""), hangs]):
+            self.assertRegex(check.compile_next(self.tmp, self.tmp / "next"), r"^docker run .* timed out after 900s$")
 
     def test_unverified_image_does_not_run(self):
         with mock.patch("check.run", side_effect=check.Failed("no attestation")) as run, \
