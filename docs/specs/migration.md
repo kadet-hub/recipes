@@ -23,8 +23,9 @@ the chart's pod first so only one server writes to the claim at a time.
    so its pods keep serving.
 3. Apply the recipe without its Services with
    `kubectl apply --server-side --force-conflicts`, and wait for the
-   rollout of its workloads. A webhook configuration under a new name
-   carries the `caBundle` of the chart's configuration of the same kind.
+   rollout of its workloads. In a webhook configuration under a new name,
+   each webhook carries the `caBundle` of the chart's webhook of the same
+   name (RCP-595).
 4. Apply the recipe's Services the same way.
 5. Apply every object of the recipe and every object step 7 keeps once
    more with only its `apiVersion`, `kind`, name and namespace, as the
@@ -146,7 +147,7 @@ With the steps above, cert-manager's webhook stayed available, which
 answers the question the first proposal left open.
 
 The recipe's webhook configurations are new objects (Derived name, RCP-12).
-Up to check 0.26.1, step 3 created them without `caBundle`, and cainjector
+Before check 0.26.2, step 3 created them without `caBundle`, and cainjector
 set it 9 to 26 ms later. kube-apiserver calls the chart's and the recipe's
 configurations, and without `caBundle` it cannot verify the webhook's
 certificate. A request for a cert-manager resource in that window failed,
