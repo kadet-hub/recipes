@@ -33,7 +33,7 @@ import yaml
 import compare
 import lint
 
-VERSION = "0.26.3"
+VERSION = "0.26.4"
 # kapicorp/kapitan master plus open pull requests, built by kadet-hub/kapitan
 # (RCP-24). Renovate moves the digest of the tag next (RCP-29).
 # renovate: datasource=docker depName=ghcr.io/kadet-hub/kapitan
@@ -85,7 +85,12 @@ def dump_all(objs):
 
 
 def run(cmd, *, cwd=None, env=None, input=None, timeout=900):
-    p = subprocess.run(cmd, cwd=cwd, env=env, input=input, capture_output=True, text=True, timeout=timeout)
+    try:
+        p = subprocess.run(cmd, cwd=cwd, env=env, input=input, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        # RCP-599. The exception carries bytes, also with text=True.
+        output = "".join((out or b"").decode(errors="replace")[-3000:] for out in (e.stdout, e.stderr))
+        raise Failed(f"{' '.join(map(str, cmd))} timed out after {timeout}s:\n{output}") from None
     if p.returncode:
         raise Failed(f"{' '.join(map(str, cmd))} exited {p.returncode}:\n{p.stdout[-3000:]}{p.stderr[-3000:]}")
     return p.stdout
@@ -388,8 +393,16 @@ class Cluster:
         mount = {"hostPath": str(hosts), "containerPath": "/etc/containerd/certs.d/docker.io", "readOnly": True}
         config = {"kind": "Cluster", "apiVersion": "kind.x-k8s.io/v1alpha4",
                   "nodes": [{"role": "control-plane", "extraMounts": [mount]}]}
-        run(["kind", "create", "cluster", "--name", self.name, *(["--image", self.image] if self.image else []),
-             "--kubeconfig", str(self.kubeconfig), "--wait", "120s", "--config", "-"], input=dump_all([config]))
+        cmd = ["kind", "create", "cluster", "--name", self.name, *(["--image", self.image] if self.image else []),
+               "--kubeconfig", str(self.kubeconfig), "--wait", "120s", "--config", "-"]
+        try:
+            run(cmd, input=dump_all([config]))
+        except Failed as e:
+            # RCP-598: another process took the port between kind's choice and Docker's bind.
+            if "port is already allocated" not in str(e):
+                raise
+            self.delete()
+            run(cmd, input=dump_all([config]))
 
     def delete(self):
         subprocess.run(["kind", "delete", "cluster", "--name", self.name], capture_output=True)
@@ -1059,6 +1072,8 @@ def main(argv=None):
         return 1 if failed else 0
     except Failed as e:
         print(f"error: {e}", file=sys.stderr)
+        if args.report:
+            args.report.write_text(f"error: {e}\n")
         return 2
     finally:
         if args.keep:

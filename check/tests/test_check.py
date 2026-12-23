@@ -181,6 +181,57 @@ class Established(unittest.TestCase):
             self.established(self.crd(None), self.crd(None), timeout=-1)
 
 
+class ClusterPort(unittest.TestCase):
+    """RCP-598: kind create cluster runs once more when another process took the port."""
+
+    def create(self, *errors):
+        """The kind commands of a create in which the first ones fail with errors."""
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        errors, self.ran = list(errors), []
+
+        def kind(cmd, **kw):
+            self.ran.append(cmd[1])
+            failed = cmd[1] == "create" and errors
+            return subprocess.CompletedProcess(cmd, 1 if failed else 0, "", errors.pop(0) if failed else "")
+
+        with mock.patch("subprocess.run", side_effect=kind):
+            check.Cluster("c", tmp).create()
+
+    PORT = "docker: Error response from daemon: Bind for 127.0.0.1:43210 failed: port is already allocated"
+
+    def test_taken_port_is_tried_once_more(self):
+        self.create(self.PORT)
+        self.assertEqual(self.ran, ["create", "delete", "create"])
+
+    def test_second_failure_ends_it(self):
+        with self.assertRaisesRegex(check.Failed, "port is already allocated"):
+            self.create(self.PORT, self.PORT)
+        self.assertEqual(self.ran, ["create", "delete", "create"])
+
+    def test_other_error_ends_it(self):
+        with self.assertRaisesRegex(check.Failed, "no space left"):
+            self.create("no space left on device")
+        self.assertEqual(self.ran, ["create"])
+
+
+class Errors(unittest.TestCase):
+    """RCP-599: an error, also a command over its time limit, is in the report file."""
+
+    def test_time_limit_is_an_error_with_the_output(self):
+        with self.assertRaisesRegex(check.Failed, r"(?s)^sh -c .* timed out after 0\.5s:\nstill waiting\n"):
+            check.run(["sh", "-c", "echo still waiting; exec sleep 30"], timeout=0.5)
+
+    def test_error_is_in_the_report(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        (tmp / "init.yml").touch()
+        with mock.patch("check.cmd_check", side_effect=check.Failed("kind timed out")), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(check.main([str(tmp), "--report", str(tmp / "report.txt")]), 2)
+        self.assertEqual((tmp / "report.txt").read_text(), "error: kind timed out\n")
+
+
 class RolloutFailure(unittest.TestCase):
     """RCP-270: a failed rollout reports describe and logs of each pod that is neither ready nor completed."""
 
