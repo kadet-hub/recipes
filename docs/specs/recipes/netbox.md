@@ -228,6 +228,9 @@ taken about seven minutes.
   sets no affinity, so `tests/values.yaml` sets the same one for both. The
   worker takes `components.netbox.affinity`, so `~` there removes the rule
   from both Deployments. That is for a claim that several nodes can mount.
+  While the rule applies, a target sets `node_selector` and `tolerations` to
+  the same values below `components.netbox` and `components.netbox-worker`,
+  because otherwise no node may fit both pods and one of them stays pending.
 
   - Test: CI `check` job, which compares the affinity with the chart's and
     whose `tests/smoke` requires that it selects both pods; manual: AC-543

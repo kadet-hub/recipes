@@ -68,4 +68,4 @@ The recipe is at level `deploys`. check 0.14.0 fails every recipe at
 
 | Value | Setting |
 |---|---|
-| jellyfin | chart `jellyfin` 3.7.0 of jellyfin/jellyfin-helm from its HTTP repository with its defaults, Jellyfin 12.4, `kubernetes` generator 1.18.0, level `deploys` (RCP-76) |
+| jellyfin | chart `jellyfin` 3.7.0 of jellyfin/jellyfin-helm from its HTTP repository with its defaults apart from the update strategy (RCP-596), Jellyfin 12.4, `kubernetes` generator 1.18.0, level `deploys` (RCP-76) |

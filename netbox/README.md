@@ -107,7 +107,9 @@ one node can mount a ReadWriteOnce claim.
 NetBox and its worker mount the same claim, so a required pod affinity,
 which the chart does not set, keeps both pods on one node. With a claim that
 several nodes can mount, set `<c>.affinity` to `~`, and both pods can run
-anywhere. The worker takes the value.
+anywhere. The worker takes the value. While the affinity is in place, set a
+node selector or toleration to the same value below `<c>` and `<w>`, because
+otherwise no node may fit both pods and one of them stays pending.
 
 The database connection uses `sslmode=require`, because CloudNativePG
 serves TLS. NetBox keeps its tasks in database 0 and its cache in database 1
