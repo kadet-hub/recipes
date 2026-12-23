@@ -336,6 +336,17 @@ class Changes(unittest.TestCase):
             "added webhook ValidatingWebhookConfiguration.admissionregistration.k8s.io/demo-demo-webhook other.demo.example.org",
         ])
 
+    def test_capability_and_host_port(self):
+        self.pod["containers"][0]["securityContext"] = {"capabilities": {"add": ["NET_BIND_SERVICE"]}}
+        self.pod["containers"][0]["ports"] = [{"containerPort": 8080}, {"containerPort": 53, "hostPort": 53, "protocol": "UDP"}]
+        self.old = copy.deepcopy(self.new)
+        self.pod["containers"][0]["securityContext"]["capabilities"]["add"].append("SYS_ADMIN")
+        self.pod["containers"][0]["ports"][0]["hostPort"] = 80
+        self.assertEqual(self.changes(), [
+            "added capability Deployment.apps/demo/demo demo: SYS_ADMIN",
+            "added host port Deployment.apps/demo/demo demo: 80/TCP",
+        ])
+
     def test_image_argument_removed(self):
         del self.pod["containers"][0]["args"]
         self.assertEqual(self.changes(), [f"image: {self.SOLVER} -> none"])

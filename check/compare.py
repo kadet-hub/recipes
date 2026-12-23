@@ -638,7 +638,7 @@ def grants(objs, namespace):
 
 
 def host_access(objs):
-    """Webhooks, hostPath volumes, privileged containers and host namespaces in objs, one line each."""
+    """Webhooks, hostPath volumes, privileged containers, host namespaces, added capabilities and host ports in objs, one line each."""
     out = set()
     for o in objs:
         i, spec = ident(o), o.get("spec") or {}
@@ -651,9 +651,13 @@ def host_access(objs):
             out |= {f"host namespace {i} {k}" for k in ("hostNetwork", "hostPID", "hostIPC") if pod.get(k)}
             out |= {f"hostPath volume {i} {v.get('name')}: {v['hostPath'].get('path')}"
                     for v in pod.get("volumes") or [] if v.get("hostPath")}
-            out |= {f"privileged container {i} {c.get('name')}"
-                    for c in (pod.get("initContainers") or []) + (pod.get("containers") or [])
-                    if (c.get("securityContext") or {}).get("privileged")}
+            for c in (pod.get("initContainers") or []) + (pod.get("containers") or []):
+                context = c.get("securityContext") or {}
+                if context.get("privileged"):
+                    out.add(f"privileged container {i} {c.get('name')}")
+                out |= {f"capability {i} {c.get('name')}: {cap}" for cap in (context.get("capabilities") or {}).get("add") or []}
+                out |= {f"host port {i} {c.get('name')}: {p['hostPort']}/{p.get('protocol', 'TCP')}"
+                        for p in c.get("ports") or [] if p.get("hostPort")}
     return out
 
 
