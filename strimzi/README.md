@@ -41,7 +41,8 @@ No parameter has to be set.
 | Chart value | Inventory |
 |---|---|
 | `namespace` (release namespace) | `namespace` |
-| `defaultImageTag`, `image.tag` | `applications.strimzi.operator_image`, tag and digest, and the tags of `applications.strimzi.kafka_image`, `STRIMZI_DEFAULT_BUILDAH_IMAGE` and `STRIMZI_DEFAULT_MAVEN_BUILDER` |
+| `defaultImageTag`, `image.tag` | `applications.strimzi.operator_image`, tag and digest, and the tag of `applications.strimzi.kafka_image`, and `applications.strimzi.buildah_image` and `maven_builder_image`, tag and digest |
+| `kafkaBridge.image` | `applications.strimzi.bridge_image`, tag and digest |
 | `watchNamespaces`, `watchAnyNamespace` | `components.strimzi-cluster-operator.env.STRIMZI_NAMESPACE`, a comma-separated list of namespaces in place of `*`. The ClusterRoleBindings stay. |
 | `replicas` | `components.strimzi-cluster-operator.replicas` |
 | `resources` | `components.strimzi-cluster-operator.resources` |
@@ -51,8 +52,9 @@ No parameter has to be set.
 
 The operator image is pinned by digest in the container and in
 `STRIMZI_DEFAULT_TOPIC_OPERATOR_IMAGE`, `STRIMZI_DEFAULT_USER_OPERATOR_IMAGE`
-and `STRIMZI_DEFAULT_KAFKA_INIT_IMAGE`. The other images the operator
-starts are named by tag, as the chart names them. `STRIMZI_KAFKA_IMAGES`
+and `STRIMZI_DEFAULT_KAFKA_INIT_IMAGE`. The images of Kafka Bridge, Buildah
+and the Maven builder are pinned by digest too. The Kafka images are named by
+tag, as the chart names them. `STRIMZI_KAFKA_IMAGES`
 maps each Kafka version to its image. A Kafka that sets `spec.kafka.image`,
 as the `kafka` recipe does, runs that image instead.
 
@@ -73,9 +75,9 @@ by name to the pods it starts.
 ## Proof
 
 `check strimzi --level deploys` with `tests/values.yaml`
-(`watchAnyNamespace: true` and the operator image by digest) and
-`tests/target.yml`, on kind for each Kubernetes minor CI tests. The objects
-outside RBAC differ only in these classes:
+(`watchAnyNamespace: true` and the images the operator starts by digest,
+except the Kafka images) and `tests/target.yml`, on kind for each Kubernetes
+minor CI tests. The objects outside RBAC differ only in these classes:
 
 - Selector scheme: the Deployment selects on `name`, the chart on `name`
   and `strimzi.io/kind`. The pods carry both labels.
