@@ -75,9 +75,9 @@ by name to the pods it starts.
 ## Proof
 
 `check strimzi --level deploys` with `tests/values.yaml`
-(`watchAnyNamespace: true` and the images the operator starts by digest,
-except the Kafka images) and `tests/target.yml`, on kind for each Kubernetes
-minor CI tests. The objects outside RBAC differ only in these classes:
+(`watchAnyNamespace: true`) and `tests/target.yml`, on kind for each
+Kubernetes minor CI tests. The objects outside RBAC differ only in these
+classes:
 
 - Selector scheme: the Deployment selects on `name`, the chart on `name`
   and `strimzi.io/kind`. The pods carry both labels.
