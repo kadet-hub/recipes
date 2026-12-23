@@ -172,7 +172,9 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
 
   - Test: `check/tests/test_check.py` (`ClusterCreate`); manual: with
     `registry-1.docker.io` pointed at 127.0.0.1 in the node's
-    `/etc/hosts`, `crictl pull` of an image by digest succeeds
+    `/etc/hosts`, `crictl pull` of an image by digest succeeds, and fails
+    without the mirror's `hosts.toml`. With `mirror.gcr.io` pointed there
+    instead, the pull succeeds from Docker Hub
   - Since: this change
 
 | Level | What is proven | Cluster |
