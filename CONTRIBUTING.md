@@ -78,7 +78,7 @@ and a maintainer approved it, and a push after the approval dismisses it.
 
 After the merge the workflow `release` tags the recipe `<name>-vX.Y.Z`
 (RCP-603). The commits decide the version (RCP-604): mark a change that
-breaks a target with `!`, as in `feat(gitea)!: ...`. Renovate registers the
-tag in kadet-hub/registry, whose gate checks the recipe again before the
-release is published. A new recipe's first version is registered by a
-maintainer.
+breaks a target with `!` in the pull request's title and in the commit, as
+in `feat(gitea)!: ...`. Renovate registers the tag in kadet-hub/registry,
+whose gate checks the recipe again before the release is published. A new
+recipe's first version is registered by a maintainer.

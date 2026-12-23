@@ -4,7 +4,8 @@ Covers: how a consumer fetches a recipe, how recipes and `check` are released, a
 
 Named here, defined in other files:
 
-- [included-recipes.md](included-recipes.md): DEC-4
+- [ci.md](ci.md): RCP-13, RCP-65
+- [included-recipes.md](included-recipes.md): DEC-4, RCP-53
 - [proof.md](proof.md): RCP-12
 - [recipe-format.md](recipe-format.md): RCP-6
 
@@ -177,7 +178,8 @@ sequenceDiagram
 
   A commit is marked as breaking by `!` before the colon of its subject. A
   pull request that needs a major version (RCP-31, RCP-53) carries it in its
-  title.
+  title. A pull request with a single commit carries it in that commit's
+  subject too, because GitHub's squash merge then proposes that subject.
 
   - Test: `check/tests/test_release.py` (`Release`)
   - Since: this change
