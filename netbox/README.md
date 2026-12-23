@@ -155,12 +155,13 @@ a rollout.
 `tests/smoke` waits for the Cluster and gets `/login/` and `/api/status/`
 through the Service and the API server's service proxy. The status must
 report the version of the Deployment's image tag and at least one running
-worker. It provisions a v2 token through `/api/users/tokens/provision/` with
-the superuser's login, and another token must get 403. With the token it
-creates a site and the prefix `192.0.2.0/24` on it and reads both back. It
-syncs a local data source, a job that NetBox queues in Valkey, and the job
-must finish in the worker. Every connection of `app` to PostgreSQL must use
-TLS.
+worker. The affinity of both Deployments must select both pods, and both must
+run on one node. It provisions a v2 token through
+`/api/users/tokens/provision/` with the superuser's login, and another token
+must get 403. With the token it creates a site and the prefix `192.0.2.0/24`
+on it and reads both back. It syncs a local data source, a job that NetBox
+queues in Valkey, and the job must finish in the worker. Every connection of
+`app` to PostgreSQL must use TLS.
 
 ## Replacing a Helm release
 

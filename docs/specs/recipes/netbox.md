@@ -8,7 +8,7 @@ Named here, defined in other files:
 
 - [included-recipes.md](../included-recipes.md): DEC-4, DEC-12, RCP-51
 - [proof.md](../proof.md): RCP-11, RCP-25, RCP-26
-- [recipe-format.md](../recipe-format.md): RCP-40, RCP-42
+- [recipe-format.md](../recipe-format.md): RCP-40, RCP-42, RCP-596
 - [renovate.md](../renovate.md): RCP-16
 - [security.md](../security.md): RCP-19
 - [postgresql.md](postgresql.md): RCP-60
@@ -254,4 +254,4 @@ taken about seven minutes.
 
 | Value | Setting |
 |---|---|
-| netbox | chart `netbox` 8.3.99 of netbox-community/netbox-chart, NetBox v4.7.4 with its RQ worker, includes postgresql and valkey, pepper ID 1 (DEC-86), `kubernetes` generator 1.18.0, level `deploys` (RCP-140 to RCP-142) |
+| netbox | chart `netbox` 8.3.99 of netbox-community/netbox-chart, NetBox v4.7.4 with its RQ worker, includes postgresql and valkey, pepper ID 1 (DEC-86), `kubernetes` generator 1.18.0, level `deploys` (RCP-140 to RCP-142, RCP-602) |

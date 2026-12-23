@@ -7,7 +7,7 @@ For every recipe: [recipe-format.md](../recipe-format.md), [sources.md](../sourc
 Named here, defined in other files:
 
 - [migration.md](../migration.md): RCP-14
-- [recipe-format.md](../recipe-format.md): DEC-16, RCP-42
+- [recipe-format.md](../recipe-format.md): DEC-16, RCP-42, RCP-596
 - [sources.md](../sources.md): RCP-23
 
 Jellyfin is a media server. It indexes the files below `/media` and serves
