@@ -28,7 +28,7 @@ PINNED = re.compile(r"@sha256:[0-9a-f]{64}$")
 KUBERNETES = re.compile(r"^ghcr\.io/kadet-hub/kubernetes:(\d+)\.(\d+)\.(\d+)@")
 IMAGE_ARG = re.compile(r"^--?[\w-]*image[\w-]*=(.+)$")
 # Images an environment variable may name by tag (RCP-6).
-ENV_BY_TAG = re.compile(r"\bquay\.io/strimzi/kafka:|^ghcr\.io/cloudnative-pg/cloudnative-pg:")
+ENV_BY_TAG = re.compile(r"\bquay\.io/strimzi/kafka:|^ghcr\.io/cloudnative-pg/cloudnative-pg:1\.30\.1$")
 FORBIDDEN_RESOLVER = re.compile(r"\$\{\s*(from_file|write|oc\.env|filename|parent_filename|path|parent_path)\s*:")
 SHA_COMMENT = re.compile(r"#.*SHA-256 ([0-9a-f]{64})")
 DESCRIPTION_LIMIT = 300

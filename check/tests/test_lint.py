@@ -87,11 +87,13 @@ class Lint(unittest.TestCase):
                {"name": "IMAGE_PULL_POLICY", "value": "Always"},
                {"name": "TASK_IMAGES", "value": f"a=quay.io/x/a:v1 b=quay.io/x/b:v1@{DIGEST}"},
                {"name": "STRIMZI_KAFKA_IMAGES", "value": "4.3.1=quay.io/strimzi/kafka:1.3.0-kafka-4.3.1\n"},
-               {"name": "OPERATOR_IMAGE_NAME", "value": "ghcr.io/cloudnative-pg/cloudnative-pg:1.30.1"}]
+               {"name": "OPERATOR_IMAGE_NAME", "value": "ghcr.io/cloudnative-pg/cloudnative-pg:1.30.1"},
+               {"name": "OPERATOR_IMAGE_NAME", "value": "ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0"}]
         deployment = {"kind": "Deployment", "metadata": {"name": "app"}, "spec": {"template": {"spec": {"containers": [
             {"image": f"quay.io/x/app:v1@{DIGEST}", "env": env}]}}}}
         self.assertEqual(lint.lint_output("app", [deployment], set()),
-                         [f"Deployment/app: image {i} is not pinned by digest (RCP-6)" for i in ("quay.io/x/helper:v1", "a=quay.io/x/a:v1")])
+                         [f"Deployment/app: image {i} is not pinned by digest (RCP-6)" for i in (
+                             "quay.io/x/helper:v1", "a=quay.io/x/a:v1", "ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0")])
 
     def test_string_template_is_no_pod_template(self):  # RCP-600
         db = {"kind": "Database", "metadata": {"name": "postgresql-app"}, "spec": {"template": "template1"}}

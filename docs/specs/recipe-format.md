@@ -212,7 +212,8 @@ belong in the recipe.
   the Kafka version to the tag of the Kafka images. CloudNativePG compares
   `OPERATOR_IMAGE_NAME` as text with the image of each instance's bootstrap
   container, so a digest added within one operator version restarts every
-  PostgreSQL cluster. It is due with the next operator version.
+  PostgreSQL cluster. The exemption names version 1.30.1, so lint fails on
+  the next version without a digest.
 
   - Test: `check lint`; `check/tests/test_lint.py` (partial: a variable
     without `IMAGE` in its name, such as `STRIMZI_DEFAULT_MAVEN_BUILDER`)
