@@ -7,7 +7,7 @@ For every recipe: [recipe-format.md](../recipe-format.md), [sources.md](../sourc
 Named here, defined in other files:
 
 - [included-recipes.md](../included-recipes.md): DEC-12
-- [proof.md](../proof.md): RCP-9, RCP-25
+- [proof.md](../proof.md): RCP-9, RCP-25, RCP-600
 - [security.md](../security.md): RCP-17, RCP-18
 - [sources.md](../sources.md): DEC-10, RCP-23, RCP-41
 
