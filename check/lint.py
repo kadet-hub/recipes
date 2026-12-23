@@ -537,9 +537,7 @@ def lint_output(name, objects, chart_names):
         obj_name = meta.get("name", "")
         if not obj_name.startswith(name) and obj_name not in chart_names:
             errors.append(f"{o.get('kind')}/{obj_name}: name neither starts with {name} nor is one the chart uses (RCP-3)")
-        spec = o.get("spec") or {}
-        templates = [spec.get("template"), ((spec.get("jobTemplate") or {}).get("spec") or {}).get("template")]
-        for template in filter(None, templates):
+        for _, template in compare.pod_templates(o):
             pod = template.get("spec") or {}
             for c in (pod.get("initContainers") or []) + (pod.get("containers") or []):
                 images = [c.get("image", "")]

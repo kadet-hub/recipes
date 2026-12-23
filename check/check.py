@@ -34,7 +34,7 @@ import yaml
 import compare
 import lint
 
-VERSION = "0.26.4"
+VERSION = "0.26.5"
 # kapicorp/kapitan master plus open pull requests, built by kadet-hub/kapitan
 # (RCP-24). Renovate moves the digest of the tag next (RCP-29).
 # renovate: datasource=docker depName=ghcr.io/kadet-hub/kapitan

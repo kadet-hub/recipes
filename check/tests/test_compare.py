@@ -401,6 +401,32 @@ class Normalize(unittest.TestCase):
         out = "Resources   Non-Resource URLs   Resource Names   Verbs\nsecrets   []   [ca]   [update get]\nevents   []   []   [patch create]\n"
         self.assertEqual(compare.normalize_can_i(out), ["events [] [] [create patch]", "secrets [] [ca] [get update]"])
 
+    def test_string_template_is_kept(self):
+        """RCP-600."""
+        db = {"apiVersion": "postgresql.cnpg.io/v1", "kind": "Database", "metadata": {"name": "db"}, "spec": {"template": "template1"}}
+        self.assertEqual(compare.normalize(db, "recipe"), db)
+        self.assertEqual(compare.secret_reads([db]), {})
+
+
+class Aggregation(unittest.TestCase):
+    """RCP-11: the ClusterRoles that aggregate into a built-in role, and the labels kind has no role for."""
+
+    PREFIX = "rbac.authorization.k8s.io/aggregate-to-"
+
+    def role(self, name, value="true", to="view", kind="ClusterRole"):
+        return {"kind": kind, "metadata": {"name": name, "labels": {self.PREFIX + to: value}}}
+
+    def test_aggregated(self):
+        view = self.role("a")
+        others = [self.role("b", value="false"), self.role("c", to="edit"), self.role("d", kind="Role"),
+                  {"kind": "ClusterRole", "metadata": {"name": "e"}}]
+        self.assertEqual(compare.aggregated([view, *others], "view"), [view])
+
+    def test_untested_aggregation(self):
+        objs = [self.role("b", to="cluster-reader"), self.role("a", to="cluster-reader"), self.role("c"),
+                self.role("d", to="cluster-reader", value="false"), self.role("e", to="cluster-reader", kind="Role")]
+        self.assertEqual(compare.untested_aggregation(objs), [f"{self.PREFIX}cluster-reader (a)", f"{self.PREFIX}cluster-reader (b)"])
+
 
 if __name__ == "__main__":
     unittest.main()

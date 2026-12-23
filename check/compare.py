@@ -65,12 +65,12 @@ def unwrap(docs):
 
 
 def pod_templates(obj):
-    """The pod templates of a workload, with the path to each."""
+    """The pod templates of a workload, with the path to each. A custom resource's spec.template can be a string (RCP-600)."""
     spec = obj.get("spec") or {}
-    if "template" in spec:
+    if isinstance(spec.get("template"), dict):
         yield ["spec", "template"], spec["template"]
     job = (spec.get("jobTemplate") or {}).get("spec") or {}
-    if "template" in job:
+    if isinstance(job.get("template"), dict):
         yield ["spec", "jobTemplate", "spec", "template"], job["template"]
 
 
@@ -101,8 +101,8 @@ def normalize(obj, side):
         meta.pop(key, None)
     generated = JOB_LABELS if obj.get("kind") == "Job" else frozenset()
     # A Job without labels of its own gets its template's, the generated ones included.
-    template_labels = (((obj.get("spec") or {}).get("template") or {}).get("metadata") or {}).get("labels")
-    _clean_metadata(meta, generated if meta.get("labels") == template_labels else frozenset())
+    template_labels = [(template.get("metadata") or {}).get("labels") for _, template in pod_templates(obj)]
+    _clean_metadata(meta, generated if meta.get("labels") in template_labels else frozenset())
     for _, template in pod_templates(obj):
         _clean_metadata(template.setdefault("metadata", {}), generated)
         if not template["metadata"]:
@@ -646,9 +646,7 @@ def host_access(objs):
             out |= {f"webhook {i} {w.get('name')}" for w in o.get("webhooks") or []}
         if o.get("kind") == "PersistentVolume" and spec.get("hostPath"):
             out.add(f"hostPath volume {i}: {spec['hostPath'].get('path')}")
-        # a custom resource's spec.template can be a string, such as a CloudNativePG Cluster's
-        pods = [spec] if o.get("kind") == "Pod" else [
-            t["spec"] for _, t in pod_templates(o) if isinstance(t, dict) and isinstance(t.get("spec"), dict)]
+        pods = [spec] if o.get("kind") == "Pod" else [t["spec"] for _, t in pod_templates(o) if isinstance(t.get("spec"), dict)]
         for pod in pods:
             out |= {f"host namespace {i} {k}" for k in ("hostNetwork", "hostPID", "hostIPC") if pod.get(k)}
             out |= {f"hostPath volume {i} {v.get('name')}: {v['hostPath'].get('path')}"
