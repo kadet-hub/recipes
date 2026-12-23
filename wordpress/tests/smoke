@@ -6,7 +6,7 @@
 # restarted. After key rotation and a rollout, the old cookie must fail.
 set -euo pipefail
 url=http://wordpress
-user=admin
+user="admin"
 password=smoke-admin-password
 marker=smoke-post-kept-in-mariadb
 image=$(kubectl get statefulset wordpress -o jsonpath='{.spec.template.spec.containers[?(@.name=="wordpress")].image}')

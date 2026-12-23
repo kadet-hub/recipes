@@ -6,7 +6,7 @@
 # file systems below /host/root (RCP-539).
 set -euo pipefail
 ns=$(kubectl config view --minify -o jsonpath='{..namespace}')
-ds=node-exporter-prometheus-node-exporter
+ds="node-exporter-prometheus-node-exporter"
 image=$(kubectl -n "$ns" get daemonset "$ds" -o jsonpath='{.spec.template.spec.containers[0].image}')
 tag=${image##*:v}
 tag=${tag%%@*}

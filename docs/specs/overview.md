@@ -4,7 +4,7 @@ Covers: what this repository is for, how to ask for a recipe and contribute, who
 
 Named here, defined in other files:
 
-- [ci.md](ci.md): RCP-13, RCP-13a, RCP-20, RCP-28, RCP-50, RCP-50b, RCP-65, RCP-65a, RCP-68, RCP-70, RCP-271, RCP-422, RCP-423
+- [ci.md](ci.md): RCP-13, RCP-13a, RCP-20, RCP-28, RCP-50, RCP-50b, RCP-65, RCP-65a, RCP-68, RCP-70, RCP-271, RCP-422, RCP-423, RCP-601
 - [distribution.md](distribution.md): RCP-15, RCP-31, RCP-406, RCP-406a
 - [included-recipes.md](included-recipes.md): RCP-47, RCP-52, RCP-54, RCP-55, RCP-56
 - [migration.md](migration.md): RCP-14, RCP-14b
@@ -15,7 +15,7 @@ Named here, defined in other files:
 - [sources.md](sources.md): RCP-23, RCP-38, RCP-44, RCP-58, RCP-59, RCP-308
 
 ```text
-Status: Draft. check 0.26.6 implements renders and deploys, for charts
+Status: Draft. check 0.26.7 implements renders and deploys, for charts
         from OCI and HTTP repositories, for release manifests (RCP-59) and
         for compose sources and designed recipes (RCP-38, RCP-44, RCP-58),
         included recipes and prerequisites (RCP-47 to RCP-50, RCP-54,
@@ -152,8 +152,8 @@ rules themselves it links the requirements of this spec.
 | `check/lint.py` | `check lint` (RCP-1 to RCP-7, RCP-66, RCP-17 to RCP-19, RCP-23, RCP-32, RCP-33, RCP-35, RCP-36, RCP-38, RCP-40, RCP-43, RCP-44, RCP-58, RCP-308, RCP-600) |
 | `check/compare.py` | Normalization, pairing, classes, selectors, can-i (RCP-9 to RCP-12, RCP-243, RCP-600); changes against the base (RCP-21) |
 | `check/tests/` | AC-1, AC-2, AC-5, AC-6, AC-9, AC-10, AC-13, AC-19, AC-21, AC-24, AC-26, AC-414 without a cluster |
-| `check/pyproject.toml`, `check/uv.lock` | Kapitan 0.36.3, omegaconf 2.4.0.dev4, PyYAML; pip-audit in the group `audit` (RCP-68); the entry point `kadet-convert` ([converter.md](converter.md)) |
-| `.github/workflows/ci.yml` | RCP-13, RCP-20, RCP-28, RCP-68, RCP-70, RCP-406, RCP-406a, RCP-423, RCP-592 |
+| `check/pyproject.toml`, `check/uv.lock` | Kapitan 0.36.3, omegaconf 2.4.0.dev4, PyYAML; pip-audit in the group `audit` (RCP-68); ruff and shellcheck in the group `lint` (RCP-601); the entry point `kadet-convert` ([converter.md](converter.md)) |
+| `.github/workflows/ci.yml` | RCP-13, RCP-20, RCP-28, RCP-68, RCP-70, RCP-406, RCP-406a, RCP-423, RCP-592, RCP-601 |
 | `.github/workflows/check.yml` | The `check` jobs of one Kubernetes minor: RCP-20, RCP-21, RCP-70, RCP-271, RCP-423, RCP-592 |
 | `.github/workflows/published.yml` | Whether `main` is published (RCP-597) |
 | `.github/workflows/request-review.yml` | requests `neat-bot` (RCP-57) |

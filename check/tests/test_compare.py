@@ -374,7 +374,7 @@ class Changes(unittest.TestCase):
 
 class Normalize(unittest.TestCase):
     def test_drops_exactly_the_listed_fields(self):
-        chart, recipe = load("chart.yaml"), load("recipe.yaml")
+        chart = load("chart.yaml")
         deploy = compare.normalize(find(chart, "Deployment"), "chart")
         self.assertNotIn("resourceVersion", deploy["metadata"])
         self.assertNotIn("labels", deploy["metadata"])

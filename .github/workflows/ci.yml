@@ -37,6 +37,10 @@ jobs:
           enable-cache: false
       - name: Unit tests of check
         run: uv run --locked --project check python -m unittest discover -s check/tests -t check -v
+      - name: ruff and shellcheck
+        run: |
+          uv run --locked --project check --only-group lint ruff check check
+          uv run --locked --project check --only-group lint shellcheck -S warning ./*/tests/smoke
       - name: actionlint
         env:
           GH_TOKEN: ${{ github.token }}

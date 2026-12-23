@@ -22,6 +22,11 @@ py-modules = ["check", "compare", "convert", "lint"]
 [dependency-groups]
 # The deps job of CI (RCP-68).
 audit = ["pip-audit==2.10.1"]
+# The test job of CI (RCP-601).
+lint = ["ruff==0.17.8", "shellcheck-py==0.12.0.1"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
 
 [tool.uv]
 # RCP-67: kapicorp/kapitan#1632 raises Kapitan's cap of <49.
