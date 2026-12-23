@@ -15,7 +15,7 @@ Named here, defined in other files:
 - [sources.md](sources.md): RCP-23, RCP-38, RCP-44, RCP-58, RCP-59, RCP-308
 
 ```text
-Status: Draft. check 0.26.4 implements renders and deploys, for charts
+Status: Draft. check 0.26.5 implements renders and deploys, for charts
         from OCI and HTTP repositories, for release manifests (RCP-59) and
         for compose sources and designed recipes (RCP-38, RCP-44, RCP-58),
         included recipes and prerequisites (RCP-47 to RCP-50, RCP-54,
