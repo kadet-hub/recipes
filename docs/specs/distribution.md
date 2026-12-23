@@ -160,6 +160,8 @@ sequenceDiagram
   tree of each published version. It runs on every push to `main` and once an
   hour, because the registry publishes without telling this repository. A run
   only creates the tags that are missing, so a failed one needs no repair.
+  A run on an older commit skips every recipe whose newest tag is on a later
+  one.
 
   A recipe's first version still needs a pull request in kadet-hub/registry
   by a maintainer.
@@ -169,13 +171,13 @@ sequenceDiagram
 
 - RCP-604: The workflow `release` MUST give a recipe's first tag the version
   1.0.0. It MUST raise the major version when a commit since the newest tag
-  that touches the recipe is marked as breaking, the minor version when one is
-  a `feat` or the version in the README's `Source:` line changed, and the
-  patch version otherwise.
+  that touches the recipe or a recipe it includes is marked as breaking, the
+  minor version when one is a `feat` or the version in the README's `Source:`
+  line changed, and the patch version otherwise.
 
-  Conventional Commits mark a breaking change with `!` after the type or a
-  `BREAKING CHANGE:` footer. A pull request that needs a major version
-  (RCP-31, RCP-53) therefore carries one of the two in its squash commit.
+  A commit is marked as breaking by `!` before the colon of its subject. A
+  pull request that needs a major version (RCP-31, RCP-53) carries it in its
+  title.
 
   - Test: `check/tests/test_release.py` (`Release`)
   - Since: this change

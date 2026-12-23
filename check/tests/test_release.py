@@ -69,7 +69,7 @@ class Release(unittest.TestCase):
 
     def test_version(self):
         for message, version in (("chore(deps): new digest", "1.10.1"), ("feat(app): option", "1.11.0"),
-                                 ("feat(app)!: renamed key", "2.0.0"), ("fix: key\n\nBREAKING CHANGE: renamed", "2.0.0")):
+                                 ("feat(app)!: renamed key", "2.0.0"), ("fix: key\n\nBREAKING CHANGE: renamed", "1.10.1")):
             with self.subTest(message):
                 self.write("app/app.yml", message)
                 self.commit(message)
@@ -97,6 +97,22 @@ class Release(unittest.TestCase):
         self.assertEqual(self.tags(), [])
         self.publish("db", "1.10.1")
         self.assertEqual(self.tags(), ["app-v1.10.1"])
+
+    def test_breaking_change_of_an_included_recipe(self):
+        self.write("db/db.yml", "renamed")
+        self.commit("feat(db)!: renamed key")
+        self.assertEqual(self.tags(), ["db-v2.0.0"])
+        self.git("tag", "db-v2.0.0")
+        self.publish("db", "2.0.0")
+        self.assertEqual(self.tags(), ["app-v2.0.0"])
+
+    def test_older_commit_than_the_newest_tag(self):
+        for text in ("first", "second"):
+            self.write("app/app.yml", text)
+            self.commit(f"fix(app): {text}")
+        self.git("tag", "app-v1.10.1")
+        self.git("checkout", "-q", "HEAD^")
+        self.assertEqual(self.tags(), [])
 
     def test_waits_for_a_required_recipe(self):
         self.write("operator/x.yml", "fix")

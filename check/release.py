@@ -27,13 +27,13 @@ def published_tree(name):
     return git("mktree", input="\n".join(entries) + "\n").strip()
 
 
-def bump(name, version):
-    """The version after this one, from the commits and the README's Source line since its tag (RCP-604)."""
+def bump(name, version, paths):
+    """The version after this one, from the commit subjects and the README's Source line since its tag (RCP-604)."""
     tag = f"{name}-v{'.'.join(map(str, version))}"
-    messages = git("log", "--format=%B%x00", f"{tag}..HEAD", "--", name, f":!{name}/tests").split("\0")
-    kinds = [re.match(r"(\w+)(?:\([^)]*\))?(!?):", m.strip()) for m in messages]
+    subjects = git("log", "--format=%s", f"{tag}..HEAD", "--", *paths).splitlines()
+    kinds = [re.match(r"(\w+)(?:\([^)]*\))?(!?):", s) for s in subjects]
     major, minor, patch = version
-    if any(k and k[2] for k in kinds) or any(re.search(r"^BREAKING CHANGE:", m, re.M) for m in messages):
+    if any(k and k[2] for k in kinds):
         return major + 1, 0, 0
     sources = {SOURCE.search(git("show", f"{rev}:{name}/README.md"))[1] for rev in (tag, "HEAD")}
     if any(k and k[1] == "feat" for k in kinds) or len(sources) > 1:
@@ -51,16 +51,21 @@ def missing(root, index):
         name = recipe.name
         found = [re.fullmatch(re.escape(name) + r"-v(\d+)\.(\d+)\.(\d+)", t) for t in tags]
         version = max((tuple(map(int, m.groups())) for m in found if m), default=None)
+        content = [name, *lint.included(recipe)]
+        paths = [*content, *[f":!{c}/tests" for c in content]]
         if version:
             tag = f"{name}-v{'.'.join(map(str, version))}"
-            content = [name, *lint.included(recipe)]
-            if not git("diff", "--name-only", tag, "HEAD", "--", *content, *[f":!{c}/tests" for c in content]):
+            ancestor = subprocess.run(["git", "merge-base", "--is-ancestor", tag, "HEAD"])
+            if ancestor.returncode == 1:
+                continue
+            ancestor.check_returncode()
+            if not git("diff", "--name-only", tag, "HEAD", "--", *paths):
                 continue
         waiting = sorted(n for n in reads[name] if published_tree(n) not in trees.get(n, ()))
         if waiting:
             print(f"{name} waits for {', '.join(waiting)}", file=sys.stderr)
             continue
-        yield f"{name}-v{'.'.join(map(str, bump(name, version) if version else (1, 0, 0)))}"
+        yield f"{name}-v{'.'.join(map(str, bump(name, version, paths) if version else (1, 0, 0)))}"
 
 
 if __name__ == "__main__":
