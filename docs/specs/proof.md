@@ -324,6 +324,18 @@ flowchart TD
   - Since: #2; `chart`, `release`, `heritage`, `component`: #29; the
     labels of a Job: #127; a custom resource's `spec.image`: #220
 
+- RCP-600: `check` MUST treat `spec.template` and
+  `spec.jobTemplate.spec.template` as a pod template only when it is a
+  mapping.
+
+  A custom resource can hold something else there. The `Database` of
+  CloudNativePG has the name of a database template, a string, and
+  `check` ended with `AttributeError` on it.
+
+  - Test: `check/tests/test_compare.py` (`test_string_template_is_kept`),
+    `check/tests/test_lint.py` (`test_string_template_is_no_pod_template`)
+  - Since: this change
+
 - RCP-10: Every selector on both sides MUST select the same objects, judged
   on the labels before normalization: a workload's selector its own pods, a
   Service's endpoints the pods of the same workload, and a NetworkPolicy,

@@ -8,14 +8,14 @@ Named here, defined in other files:
 - [distribution.md](distribution.md): RCP-15, RCP-31, RCP-406, RCP-406a
 - [included-recipes.md](included-recipes.md): RCP-47, RCP-52, RCP-54, RCP-55, RCP-56
 - [migration.md](migration.md): RCP-14, RCP-14b
-- [proof.md](proof.md): RCP-9, RCP-12, RCP-34, RCP-243, RCP-594, RCP-598
+- [proof.md](proof.md): RCP-9, RCP-12, RCP-34, RCP-243, RCP-594, RCP-598, RCP-600
 - [recipe-format.md](recipe-format.md): RCP-1, RCP-7, RCP-32, RCP-33, RCP-35, RCP-40, RCP-43, RCP-66, RCP-260, RCP-263, RCP-423
 - [renovate.md](renovate.md): RCP-16, RCP-29, RCP-30
 - [security.md](security.md): RCP-17, RCP-19, RCP-21, RCP-36, RCP-69
 - [sources.md](sources.md): RCP-23, RCP-38, RCP-44, RCP-58, RCP-59, RCP-308
 
 ```text
-Status: Draft. check 0.26.4 implements renders and deploys, for charts
+Status: Draft. check 0.26.5 implements renders and deploys, for charts
         from OCI and HTTP repositories, for release manifests (RCP-59) and
         for compose sources and designed recipes (RCP-38, RCP-44, RCP-58),
         included recipes and prerequisites (RCP-47 to RCP-50, RCP-54,
@@ -149,8 +149,8 @@ rules themselves it links the requirements of this spec.
 | `CONTRIBUTING.md` | Requests, recipe and `check` changes, review and merge (RCP-417) |
 | `<name>/` | One recipe (RCP-1) |
 | `check/check.py` | CLI, sources, kind clusters (RCP-594, RCP-598), the steps of Migration (RCP-14), report; pins the Kapitan `next` image |
-| `check/lint.py` | `check lint` (RCP-1 to RCP-7, RCP-66, RCP-17 to RCP-19, RCP-23, RCP-32, RCP-33, RCP-35, RCP-36, RCP-38, RCP-40, RCP-43, RCP-44, RCP-58, RCP-308) |
-| `check/compare.py` | Normalization, pairing, classes, selectors, can-i (RCP-9 to RCP-12, RCP-243); changes against the base (RCP-21) |
+| `check/lint.py` | `check lint` (RCP-1 to RCP-7, RCP-66, RCP-17 to RCP-19, RCP-23, RCP-32, RCP-33, RCP-35, RCP-36, RCP-38, RCP-40, RCP-43, RCP-44, RCP-58, RCP-308, RCP-600) |
+| `check/compare.py` | Normalization, pairing, classes, selectors, can-i (RCP-9 to RCP-12, RCP-243, RCP-600); changes against the base (RCP-21) |
 | `check/tests/` | AC-1, AC-2, AC-5, AC-6, AC-9, AC-10, AC-13, AC-19, AC-21, AC-24, AC-26, AC-414 without a cluster |
 | `check/pyproject.toml`, `check/uv.lock` | Kapitan 0.36.3, omegaconf 2.4.0.dev4, PyYAML; pip-audit in the group `audit` (RCP-68); the entry point `kadet-convert` ([converter.md](converter.md)) |
 | `.github/workflows/ci.yml` | RCP-13, RCP-20, RCP-28, RCP-68, RCP-70, RCP-406, RCP-406a, RCP-423, RCP-592 |

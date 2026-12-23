@@ -80,6 +80,10 @@ class Lint(unittest.TestCase):
         deployment["spec"]["template"]["spec"]["containers"][0]["args"] = ["--acme-http01-solver-image=quay.io/x:v1"]
         self.assertIn("image quay.io/x:v1 is not pinned", lint.lint_output("cert-manager", [deployment], set())[0])
 
+    def test_string_template_is_no_pod_template(self):  # RCP-600
+        db = {"kind": "Database", "metadata": {"name": "postgresql-app"}, "spec": {"template": "template1"}}
+        self.assertEqual(lint.lint_output("postgresql", [db], set()), [])
+
     def test_image_tag_from_interpolation(self):  # RCP-66
         image = "quay.io/jetstack/cert-manager-controller:${applications.cert-manager.version}@" + DIGEST
         errors = self.errors_with(f"parameters:\n  components:\n    cert-manager-extra:\n      application: cert-manager\n      image: {image}\n")
