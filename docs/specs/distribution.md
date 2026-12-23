@@ -85,10 +85,12 @@ first command.
 
 ### Releasing
 
-A recipe version is released by a tag in this repository and registered in
+A recipe version is released by a tag in this repository, which the workflow
+`release` creates after the merge (RCP-603), and registered in
 kadet-hub/registry as `recipes/<name>.yaml`, which pins the tag and its
 commit. The first version is a maintainer pull request there; Renovate
-proposes every later tag with the same prefix (REG-7). The registry gate
+proposes every later tag with the same prefix (REG-7) and merges it once
+its checks passed (REV-5 there). The registry gate
 then checks the recipe itself, with a pinned `check` release, its own
 sandbox and level `renders` (REC-4 to REC-10), and the release workflow
 publishes the class directory without `tests/` (REC-11). What the gate
@@ -100,14 +102,14 @@ From the tag to a consumer, a release goes through these steps:
 ```mermaid
 sequenceDiagram
     accTitle: The release of a recipe
-    accDescr: A maintainer tags the recipe, a pull request registers the tag, the registry's gate checks the recipe, and the published artifact is fetched by digest. A failed gate, after which nothing is published, is left out.
+    accDescr: The release workflow tags the recipe, a pull request registers the tag, the registry's gate checks the recipe, and the published artifact is fetched by digest. A failed gate, after which nothing is published, is left out.
     actor maintainer as Maintainer
     participant renovate as Renovate
-    participant recipes as kadet-hub/recipes
+    participant recipes as kadet-hub/recipes, workflow release
     participant registry as kadet-hub/registry
     participant ghcr as ghcr.io
     actor consumer as Consumer
-    maintainer->>recipes: tag a checked commit of main
+    recipes->>recipes: tag main
     alt First version
         maintainer->>registry: pull request with tag and commit
     else Later version
@@ -119,9 +121,15 @@ sequenceDiagram
 ```
 
 - RCP-31: A recipe version MUST be a tag `<name>-vX.Y.Z` on a commit of
-  `main` where CI ran `check` at the README's level for that recipe and
-  passed. Only the admin role MAY create such tags, and no one MAY move or
-  delete them.
+  `main`. Only the admin role and the GitHub App `kadet-hub-bot` MAY create
+  such tags, and no one MAY move or delete them.
+
+  CI ran `check` at the README's level on the pull request of every change
+  to the recipe, and on every recipe that includes or requires a changed one,
+  since `main` requires the job `ci` (RCP-65). The commit on `main` is not
+  checked again. Two pull requests that each passed can meet there for the
+  first time. The registry gate then proves the tagged commit at `renders`,
+  and the weekly run of every recipe (RCP-13) repeats the deployment.
 
   The version is the recipe's own SemVer. The major version rises when a
   target that included the previous version needs a change to compile the
@@ -129,14 +137,62 @@ sequenceDiagram
   chart version is a minor version unless it also does that. The
   registry's SEC-16 opens an issue when a registered tag moves.
 
-  Two tag rulesets, the same as kadet-hub/generators has, enforce who
-  creates, moves and deletes tags. `tag creation` restricts creating any
-  tag, with the admin role as its only bypass. `release tags` forbids
-  deleting, updating and force-pushing `refs/tags/*-v*`, without bypass,
-  which also covers `check-vX.Y.Z` (RCP-22).
+  Two tag rulesets enforce who creates, moves and deletes tags.
+  `tag creation` restricts creating any tag, with the admin role and the App
+  as its only bypasses. `release tags` forbids deleting, updating and
+  force-pushing `refs/tags/*-v*`, without bypass, which also covers
+  `check-vX.Y.Z` (RCP-22).
 
   - Test: manual: `gh api repos/kadet-hub/recipes/rulesets`
-  - Since: #41; the rulesets exist since the repository was set up
+  - Since: #41; the rulesets exist since the repository was set up; the App:
+    this change
+
+- RCP-603: The workflow `release` MUST tag every recipe that has no version
+  tag, or whose directory, or that of a recipe it includes, differs on `main`
+  from its newest tag. It MUST wait with a recipe until the registry has
+  published every recipe it includes or requires as it is on `main`.
+
+  Tags were set by hand until 2026-12-23, and 42 recipes on `main` were never
+  released or behind. `tests/` does not count, since it is not published.
+
+  A parent tagged too early fails the registry's gate (RCP-53, REC-17
+  there). The workflow finds out from the registry's index, which records the
+  tree of each published version. It runs on every push to `main` and once an
+  hour, because the registry publishes without telling this repository. A run
+  only creates the tags that are missing, so a failed one needs no repair.
+
+  A recipe's first version still needs a pull request in kadet-hub/registry
+  by a maintainer.
+
+  - Test: `check/tests/test_release.py` (`Release`); manual: AC-544
+  - Since: this change
+
+- RCP-604: The workflow `release` MUST give a recipe's first tag the version
+  1.0.0. It MUST raise the major version when a commit since the newest tag
+  that touches the recipe is marked as breaking, the minor version when one is
+  a `feat` or the version in the README's `Source:` line changed, and the
+  patch version otherwise.
+
+  Conventional Commits mark a breaking change with `!` after the type or a
+  `BREAKING CHANGE:` footer. A pull request that needs a major version
+  (RCP-31, RCP-53) therefore carries one of the two in its squash commit.
+
+  - Test: `check/tests/test_release.py` (`Release`)
+  - Since: this change
+
+- RCP-605: Only the job `tag` of the workflow `release` MAY read the key of
+  the App. It MUST run in the environment `release`, which admits `main`
+  only, and MUST NOT run code of this repository.
+
+  The App may create any tag here, so whoever has its key can release a
+  recipe. The job `plan` reads the recipes and the registry's index without
+  the key and hands over the names of the tags. The job `tag` limits its
+  token to this repository and to `contents: write`.
+
+  - Test: `check/tests/test_workflows.py` (`test_only_tag_reads_the_app_key`);
+    manual: `gh api repos/kadet-hub/recipes/environments/release/deployment-branch-policies`
+    lists `main` only
+  - Since: this change
 
 - RCP-597: The workflow `published` MUST run once a day and fail while a
   recipe on `main` differs from its newest published version, has no
@@ -224,6 +280,10 @@ sequenceDiagram
   cert-manager is published, by digest through the registry's consumer
   workflow.
 
+- AC-544 (RCP-603): After a merge that changes a recipe, the next run of
+  `release` creates its tag on that commit, Renovate opens and merges the pull
+  request in kadet-hub/registry, and the registry's index lists the version.
+
 ## Open questions
 
 - OQ-1: Should a recipe release also be an OCM component version that
@@ -251,7 +311,8 @@ sequenceDiagram
 |---|---|
 | Repository | `kadet-hub/recipes`, public, Apache-2.0 |
 | Artifact | `ghcr.io/kadet-hub/recipes/<name>` |
-| Tag | `<name>-vX.Y.Z`, created by the admin role only |
+| Tag | `<name>-vX.Y.Z`, created by the workflow `release` as the App `kadet-hub-bot` |
+| App key | secrets `APP_CLIENT_ID` and `APP_PRIVATE_KEY` of the environment `release` |
 | Registry entry | kadet-hub/registry `recipes/<name>.yaml` |
 | Inventory backend | omegaconf, Kapitan 0.36.3 |
 | Consumer path | `inventory/classes/recipes/<name>/` |

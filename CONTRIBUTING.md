@@ -76,6 +76,9 @@ a fork a maintainer requests it after a first look (RCP-57). Its approval
 does not count toward the merge. A pull request merges once `ci` passed
 and a maintainer approved it, and a push after the approval dismisses it.
 
-After the merge the maintainer tags the recipe's release `<name>-vX.Y.Z`
-(RCP-31) and registers it in kadet-hub/registry, whose gate checks the
-recipe again before the release is published.
+After the merge the workflow `release` tags the recipe `<name>-vX.Y.Z`
+(RCP-603). The commits decide the version (RCP-604): mark a change that
+breaks a target with `!`, as in `feat(gitea)!: ...`. Renovate registers the
+tag in kadet-hub/registry, whose gate checks the recipe again before the
+release is published. A new recipe's first version is registered by a
+maintainer.
