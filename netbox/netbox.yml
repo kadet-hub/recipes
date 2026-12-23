@@ -6,6 +6,16 @@ parameters:
       # Only one node can mount the claim, so the old pod stops first (RCP-596).
       update_strategy:
         type: Recreate
+      # The worker mounts the claim too, so both pods run on one node (RCP-602).
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: name
+                    operator: In
+                    values: [netbox, netbox-worker]
+              topologyKey: kubernetes.io/hostname
       # The chart's hashes of its ConfigMap and Secrets as tests/values.yaml
       # renders them. They do not follow a change of the recipe or the target.
       pod_annotations:

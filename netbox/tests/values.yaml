@@ -13,9 +13,27 @@ apiTokenPeppers:
   1: smoke-pepper-smoke-pepper-smoke-pepper-smoke-pepper-smoke
 updateStrategy:
   type: Recreate
+affinity:
+  podAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchExpressions:
+            - key: name
+              operator: In
+              values: [netbox, netbox-worker]
+        topologyKey: kubernetes.io/hostname
 worker:
   updateStrategy:
     type: Recreate
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchExpressions:
+              - key: name
+                operator: In
+                values: [netbox, netbox-worker]
+          topologyKey: kubernetes.io/hostname
 postgresql:
   enabled: false
 valkey:

@@ -88,7 +88,7 @@ choice. Without one of these parameters the compile stops with
 | `persistence.size`, `persistence.storageClass` | `<c>.persistent_volume_claims.netbox-media.storage`, `.storage_class`, 1Gi |
 | `updateStrategy.type`, `worker.updateStrategy.type` | `<c>.update_strategy.type`, which the worker takes, `Recreate` |
 | `resources`, `worker.resources` | `<c>.resources`, `<w>.resources` |
-| `nodeSelector`, `tolerations`, `affinity` | `<c>.node_selector`, `<c>.tolerations`, `<c>.affinity`, and the same below `<w>` |
+| `nodeSelector`, `tolerations`, `affinity` | `<c>.node_selector`, `<c>.tolerations`, `<c>.affinity`, and the first two below `<w>` |
 | `service.type` | `<c>.service.type` |
 
 The ConfigMap `netbox` holds the chart's `netbox.yaml` for the values of
@@ -104,10 +104,14 @@ unreachable until the new pod is ready. The chart defaults to a rolling
 update, which can hang or run two servers on the same files, because only
 one node can mount a ReadWriteOnce claim.
 
+NetBox and its worker mount the same claim, so a required pod affinity,
+which the chart does not set, keeps both pods on one node. With a claim that
+several nodes can mount, set `<c>.affinity` to `~`, and both pods can run
+anywhere. The worker takes the value.
+
 The database connection uses `sslmode=require`, because CloudNativePG
 serves TLS. NetBox keeps its tasks in database 0 and its cache in database 1
-of `valkey`. The worker mounts the media claim too, so with a
-`ReadWriteOnce` claim it runs on the same node as NetBox.
+of `valkey`.
 
 The pod annotations `checksum/config` and `checksum/secret` are the chart's
 hashes for the values of `tests/values.yaml`. They do not follow the
