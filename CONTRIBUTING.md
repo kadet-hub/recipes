@@ -51,7 +51,8 @@ A change under `check/` outside `check/tests/` raises `VERSION` in
 recipe (RCP-406a). The registry gate and the `to-recipe` skill run a tagged
 `check` release, so the new version reaches them once the maintainer tags
 it (RCP-22). A requirement you add or change names its check in the `Test:`
-line. CI also runs actionlint and zizmor on the workflows and pip-audit on
+line. CI also runs ruff on `check/`, shellcheck on the recipes' smoke tests
+(RCP-601), actionlint and zizmor on the workflows and pip-audit on
 `check/uv.lock`.
 
 ## Pull requests

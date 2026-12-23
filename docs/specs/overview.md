@@ -4,7 +4,7 @@ Covers: what this repository is for, how to ask for a recipe and contribute, who
 
 Named here, defined in other files:
 
-- [ci.md](ci.md): RCP-13, RCP-13a, RCP-20, RCP-28, RCP-50, RCP-50b, RCP-65, RCP-65a, RCP-68, RCP-70, RCP-271, RCP-422, RCP-423
+- [ci.md](ci.md): RCP-13, RCP-13a, RCP-20, RCP-28, RCP-50, RCP-50b, RCP-65, RCP-65a, RCP-68, RCP-70, RCP-271, RCP-422, RCP-423, RCP-601
 - [distribution.md](distribution.md): RCP-15, RCP-31, RCP-406, RCP-406a
 - [included-recipes.md](included-recipes.md): RCP-47, RCP-52, RCP-54, RCP-55, RCP-56
 - [migration.md](migration.md): RCP-14, RCP-14b
