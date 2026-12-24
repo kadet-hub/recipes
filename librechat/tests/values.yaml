@@ -44,6 +44,8 @@ librechat:
     ALLOW_REGISTRATION: "false"
     OPENAI_REVERSE_PROXY: http://librechat-stub:8080/cgi-bin/v1
     OPENAI_MODELS: stub
+updateStrategy:
+  type: Recreate
 # The pod under Pod Security restricted as the image's user node, UID 1000.
 podSecurityContext:
   fsGroup: 2000

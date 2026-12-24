@@ -26,8 +26,8 @@ mattermost/mattermost, built for amd64 only. Team Edition has no OpenID
 Connect. Its only SSO provider is GitLab. `postgresql` requires `cnpg`, so
 install `cnpg` first, in a target of its own.
 
-`tests/values.yaml` changes four things against the chart's defaults
-(DEC-291 to DEC-294):
+Apart from the update strategy under Settings, `tests/values.yaml` changes
+four things against the chart's defaults (DEC-291 to DEC-294):
 
 - the image names its registry and its tag without the chart's digest;
 - the database is the Cluster of `postgresql` instead of the chart's MySQL
@@ -108,6 +108,7 @@ for `generators.kubernetes.secrets`.
 | `persistence.data.size` | `generators.kubernetes.persistent_volume_claims.mattermost-mattermost-team-edition.storage`, 10Gi |
 | `persistence.plugins.size` | `generators.kubernetes.persistent_volume_claims.mattermost-mattermost-team-edition-plugins.storage`, 1Gi |
 | `persistence.*.storageClass` | `storage_class` next to `storage` |
+| `deploymentStrategy.type` | `<c>.update_strategy.type`, `Recreate` |
 | `service.type` | `generators.kubernetes.services.mattermost-team-edition.type`, `ClusterIP` |
 | `resources` | `<c>.resources` |
 | `nodeSelector`, `tolerations`, `affinity` | `<c>.node_selector`, `<c>.tolerations`, `<c>.affinity` |
@@ -123,14 +124,28 @@ for the values of `tests/values.yaml`. It does not follow the target's
 values, so after changing the Secret restart the Deployment with
 `kubectl rollout restart`.
 
-Both claims are ReadWriteOnce, and the Deployment rolls out a new pod
-before the old one stops. On a cluster where the new pod lands on another
-node it waits for the claim until the old pod is gone. The chart's
-Ingress, HTTPRoute and MySQL subchart are not part of the recipe.
+An update stops the old pod before the new one starts, so Mattermost is
+unreachable until the new pod is ready. The chart defaults to a rolling
+update, which can hang or run two servers on the same files, because only
+one node can mount a ReadWriteOnce claim.
+
+The chart's Ingress, HTTPRoute and MySQL subchart are not part of the recipe.
 
 Any list set in the target is appended to the recipe's list. To replace
 one, set the key to `~` in a class included after the recipe and the new
 list in the target.
+
+## Updating from 1.0.0
+
+Kubernetes rejects a server-side apply of the new strategy over 1.0.0,
+because the Deployment still carries the default settings of the rolling
+update. Switch the strategy first, in the recipe's namespace. This does not
+restart the pod:
+
+```sh
+kubectl patch deployment mattermost-mattermost-team-edition --type=merge \
+  -p '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}'
+```
 
 ## Proof
 

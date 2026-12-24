@@ -8,7 +8,7 @@ Named here, defined in other files:
 
 - [included-recipes.md](../included-recipes.md): DEC-4, DEC-12, RCP-51
 - [proof.md](../proof.md): RCP-11, RCP-25, RCP-26
-- [recipe-format.md](../recipe-format.md): RCP-40, RCP-42
+- [recipe-format.md](../recipe-format.md): RCP-40, RCP-42, RCP-596
 - [renovate.md](../renovate.md): RCP-16
 - [security.md](../security.md): RCP-19
 - [postgresql.md](postgresql.md): RCP-60
@@ -127,7 +127,7 @@ the rollout of `netbox`, so the worker starts on a migrated database. It
 reads the Deployment through the Role `netbox`, which the chart binds to
 the ServiceAccount `netbox` of both Deployments, and only the worker's pod
 mounts the token. The recipe grants the same (RCP-11). The worker mounts
-the media claim as well, so with `ReadWriteOnce` it runs on NetBox's node.
+the media claim as well (RCP-602).
 
 The chart's housekeeping CronJob is off by default. Its `values.yaml`
 calls it useful only before NetBox v4.6, which runs housekeeping as a
@@ -216,6 +216,32 @@ taken about seven minutes.
   - Test: CI `check` job, report line `smoke`
   - Since: #79
 
+- RCP-602: The pods of `netbox` and `netbox-worker` MUST run on one node,
+  unless the target sets `components.netbox.affinity` to `~`.
+
+  Both mount the claim `netbox-media`, which is ReadWriteOnce, and
+  `Recreate` (RCP-596) orders only the pods of one Deployment. Without the
+  rule a new NetBox pod on another node waits for the claim as long as the
+  worker runs. Both Deployments carry the same required pod affinity on
+  `kubernetes.io/hostname`. It selects both pods by their label `name`, so
+  the first pod may start on any node and the other one follows it. The chart
+  sets no affinity, so `tests/values.yaml` sets the same one for both. The
+  worker takes `components.netbox.affinity`, so `~` there removes the rule
+  from both Deployments. That is for a claim that several nodes can mount.
+  While the rule applies, a target sets `node_selector` and `tolerations` to
+  the same values below `components.netbox` and `components.netbox-worker`,
+  because otherwise no node may fit both pods and one of them stays pending.
+
+  - Test: CI `check` job, which compares the affinity with the chart's and
+    whose `tests/smoke` requires that it selects both pods; manual: AC-543
+  - Since: this change
+
+- AC-543 (RCP-602): On a kind cluster with two worker nodes and a volume
+  without node affinity, start both Deployments repeatedly, and replace only
+  the pod of `netbox` while the worker runs. Both pods run on one node every
+  time. With `components.netbox.affinity` set to `~` in `tests/target.yml`,
+  neither compiled Deployment has an affinity.
+
 - AC-90 (RCP-140 to RCP-142): `check netbox --level deploys` passes in CI
   on each Kubernetes minor, its report lists the objects of `postgresql`
   and `valkey` as included and `cnpg` as installed, the permissions of the
@@ -228,4 +254,4 @@ taken about seven minutes.
 
 | Value | Setting |
 |---|---|
-| netbox | chart `netbox` 8.3.99 of netbox-community/netbox-chart, NetBox v4.7.4 with its RQ worker, includes postgresql and valkey, pepper ID 1 (DEC-86), `kubernetes` generator 1.18.0, level `deploys` (RCP-140 to RCP-142) |
+| netbox | chart `netbox` 8.3.99 of netbox-community/netbox-chart, NetBox v4.7.4 with its RQ worker, includes postgresql and valkey, pepper ID 1 (DEC-86), `kubernetes` generator 1.18.0, level `deploys` (RCP-140 to RCP-142, RCP-602) |

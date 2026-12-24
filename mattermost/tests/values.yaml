@@ -4,6 +4,8 @@ image:
   repository: docker.io/mattermost/mattermost-team-edition
   # renovate: upstream docker.io/mattermost/mattermost-team-edition
   tag: 12.0.2
+deploymentStrategy:
+  type: Recreate
 mysql:
   enabled: false
 # The connection string carries no password. lib/pq, Mattermost's driver,

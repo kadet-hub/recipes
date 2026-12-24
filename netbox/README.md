@@ -86,8 +86,9 @@ choice. Without one of these parameters the compile stops with
 | `apiTokenPeppers` | `<s>.api_token_peppers.value`, for a second pepper |
 | `externalDatabase.host`, `.database`, `.username` | `applications.postgresql.cluster`, `.database` and `.owner`, which `postgresql`'s README lists |
 | `persistence.size`, `persistence.storageClass` | `<c>.persistent_volume_claims.netbox-media.storage`, `.storage_class`, 1Gi |
+| `updateStrategy.type`, `worker.updateStrategy.type` | `<c>.update_strategy.type`, which the worker takes, `Recreate` |
 | `resources`, `worker.resources` | `<c>.resources`, `<w>.resources` |
-| `nodeSelector`, `tolerations`, `affinity` | `<c>.node_selector`, `<c>.tolerations`, `<c>.affinity`, and the same below `<w>` |
+| `nodeSelector`, `tolerations`, `affinity` | `<c>.node_selector`, `<c>.tolerations`, `<c>.affinity`, and the first two below `<w>` |
 | `service.type` | `<c>.service.type` |
 
 The ConfigMap `netbox` holds the chart's `netbox.yaml` for the values of
@@ -98,10 +99,21 @@ put a YAML file with the changed keys into a ConfigMap of the target. Add
 it to `<c>.volumes` and `<w>.volumes`, and mount it at
 `/run/config/extra/0` in both `volume_mounts`.
 
+An update stops the old pod before the new one starts, so NetBox is
+unreachable until the new pod is ready. The chart defaults to a rolling
+update, which can hang or run two servers on the same files, because only
+one node can mount a ReadWriteOnce claim.
+
+NetBox and its worker mount the same claim, so a required pod affinity,
+which the chart does not set, keeps both pods on one node. With a claim that
+several nodes can mount, set `<c>.affinity` to `~`, and both pods can run
+anywhere. The worker takes the value. While the affinity is in place, set a
+node selector or toleration to the same value below `<c>` and `<w>`, because
+otherwise no node may fit both pods and one of them stays pending.
+
 The database connection uses `sslmode=require`, because CloudNativePG
 serves TLS. NetBox keeps its tasks in database 0 and its cache in database 1
-of `valkey`. The worker mounts the media claim too, so with a
-`ReadWriteOnce` claim it runs on the same node as NetBox.
+of `valkey`.
 
 The pod annotations `checksum/config` and `checksum/secret` are the chart's
 hashes for the values of `tests/values.yaml`. They do not follow the
@@ -143,12 +155,13 @@ a rollout.
 `tests/smoke` waits for the Cluster and gets `/login/` and `/api/status/`
 through the Service and the API server's service proxy. The status must
 report the version of the Deployment's image tag and at least one running
-worker. It provisions a v2 token through `/api/users/tokens/provision/` with
-the superuser's login, and another token must get 403. With the token it
-creates a site and the prefix `192.0.2.0/24` on it and reads both back. It
-syncs a local data source, a job that NetBox queues in Valkey, and the job
-must finish in the worker. Every connection of `app` to PostgreSQL must use
-TLS.
+worker. The affinity of both Deployments must select both pods, and both must
+run on one node. It provisions a v2 token through
+`/api/users/tokens/provision/` with the superuser's login, and another token
+must get 403. With the token it creates a site and the prefix `192.0.2.0/24`
+on it and reads both back. It syncs a local data source, a job that NetBox
+queues in Valkey, and the job must finish in the worker. Every connection of
+`app` to PostgreSQL must use TLS.
 
 ## Replacing a Helm release
 

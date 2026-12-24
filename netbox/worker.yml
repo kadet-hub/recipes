@@ -4,6 +4,9 @@ parameters:
     netbox-worker:
       application: netbox
       image: ${components.netbox.image}
+      # The worker mounts the media claim too.
+      update_strategy: ${components.netbox.update_strategy}
+      affinity: ${components.netbox.affinity}
       # The chart's hashes of its ConfigMap and Secrets as tests/values.yaml
       # renders them. They do not follow a change of the recipe or the target.
       pod_annotations:

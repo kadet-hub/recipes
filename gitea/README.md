@@ -89,10 +89,16 @@ choice. Without one of them the compile stops with
 | `gitea.additionalConfigFromEnvs` | `<ini>` |
 | `gitea.config.database.HOST`, `.NAME` | `applications.postgresql.cluster` and `.database`, which `postgresql`'s README lists |
 | `persistence.size`, `persistence.storageClass` | `<c>.persistent_volume_claims.gitea-shared-storage.storage`, `.storage_class`, 10Gi |
+| `strategy.type` | `<c>.update_strategy.type`, `Recreate` |
 | `service.ssh.type`, `service.ssh.annotations` | `<c>.additional_services.gitea-ssh.type`, `.annotations`, with `headless: false` for a type other than `ClusterIP` |
 | `resources` | `<c>.resources` |
 | `initContainers.resources` | `<c>.init_containers.init-directories.resources`, which the other init containers take |
 | `nodeSelector`, `tolerations`, `affinity` | `<c>.node_selector`, `<c>.tolerations`, `<c>.affinity` |
+
+An update stops the old pod before the new one starts, so Gitea is
+unreachable until the new pod is ready. The chart defaults to a rolling
+update, which can hang or run two servers on the same files, because only
+one node can mount a ReadWriteOnce claim.
 
 `init-app-ini` writes `app.ini` on the claim on every start, from the
 Secret `gitea-inline-config` and then from the `GITEA__*` variables of its

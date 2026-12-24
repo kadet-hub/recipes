@@ -118,6 +118,7 @@ its defaults.
 | `librechat.configEnv` | `generators.kubernetes.configs.librechat-librechat-configenv.data.<variable>.value` |
 | `global.librechat.env` | `components.librechat-librechat.env.<variable>` |
 | `librechat.imageVolume.size`, 10G | `components.librechat-librechat.persistent_volume_claims.librechat-librechat-images.storage` |
+| `updateStrategy.type` | `components.librechat-librechat.update_strategy.type`, `Recreate` |
 | `resources` | `components.librechat-librechat.resources` |
 | `ingress` | a route or Ingress of the target to the Service `librechat-librechat` on port 3080, with `DOMAIN_CLIENT` and `DOMAIN_SERVER` set to its URL |
 | the MongoDB server, its size and version | `applications.mongodb` and the settings `mongodb`'s README lists |
@@ -125,6 +126,11 @@ its defaults.
 The pod annotation `checksum/configEnv` is the chart's hash of its
 ConfigMap for `tests/values.yaml`. It does not follow a change of the
 ConfigMap, so restart the Deployment after one.
+
+An update stops the old pod before the new one starts, so LibreChat is
+unreachable until the new pod is ready. The chart defaults to a rolling
+update, which can hang or run two servers on the same files, because only
+one node can mount a ReadWriteOnce claim.
 
 The claim `librechat-librechat-images` keeps the images below
 `/app/client/public/images`, as the chart's `imageVolume` does. Other
@@ -142,6 +148,18 @@ search, and Redis are left out. LibreChat's search stays off while
 `USE_REDIS` and `REDIS_URI`, as described above. The chart's Ingress, the
 Langfuse fanout and the HorizontalPodAutoscaler are off. The chart's test
 pod `Pod/librechat-librechat-test-connection`, a Helm hook, is left out.
+
+## Updating from 1.0.0
+
+Kubernetes rejects a server-side apply of the new strategy over 1.0.0,
+because the Deployment still carries the default settings of the rolling
+update. Switch the strategy first, in the recipe's namespace. This does not
+restart the pod:
+
+```sh
+kubectl patch deployment librechat-librechat --type=merge \
+  -p '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}'
+```
 
 ## Proof
 
