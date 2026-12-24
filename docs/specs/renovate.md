@@ -89,6 +89,26 @@ flowchart TD
     checks -->|"yes"| merge
 ```
 
+- RCP-612: When Renovate moves the digest of a class image line, the same
+  pull request MUST move every line `imageName:` that pins this image in a
+  recipe's `tests/values.yaml` or `tests/smoke`.
+
+  `check` compares `postgresql/cluster.yml` with the chart rendered from
+  `postgresql/tests/values.yaml`, where `cluster.imageName` pins the same
+  PostgreSQL image. No manager read that line. #159 and #251 moved the class
+  line alone, and `check postgresql` then failed on every minor with a
+  difference in `spec.imageName` (#178). `cnpg/tests/smoke` creates its
+  test Cluster with the same image, so it follows too. The smoke test then
+  runs the image the recipe `postgresql` ships.
+
+  A manager of its own reads these lines, with the dependency type `image`
+  of the class lines. The three lines name one image and one new digest,
+  so Renovate puts them on one branch. `tests/smoke` joins the weekly
+  window and the wait for a reviewer of RCP-30a.
+
+  - Test: manual: AC-547
+  - Since: #285
+
 - RCP-21a: A pull request that moves a recipe to a new chart version
   MUST NOT merge automatically.
 
@@ -116,6 +136,9 @@ flowchart TD
   `library/nextcloud` and `library/postgres`, so a digest update needs
   none. A dry run on 2026-10-29 proposed new digests for the nextcloud,
   postgresql and miniflux database images, and no new tag.
+
+  A line `imageName:` in a recipe's `tests/values.yaml` or `tests/smoke`
+  moves in the same pull request (RCP-612).
 
   Renovate opens and updates the pull requests for `Source` lines and class
   image lines only on Mondays from 00:00 to 06:00 Europe/Berlin, so a
@@ -284,6 +307,11 @@ flowchart TD
   pins, every tool and action pin and the `check` lock, and sets none of
   the updates RCP-30a excludes to merge automatically. With mysql one patch release back, it
   proposes the next 9.7 release and no 26.x.
+
+- AC-547 (RCP-612): a Renovate dry run limited to `postgresql/` and `cnpg/`
+  finds the PostgreSQL image in `postgresql/cluster.yml`,
+  `postgresql/tests/values.yaml` and `cnpg/tests/smoke` and plans one
+  commit that moves all three to the new digest.
 
 ## Open questions
 
