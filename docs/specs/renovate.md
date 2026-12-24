@@ -80,8 +80,12 @@ Named here, defined in other files:
   a failed `version` job.
 
   The package rule for `check/**` sets Renovate's `bumpVersions` with one
-  pattern per file. Renovate works out the new version when it creates or
-  rebases the branch. It rebases a pull request it merges itself when
+  pattern per file. Renovate 45.38.0 applies it to every branch that
+  changed a package file or an artifact and does not look at the update
+  type (`lib/workers/repository/update/branch/bump-versions.ts`). A dry
+  run with that version on 2026-12-24 raised both files for a `patch`
+  update, PyYAML 6.0.5, and for a `lockFileMaintenance` update. Renovate
+  works out the new version when it creates or rebases the branch. It rebases a pull request it merges itself when
   `main` moves. One that waits for a reviewer (RCP-30a) is rebased only on
   a conflict, and the same new version on both sides is none. Such a pull
   request can therefore carry a version that `main` has reached already,
@@ -308,8 +312,9 @@ flowchart TD
 
 - AC-546 (RCP-609): a Renovate dry run on a branch with PyYAML one patch
   release back plans a commit for its PyYAML branch that changes
-  `check/check.py` and `docs/specs/overview.md` next to the lock. After
-  the merge, the `version` job of #264 passes.
+  `check/check.py` and `docs/specs/overview.md` next to the lock, and the
+  same two files for lock file maintenance. After the merge, the `version`
+  job of #264 passes.
 
 ## Open questions
 
