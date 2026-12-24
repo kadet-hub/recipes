@@ -285,6 +285,21 @@ flowchart TD
     first head
   - Since: #181
 
+- RCP-611: Every job of a workflow that runs on a runner MUST set
+  `timeout-minutes`.
+
+  GitHub ends a job without a limit after six hours. The downloads in
+  `.github/actions/tools` use `curl` without a time limit, so one that
+  hangs would hold a runner and its run that long. The jobs `test`,
+  `select`, `tools`, `lint`, `deps`, `version` and `ci` get 15 minutes. In
+  run 51488602343 the slowest of them, `test`, took 151 seconds. `check` and
+  `convert` keep their 30 minutes. A job that calls another workflow has
+  no limit of its own, the jobs it calls have theirs.
+
+  - Test: `check/tests/test_workflows.py`
+    (`test_every_job_has_a_time_limit`)
+  - Since: #284
+
 ## Permissions, tools and dependencies
 
 - RCP-20: CI MUST run pull requests with `pull_request`, never
