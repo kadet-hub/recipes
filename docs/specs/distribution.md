@@ -194,8 +194,8 @@ sequenceDiagram
 
   The gate does not run check's tests, so a change under `check/tests/`
   alone needs no new version. A change to check's lock or to a pin in
-  `check/`, Renovate's included, fails the job and waits for a commit that
-  raises `VERSION`.
+  `check/` needs one. Renovate raises `VERSION` in its own pull requests
+  (RCP-609).
 
   - Test: CI `version` job; manual: the job's script fails on a merge
     commit that changes `check/compare.py` or `check/uv.lock` alone,
