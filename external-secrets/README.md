@@ -94,6 +94,10 @@ identity.
 
 ## Upgrading from 2.x
 
+This is a major version of the recipe. A target compiles unchanged, but
+the upgrade takes permissions from `edit` and `admin` and can need the
+stored objects migrated.
+
 The operator's
 [migration guide](https://github.com/external-secrets/external-secrets/blob/v3.0.0/docs/guides/migration-3.0.md)
 has the commands for both checks. Run them on 2.x.

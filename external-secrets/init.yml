@@ -61,9 +61,9 @@ parameters:
   generators:
     kubernetes:
       rbac:
-        # Bound to nobody: view and edit aggregate into the built-in roles,
-        # servicebindings into a Service Binding implementation's, and the
-        # cluster's admin binds platform-admin.
+        # Bound to no one: view and edit aggregate into the built-in roles,
+        # servicebindings into a Service Binding implementation's, and
+        # platform-admin into nothing (README, Roles for users).
         external-secrets-view:
           labels:
             rbac.authorization.k8s.io/aggregate-to-view: "true"

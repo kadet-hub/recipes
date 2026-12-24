@@ -56,11 +56,13 @@ API server stops sending requests
 The `sleep` action needs Kubernetes 1.30, and the chart's `kubeVersion`
 rose to that.
 
-A target that includes the recipe compiles unchanged. Its cluster may need
-the stored objects rewritten before the CRDs apply, and users with `edit`
-or `admin` lose the writes on stores and generators. The release that
-follows the chart to 3.0.0 is therefore a major one (RCP-31), and the README
-has the steps of the upgrade.
+A target that includes the recipe compiles unchanged, so by its wording
+RCP-31 would make the release that follows the chart to 3.0.0 a minor one.
+It is a major one, because the upgrade breaks a running cluster without a
+change to the target. Users with `edit` or `admin` lose the writes on
+stores and generators. A cluster whose `storedVersions` names `v1beta1`
+has to migrate its stored objects before the API server accepts the CRDs.
+The README has the steps of the upgrade.
 
 On 2026-12-24 the rendering at 3.0.0 was applied server-side over the
 running recipe at 2.15.0 on kind 1.37.0. The API server took the four CRDs,
