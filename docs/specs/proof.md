@@ -190,7 +190,9 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
   `check` waits 5 seconds before the second attempt and 10 before the third,
   and writes each failed attempt to stderr. A source that is wrong fails
   three times, so its error comes 15 seconds later than before. The
-  comparison of a download with its digest is not repeated.
+  comparison of a download with its digest is not repeated. A command that
+  reaches its time limit is not tried again, so the limit stays the longest
+  it runs and its error reaches the report (RCP-599).
 
   - Test: `check/tests/test_check.py` (`Retry`)
   - Since: #282
