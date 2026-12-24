@@ -15,7 +15,7 @@ Named here, defined in other files:
 authentik is an identity provider. Applications sign their users in
 through it with OAuth2 and OpenID Connect, SAML, LDAP or RADIUS, and
 authentik keeps the users and groups and runs the flows that log them in.
-`authentik` deploys it from the chart `authentik` 2026.8.5 of
+`authentik` deploys it from the chart `authentik` 2026.8.7 of
 goauthentik/helm, which authentik's installation guide for Kubernetes uses
 (`website/docs/install-config/install/kubernetes.mdx` of
 goauthentik/authentik). The project publishes the chart in the HTTP
@@ -23,11 +23,15 @@ repository `https://charts.goauthentik.io` and at
 `oci://ghcr.io/goauthentik/helm-charts/authentik`. Both serve the same
 archive, and the `Source` line takes the OCI form, as for semaphore.
 
-On 2026-11-03 the chart's newest release was 2026.8.5 of 2026-10-21. Its
-`appVersion` is authentik 2026.8.5, the newest stable release, and the
-recipe pins the image `ghcr.io/goauthentik/server:2026.8.5` to its index
-for amd64 and arm64. Every advisory of goauthentik/authentik published by
-2026-11-03 names 2026.8.2 or an earlier release as fixed. The chart is
+The recipe is at chart 2026.8.7 of 2026-11-25, the newest release of the
+2026.8 line. Its `appVersion` is authentik 2026.8.7, and the recipe pins
+the image `ghcr.io/goauthentik/server:2026.8.7` to its index for amd64 and
+arm64. Every advisory of goauthentik/authentik published by 2026-12-24
+names 2026.8.7 or an earlier release as fixed. Eleven of them, published on
+2026-11-25, affect 2026.8.6 and earlier. The newest release on 2026-12-24
+is 2026.11.1. Its automated install fails without a base URL
+([release notes](https://docs.goauthentik.io/releases/2026.11/)), so the
+recipe needs a new required key before it can follow. The chart is
 GPL-3.0. The recipe carries no template, file or values text of the chart,
 so DEC-16 applies as for nextcloud, and no class file has a `.LICENSE`
 (RCP-42). authentik is MIT outside `authentik/enterprise/`, which has a
@@ -39,7 +43,7 @@ authentik needs no Redis since 2025.10. Its tasks moved to PostgreSQL in
 2025.8, and 2025.10 moved the cache, the embedded outpost's sessions and
 the WebSocket connections there too
 ([release notes](https://docs.goauthentik.io/releases/2025.10/)). The
-chart 2026.8.5 has no Redis subchart, and the recipe includes no `valkey`.
+chart 2026.8.7 has no Redis subchart, and the recipe includes no `valkey`.
 
 The database is the included recipe `postgresql` (DEC-4, DEC-12). The
 chart writes the host, the database and the user from
@@ -50,7 +54,7 @@ points them at `postgresql-cluster-rw`, `app` and `app`, and passes the key
 Secret holds no password. The recipe reads these names from
 `applications.postgresql` (RCP-60). authentik connects without TLS by
 default (`postgresql.sslmode: disable` in `authentik/lib/default.yml` of
-2026.8.5). `tests/values.yaml` sets `sslmode: require`, which encrypts the
+2026.8.7). `tests/values.yaml` sets `sslmode: require`, which encrypts the
 connection without verifying CloudNativePG's certificate, as `semaphore`
 does. Since 2025.10 authentik needs TLS 1.3 or the Extended Master Secret
 extension for that. On kind its connections used TLS 1.3 (`pg_stat_ssl`).
@@ -182,4 +186,4 @@ chart has no hooks. The recipe is at level `deploys`.
 
 | Value | Setting |
 |---|---|
-| authentik | chart `authentik` 2026.8.5 of goauthentik/helm, authentik 2026.8.5 without Redis, includes postgresql, worker RBAC of the subchart `authentik-remote-cluster` (DEC-42), `kubernetes` generator 1.18.0, level `deploys` (RCP-95, RCP-96) |
+| authentik | chart `authentik` 2026.8.7 of goauthentik/helm, authentik 2026.8.7 without Redis, includes postgresql, worker RBAC of the subchart `authentik-remote-cluster` (DEC-42), `kubernetes` generator 1.18.0, level `deploys` (RCP-95, RCP-96) |
