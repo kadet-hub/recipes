@@ -19,6 +19,11 @@ used and reduce this to one command.
 
 DEC-7: No Open Component Model (OCM) packaging for now (OQ-1).
 
+DEC-497: The workflow `release` proves the recipes it is about to tag, on
+the commit it tags (RCP-607). Proving the recipes a push changed was
+considered. The hourly run has no push. It would prove every recipe each
+hour, or tag without a proof what a failed run on a push left behind.
+
 ## Distribution
 
 A recipe is published as `ghcr.io/kadet-hub/recipes/<name>`, one OCI
@@ -103,13 +108,14 @@ From the tag to a consumer, a release goes through these steps:
 ```mermaid
 sequenceDiagram
     accTitle: The release of a recipe
-    accDescr: The release workflow tags the recipe, a pull request registers the tag, the registry's gate checks the recipe, and the published artifact is fetched by digest. A failed gate, after which nothing is published, is left out.
+    accDescr: The release workflow proves and tags the recipe, a pull request registers the tag, the registry's gate checks the recipe, the workflow waits until the index lists the version, and the published artifact is fetched by digest. A failed proof or gate, after which nothing is published, is left out.
     actor maintainer as Maintainer
     participant renovate as Renovate
     participant recipes as kadet-hub/recipes, workflow release
     participant registry as kadet-hub/registry
     participant ghcr as ghcr.io
     actor consumer as Consumer
+    recipes->>recipes: ci for the recipes to tag
     recipes->>recipes: tag main
     alt First version
         maintainer->>registry: pull request with tag and commit
@@ -118,6 +124,7 @@ sequenceDiagram
     end
     registry->>registry: gate runs check at renders
     registry->>ghcr: publish the directory without tests/
+    recipes->>registry: wait for the index, verify the attestation
     consumer->>ghcr: fetch by digest, verify against the index
 ```
 
@@ -127,10 +134,10 @@ sequenceDiagram
 
   CI ran `check` at the README's level on the pull request of every change
   to the recipe, and on every recipe that includes or requires a changed one,
-  since `main` requires the job `ci` (RCP-65). The commit on `main` is not
-  checked again. Two pull requests that each passed can meet there for the
-  first time. The registry gate then proves the tagged commit at `renders`,
-  and the weekly run of every recipe (RCP-13) repeats the deployment.
+  since `main` requires the job `ci` (RCP-65). Two pull requests that each
+  passed can meet on `main` for the first time, so the workflow `release`
+  proves a recipe again on the commit it tags (RCP-607). The registry gate
+  then proves the tagged commit at `renders`.
 
   The version is the recipe's own SemVer. The major version rises when a
   target that included the previous version needs a change to compile the
@@ -196,6 +203,52 @@ sequenceDiagram
   - Test: `check/tests/test_workflows.py` (`test_only_tag_reads_the_app_key`);
     manual: `gh api repos/kadet-hub/recipes/environments/release/deployment-branch-policies`
     lists `main` only
+  - Since: this change
+
+- RCP-607: The workflow `release` MUST create a tag only after `ci` passed
+  for the tagged recipe on the commit of the run.
+
+  The job `ci` of `release` calls the workflow `ci` with the tags that
+  `plan` found. `select` then keeps the recipes of those tags. Each is
+  linted once and checked at its README's level on every Kubernetes minor
+  (RCP-70), next to the unit tests and the job `deps`. The job `tag` needs
+  `ci`. A run that has nothing to tag proves nothing, and a recipe that waits
+  for an included one (RCP-603) is proven by the run that tags it.
+
+  A failed proof leaves every tag of the run uncreated. The next hourly run
+  finds the same tags missing and proves them again, so a failure that does
+  not repeat needs no one to rerun it.
+
+  - Test: `check/tests/test_workflows.py` (`Release`); manual: AC-544
+  - Since: this change
+
+- RCP-608: A run of `release` that created tags MUST fail unless, within 180
+  minutes, the registry's index lists each of them at the run's commit and
+  the attestation of each published artifact verifies.
+
+  A tag alone publishes nothing. Renovate's pull request, the registry's gate
+  and its release run follow, and each of them can fail while the run on
+  `main` is green. `published` (RCP-597) shows that a day later at the
+  earliest.
+
+  The job `published` downloads `index.json` of the registry's newest
+  release every five minutes. It waits until the index lists the version
+  with the run's commit as `source.sha` and not yanked. Then it runs
+  `gh attestation verify` on `ghcr.io/kadet-hub/recipes/<name>` at the
+  digest the index names, for the identity of the registry's release
+  workflow.
+
+  The 180 minutes are an assumption. The registry's release workflow took 14
+  to 44 minutes in the 10 successful of its last 12 runs on 2026-12-24. How
+  long Renovate takes from the tag to its pull request is not measured. A
+  recipe's first version waits for a maintainer (RCP-603), so its run fails
+  when that pull request is not merged in time.
+
+  Runs of `release` do not overlap, so a run that waits holds back the tags
+  of later pushes until it ends. The job looks at the tags of its own run
+  only. A version that a failed run left unpublished shows up in `published`.
+
+  - Test: `check/tests/test_workflows.py` (`Release`); manual: AC-544
   - Since: this change
 
 - RCP-597: The workflow `published` MUST run once a day and fail while a
@@ -284,9 +337,11 @@ sequenceDiagram
   cert-manager is published, by digest through the registry's consumer
   workflow.
 
-- AC-544 (RCP-603): After a merge that changes a recipe, the next run of
-  `release` creates its tag on that commit, Renovate opens and merges the pull
-  request in kadet-hub/registry, and the registry's index lists the version.
+- AC-544 (RCP-603, RCP-607, RCP-608): After a merge that changes a recipe,
+  the next run of `release` runs `lint` and `check` for that recipe and
+  creates its tag on that commit. Renovate opens and merges the pull request
+  in kadet-hub/registry, the registry's index lists the version, and the run
+  ends green.
 
 ## Open questions
 
@@ -317,6 +372,7 @@ sequenceDiagram
 | Artifact | `ghcr.io/kadet-hub/recipes/<name>` |
 | Tag | `<name>-vX.Y.Z`, created by the workflow `release` as the App `kadet-hub-bot` |
 | App key | secrets `APP_CLIENT_ID` and `APP_PRIVATE_KEY` of the environment `release` |
+| Wait for the publication (RCP-608) | 180 minutes, the index every 5 minutes |
 | Registry entry | kadet-hub/registry `recipes/<name>.yaml` |
 | Inventory backend | omegaconf, Kapitan 0.36.3 |
 | Consumer path | `inventory/classes/recipes/<name>/` |
