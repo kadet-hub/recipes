@@ -45,12 +45,12 @@ third-party chart, which DEC-11 rules out.
 WordPress 7.1.4 was the newest release on 2026-11-04, by the version check
 API of api.wordpress.org. docker-library builds it for PHP 8.2 to 8.5, each
 as `apache`, `fpm` and `fpm-alpine`, and the tag `7.1.4-apache` without a
-PHP version is PHP 8.3. The tag `7.1.4-php8.5-apache` is the index
+PHP version is PHP 8.3. The tag `7.1.4-php8.5-apache` was then the index
 `sha256:41666f6d61dd038f87ceacd6323685bd9818a3a9b3d80d98af3ce9797c403dce`
 for amd64, arm/v5, arm/v7, arm64/v8, 386, ppc64le, riscv64 and s390x,
 built from docker-library/wordpress at
-`ef1166e08e869848d1633c0ae2078a486a305b68`. It runs PHP 8.5.12 and Apache
-2.4.69 on Debian 13.
+`ef1166e08e869848d1633c0ae2078a486a305b68`. That build runs PHP 8.5.12
+and Apache 2.4.69 on Debian 13.
 
 DEC-111: `wordpress` runs the tag `7.1.4-php8.5-apache`. php.net gives PHP
 8.5 active support until 2027-12-31, 8.4 until 2026-12-31, and 8.3 none
