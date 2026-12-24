@@ -72,4 +72,6 @@ fails on them. Delete each Deployment and StatefulSet with
 `--cascade=orphan`, delete the release's `sh.helm.release.v1.<release>.*`
 Secrets so Helm forgets it, apply the project with
 `kubectl apply --server-side --force-conflicts`, and delete the orphaned
-ReplicaSets once the new pods are ready. These steps are not tested.
+ReplicaSets once the new pods are ready. Delete a Deployment that mounts a
+ReadWriteOnce claim with `--cascade=foreground` instead, so its pod is gone
+before the new one starts. These steps are not tested.

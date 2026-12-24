@@ -376,8 +376,8 @@ listed as below a switch that is off when an `enabled`, `create` or
 
   The generator selects on its `name` label, so this holds for every
   converted Deployment and StatefulSet: the selector is immutable, and a
-  running release is replaced by deleting its workloads with
-  `--cascade=orphan` first, as the recipe READMEs describe.
+  running release is replaced by deleting its workloads first, as the recipe
+  READMEs describe.
 
   - Test: CI `convert` job, report section `Objects`
   - Since: #100

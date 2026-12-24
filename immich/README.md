@@ -131,16 +131,20 @@ wait for the machine learning jobs.
 
 ## Replacing a Helm release
 
-Not tested. A release named `immich` has the same object names. Its data
-is in the PostgreSQL that its `DB_*` variables name, which this recipe does
-not read, and on the claim of its `existingClaim`. Moving the database to
-the Cluster of `postgresql` is not covered here.
+The steps ran once on kind, for a release that helm 4.3.3 installed with
+`tests/values.yaml`. Other settings are not tested.
+
+A release named `immich` has the same object names. Its data is in the
+PostgreSQL that its `DB_*` variables name, which this recipe does not read,
+and on the claim of its `existingClaim`. Moving the database to the Cluster
+of `postgresql` is not covered here.
 
 1. Name the release's claim in `<s>.volumes.data.persistentVolumeClaim.claimName`
    and set `<s>.persistent_volume_claims` to `~` in a class included after
    the recipe, or give the claim the name `immich-library`.
 2. Delete the Deployments `immich-server` and `immich-machine-learning`
-   with `--cascade=orphan`, because their selectors change.
+   with `--cascade=foreground`, because their selectors change. The command
+   returns once the chart's pods are gone, so only one server uses the claim
+   at a time. Immich is down until step 4 is done.
 3. Delete the release's Helm secrets `sh.helm.release.v1.immich.*`.
 4. Apply the recipe with `kubectl apply --server-side --force-conflicts`.
-5. Once the recipe's pods are ready, delete the orphaned ReplicaSets.

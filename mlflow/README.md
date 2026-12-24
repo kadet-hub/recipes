@@ -130,11 +130,13 @@ Ingress or route in front of the Service.
 
 ## Replacing a Helm release
 
-Not tested.
+The steps ran once on kind, for a release that helm 4.3.3 installed with
+`tests/values.yaml`. Other settings are not tested.
 
-1. Delete the Deployment `mlflow-mlflow` with `--cascade=orphan`, because
-   its selector changes.
+1. Delete the Deployment `mlflow-mlflow` with `--cascade=foreground`,
+   because its selector changes. The command returns once the chart's pod is
+   gone, so only one pod uses the claim at a time. MLflow is down until step
+   3 is done.
 2. Delete the release's Helm secrets `sh.helm.release.v1.mlflow.*`, so Helm
    forgets the release without deleting its objects.
 3. Apply the recipe with `kubectl apply --server-side --force-conflicts`.
-4. Once the recipe's pod is ready, delete the orphaned ReplicaSet.
