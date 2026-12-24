@@ -1,21 +1,21 @@
 # forgejo
 
-Forgejo 15.0.11, a self-hosted Git forge with a web UI and an API, as one
+Forgejo 15.0.14, a self-hosted Git forge with a web UI and an API, as one
 replica with its admin account, rendered by the kadet-hub `kubernetes`
-generator 1.18.0 from Forgejo's Helm chart 17.3.2. The included recipe
+generator 1.18.0 from Forgejo's Helm chart 17.3.5. The included recipe
 `postgresql` is the database.
 
-Source: `oci://code.forgejo.org/forgejo-helm/forgejo:17.3.2@sha256:73accaef0604d6e701a7b141e71a8b9a007c1475807240403d8bca0aeda24b74`
+Source: `oci://code.forgejo.org/forgejo-helm/forgejo:17.3.5@sha256:14f3dbbda6c1a810a0f6245d75f16f8339dbc689e6988f904ec0868842bd133b`
 
 Level: `deploys`
 
 The chart comes from
 [forgejo-helm/forgejo-helm](https://code.forgejo.org/forgejo-helm/forgejo-helm),
-tag `v17.3.2`. The chart is MIT, Forgejo is GPL-3.0-or-later.
+tag `v17.3.5`. The chart is MIT, Forgejo is GPL-3.0-or-later.
 
-The recipe runs the chart's `appVersion`, Forgejo 15.0.11 of the 15.0 LTS
+The recipe runs the chart's `appVersion`, Forgejo 15.0.14 of the 15.0 LTS
 line, which Forgejo supports until 15 July 2027. The chart's maintainers
-keep it on that line. The image `code.forgejo.org/forgejo/forgejo:15.0.11-rootless`
+keep it on that line. The image `code.forgejo.org/forgejo/forgejo:15.0.14-rootless`
 is built for amd64, arm64 and arm/v6. Its tag follows the chart, so move it
 with the chart's version, together with `applications.forgejo.labels.version`.
 `postgresql` requires `cnpg`, so install `cnpg` first, in a target of its

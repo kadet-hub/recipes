@@ -39,7 +39,7 @@ user=$(kubectl get secret forgejo-admin -o jsonpath='{.data.username}' | base64 
 password=$(kubectl get secret forgejo-admin -o jsonpath='{.data.password}' | base64 -d)
 api() { curl -fsS -u "$user:$password" -H 'Content-Type: application/json' "$@"; }
 # Forgejo reports its version with the Gitea version it is compatible with,
-# such as 15.0.11+gitea-1.22.0.
+# such as 15.0.14+gitea-1.22.0.
 api "$url/version" | jq -e --arg v "$version" '.version | startswith($v + "+")' >/dev/null
 api "$url/user" | jq -e --arg u "$user" '.login == $u and .is_admin' >/dev/null
 api -d '{"name":"smoke"}' "$url/user/repos" | jq -e '.name == "smoke" and .empty' >/dev/null

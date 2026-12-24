@@ -1,4 +1,4 @@
-# Forgejo 15.0.11, the chart's appVersion, on the PostgreSQL of the included
+# Forgejo 15.0.14, the chart's appVersion, on the PostgreSQL of the included
 # recipe postgresql, with the admin account and the SECRET_KEY of
 # tests/target.yml.
 gitea:
