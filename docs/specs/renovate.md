@@ -88,7 +88,7 @@ Named here, defined in other files:
   and its reviewer has Renovate rebase it before the merge.
 
   - Test: `check/tests/test_workflows.py` (`Renovate`); manual: AC-546
-  - Since: this change
+  - Since: #281
 
 Whether an update waits for a reviewer depends on what it moves:
 
