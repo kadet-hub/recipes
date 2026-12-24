@@ -10,6 +10,8 @@ from pathlib import Path
 
 import yaml
 
+import check
+
 WORKFLOWS = Path(__file__).parents[2] / ".github/workflows"
 
 
@@ -115,12 +117,11 @@ class Renovate(unittest.TestCase):
         root = WORKFLOWS.parents[1]
         (rule,) = [r for r in json.loads((root / "renovate.json").read_text())["packageRules"] if "bumpVersions" in r]
         self.assertEqual(rule["matchFileNames"], ["check/**"])
-        version = re.search(r'^VERSION = "(.+)"$', (root / "check/check.py").read_text(), re.M)[1]
         for bump in rule["bumpVersions"]:
             (path,), (pattern,) = bump["filePatterns"], bump["matchStrings"]
             with self.subTest(path):
                 # Renovate's named groups are JavaScript's.
-                self.assertEqual(re.findall(pattern.replace("(?<", "(?P<"), (root / path).read_text()), [version])
+                self.assertEqual(re.findall(pattern.replace("(?<", "(?P<"), (root / path).read_text()), [check.VERSION])
 
 
 if __name__ == "__main__":
