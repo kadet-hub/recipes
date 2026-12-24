@@ -146,6 +146,19 @@
       "depTypeTemplate": "image"
     },
     {
+      "description": "RCP-612: an imageName line of a recipe's tests/values.yaml or tests/smoke moves with the class image line that pins the same image",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^[^/]+/tests/values\\.yaml$/",
+        "/^[^/]+/tests/smoke$/"
+      ],
+      "matchStrings": [
+        "imageName: (?<depName>[a-z0-9][a-z0-9._/-]*):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[0-9a-f]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "depTypeTemplate": "image"
+    },
+    {
       "description": "RCP-30: the generators a recipe pins, as github>kadet-hub/renovate-config matches them in inventories",
       "customType": "regex",
       "managerFilePatterns": [
@@ -176,7 +189,8 @@
       "matchFileNames": [
         "*/README.md",
         "*/*.yml",
-        "*/tests/values.yaml"
+        "*/tests/values.yaml",
+        "*/tests/smoke"
       ],
       "matchPackageNames": [
         "!ghcr.io/kadet-hub/**"
@@ -526,7 +540,8 @@
       "matchFileNames": [
         "*/README.md",
         "*/*.yml",
-        "*/tests/values.yaml"
+        "*/tests/values.yaml",
+        "*/tests/smoke"
       ],
       "matchPackageNames": [
         "!ghcr.io/kadet-hub/**"
