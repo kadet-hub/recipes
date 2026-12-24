@@ -53,6 +53,8 @@ The readiness probe is the compose `healthcheck`, `curl --fail http://0.0.0.0:80
 
   The image carries `curl`, so the test needs no other image. The cluster IP needs no name lookup. speaches downloads a voice from huggingface.co in its own process, and the first `deploys` run on a workstation failed there with `certificate verify failed: Hostname mismatch`. A pod looks the name up through the search domains of its node first, and a wildcard record on one of them answered. The test therefore copies the files as a cluster without a route to Hugging Face needs it, which also exercises `HF_HUB_OFFLINE=1`: speaches answers a download request with 500 then. The model card `README.md` belongs to the copy, because speaches lists a repository only when its cache has the card. After the restart the voice comes only from the claim.
 
+  The runner downloads the three files with `curl --fail --retry 6`. curl counts an HTTP 504 among the transient errors it tries again, also with `--fail` (curl(1), `--retry`). In run 51321200196 huggingface.co answered 504 to the first attempt and to the three retries the test had then, within 7 seconds. Six retries wait 63 seconds in total. A local server that answered 504 twice and then 200 got three requests from curl 8.24.0 with these options, and curl exited 0.
+
   - Test: CI `check` job, report line `smoke`
   - Since: #212
 
