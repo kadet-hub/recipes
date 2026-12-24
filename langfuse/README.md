@@ -203,7 +203,8 @@ SeaweedFS 0.5 CPU and 1Gi and Valkey 0.1 CPU and 128Mi, 1.6 CPUs and
 ## Replacing a Helm release
 
 The steps ran once on kind, for a release that helm 4.3.3 installed with
-`tests/values.yaml`. Other settings are not tested.
+`tests/values.yaml`. Step 5 is not tested, because that file turns its
+objects off. Other settings are not tested.
 
 A release named `langfuse` has the same names for web, worker and SeaweedFS,
 so the claim `langfuse-s3-all-in-one-data` and its files stay. This recipe

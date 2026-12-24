@@ -243,11 +243,12 @@ node's rules works only on kind and for one proxy mode.
   the CA in step 3, the watch shows two such versions.
 
 - AC-545 (RCP-606): On kind, install the chart with helm 4 and
-  `tests/values.yaml`, without what that file adds only for the comparison
-  (netbox's affinity, mattermost's Job). Write a file to each claim and follow
-  the README's steps. No pod mounts a claim after the Deployment is deleted, the chart's
-  and the recipe's pod never run at the same time, the claims keep their UIDs
-  and files, and `tests/smoke` passes.
+  `tests/values.yaml`, netbox without that file's affinity. Write a file to
+  each claim and follow the README's steps. Delete mattermost's Job, which
+  only that file adds, before the recipe is applied. No pod mounts a claim
+  after the Deployment is deleted, the chart's and the recipe's pod never run
+  at the same time, the claims keep their UIDs and files, and `tests/smoke`
+  passes.
 
 ## Verification
 

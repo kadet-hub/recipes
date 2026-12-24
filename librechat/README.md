@@ -197,7 +197,8 @@ uploads and search.
 ## Replacing a Helm release
 
 The steps ran once on kind, for a release that helm 4.3.3 installed with
-`tests/values.yaml`. Other settings are not tested.
+`tests/values.yaml`. Step 4 is not tested, because that file turns the
+chart's MongoDB and Meilisearch off. Other settings are not tested.
 
 1. Delete the Deployment `librechat-librechat` with
    `--cascade=foreground`, because its selector changes. The command returns

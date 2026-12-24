@@ -179,7 +179,8 @@ in.
 ## Replacing a Helm release
 
 The steps ran once on kind, for a release that helm 4.3.3 installed with
-`tests/values.yaml`. Other settings are not tested.
+`tests/values.yaml`. The Job `mattermost-admin`, which only that file adds to
+the chart, was deleted before step 3. Other settings are not tested.
 
 A release named `mattermost` has the same object names, so the claims and
 their files stay. The database of the release is the one its `externalDB` or

@@ -166,7 +166,8 @@ queues in Valkey, and the job must finish in the worker. Every connection of
 ## Replacing a Helm release
 
 The steps ran once on kind, for a release that helm 4.3.3 installed with
-`tests/values.yaml`. Other settings are not tested.
+`tests/values.yaml` without its affinity, which fits only the recipe's pod
+labels. Other settings are not tested.
 
 A release named `netbox` has the same object names. A release on the chart's
 default PostgreSQL subchart keeps its database there, which this recipe does
