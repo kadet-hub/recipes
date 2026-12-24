@@ -313,8 +313,8 @@ flowchart TD
   of RCP-70, both once per run in the job `tools` (RCP-423), uv by
   `astral-sh/setup-uv` with its cache off.
 
-  The workflows and `.github/actions/tools` MUST fetch what they download
-  from GitHub with the job's `GITHUB_TOKEN`.
+  The workflows and the actions in `.github/actions/` MUST fetch what they
+  download from GitHub with the job's `GITHUB_TOKEN`.
 
   A release asset comes through the REST API with `gh release download`,
   because github.com ignores a token on a release download URL.

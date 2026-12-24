@@ -145,7 +145,6 @@ rules themselves it links the requirements of this spec.
 |---|---|
 | `README.md` | Using a recipe (RCP-15) |
 | `SECURITY.md` | Reporting a vulnerability (RCP-69) |
-| `SECURITY.md` | Reporting a vulnerability (RCP-69) |
 | `CONTRIBUTING.md` | Requests, recipe and `check` changes, review and merge (RCP-417) |
 | `<name>/` | One recipe (RCP-1) |
 | `check/check.py` | CLI, sources, kind clusters (RCP-594, RCP-598), the steps of Migration (RCP-14), report; pins the Kapitan `next` image |
@@ -160,6 +159,7 @@ rules themselves it links the requirements of this spec.
 | `.github/ISSUE_TEMPLATE/recipe-request.yml` | Recipe requests, listed on kadet-hub.org/wanted/ (CAT-41 in kadet-hub/registry) |
 | Rulesets `tag creation`, `release tags` | RCP-31, applied with `gh api` |
 | `.github/actions/tools/` | Pinned helm, kubectl, oras, gh, cloud-provider-kind (RCP-55) |
+| `.github/actions/setup/` | uv and the artifact of the job `tools`, for `lint`, `check` and `convert` (RCP-423) |
 | `renovate.json` | RCP-16, RCP-29, RCP-30 |
 | `check/lint.py`, `check/check.py`, `.github/workflows/ci.yml` | Included recipes and prerequisites (RCP-47 to RCP-56) |
 | `<name>/recipe.yaml`, `check/lint.py`, `check/check.py` | Required parameters and backends (RCP-260 to RCP-263) |
