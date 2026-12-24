@@ -511,6 +511,30 @@
       "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
     {
+      "description": "RCP-609: an update under check/ raises the patch version of check, which the job version requires (RCP-406)",
+      "matchFileNames": [
+        "check/**"
+      ],
+      "bumpVersions": [
+        {
+          "filePatterns": [
+            "check/check.py"
+          ],
+          "matchStrings": [
+            "VERSION = \"(?<version>[^\"]+)\""
+          ]
+        },
+        {
+          "filePatterns": [
+            "docs/specs/overview.md"
+          ],
+          "matchStrings": [
+            "Status: Draft\\. check (?<version>\\S+) implements"
+          ]
+        }
+      ]
+    },
+    {
       "description": "RCP-30a: Renovate merges its own pull request once every check passed",
       "matchUpdateTypes": [
         "minor",
