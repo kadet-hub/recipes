@@ -55,6 +55,72 @@ class Workflows(unittest.TestCase):
         self.assertEqual([name for name, job in jobs.items() if "secrets.APP_" in json.dumps(job) or job.get("environment") == "release"], [])
 
 
+class Release(unittest.TestCase):
+    """RCP-607, RCP-608: release.yml proves what it tags and waits until the registry has published it."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        (self.tmp / "bin").mkdir()
+
+    def fake(self, name, script):
+        """A command of that name, first on PATH of the step."""
+        path = self.tmp / "bin" / name
+        path.write_text("#!/bin/bash\n" + script)
+        path.chmod(0o755)
+
+    def step(self, workflow, job, **env):
+        steps = yaml.safe_load((WORKFLOWS / workflow).read_text())["jobs"][job]["steps"]
+        (script,) = [s["run"] for s in steps if s.get("id") in ("select", "wait")]
+        env = {**os.environ, "PATH": f"{self.tmp / 'bin'}:{os.environ['PATH']}", "RUNNER_TEMP": str(self.tmp),
+               "GITHUB_OUTPUT": str(self.tmp / "output"), **env}
+        return subprocess.run(["bash", "-c", script], cwd=self.tmp, env=env, capture_output=True, text=True)
+
+    def test_tag_needs_the_proof_of_its_recipes(self):
+        jobs = yaml.safe_load((WORKFLOWS / "release.yml").read_text())["jobs"]
+        self.assertTrue(jobs["ci"]["uses"].endswith("/ci.yml"))
+        self.assertEqual(jobs["ci"]["with"], {"tags": "${{ needs.plan.outputs.tags }}"})
+        self.assertIn("ci", jobs["tag"]["needs"])
+        self.assertIn("tag", jobs["published"]["needs"])
+
+    def test_select_keeps_the_recipes_of_the_tags(self):
+        selected = [{"name": n, "level": "deploys"} for n in ("app", "app-vault", "db")]
+        self.fake("uv", f"echo 'recipes={json.dumps(selected)}'; echo all=1")
+        for tags, lines in (("app-vault-v1.2.0 db-v10.0.1", [f"recipes={json.dumps(selected[1:], separators=(',', ':'))}"]),
+                            ("", [f"recipes={json.dumps(selected)}", "all=1"])):
+            with self.subTest(tags):
+                (self.tmp / "output").unlink(missing_ok=True)
+                self.assertEqual(self.step("ci.yml", "select", EVENT="push", TAGS=tags).returncode, 0)
+                self.assertEqual((self.tmp / "output").read_text().splitlines(), lines)
+
+    def wait(self, *indexes):
+        """The step wait for the tag app-vault-v1.2.0 at commit c1; each download gets the next index, the last one again."""
+        for n, versions in enumerate(indexes, 1):
+            (self.tmp / f"index{n}").write_text(json.dumps({"recipes": {"app-vault": versions}}))
+        self.fake("gh", f"""echo "$*" >>"{self.tmp}/calls"
+[[ $1 == release ]] || exit 0
+n=$(grep -c '^release' "{self.tmp}/calls")
+cp "{self.tmp}/index$((n < {len(indexes)} ? n : {len(indexes)}))" index.json
+""")
+        # The second wait ends the step, as the job's timeout does.
+        self.fake("sleep", f'echo "sleep $*" >>"{self.tmp}/calls"; [[ $(grep -c "^sleep" "{self.tmp}/calls") -lt 2 ]]')
+        code = self.step("release.yml", "published", TAGS="app-vault-v1.2.0", GITHUB_SHA="c1", IDENTITY="id").returncode
+        return code, [c.split()[0] for c in (self.tmp / "calls").read_text().splitlines()]
+
+    def test_waits_until_the_index_lists_the_tag(self):
+        listed = {"1.2.0": {"source": {"sha": "c1"}, "digest": "sha256:d1", "yanked": None}}
+        self.assertEqual(self.wait({"1.1.0": listed["1.2.0"]}, listed), (0, ["release", "sleep", "release", "attestation"]))
+        self.assertIn("attestation verify oci://ghcr.io/kadet-hub/recipes/app-vault@sha256:d1 --owner kadet-hub --cert-identity id",
+                      (self.tmp / "calls").read_text())
+
+    def test_another_commit_or_a_yanked_version_is_not_published(self):
+        for version in ({"source": {"sha": "c0"}, "digest": "sha256:d1"}, {"source": {"sha": "c1"}, "digest": "sha256:d1", "yanked": "broken"}):
+            with self.subTest(version):
+                (self.tmp / "calls").unlink(missing_ok=True)
+                self.assertEqual(self.wait({"1.2.0": version}), (1, ["release", "sleep", "release", "sleep"]))
+
+
 class Published(unittest.TestCase):
     """RCP-597: the step `compare` of published.yml, run on a repository and an index of its own."""
 
