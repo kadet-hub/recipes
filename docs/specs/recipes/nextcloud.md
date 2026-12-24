@@ -285,8 +285,9 @@ would keep the path.
 
 The chart is AGPL-3.0. The first version copies no text from its
 templates, so RCP-42 does not apply to it, and DEC-16 publishes it under
-Apache-2.0. Of the recipe's 41 lines of 30 characters or more, one occurs
-verbatim in the chart 9.4.1 (templates, `files/`, `values.yaml`): the label
+Apache-2.0. Of the 59 lines of 30 characters or more in the recipe's four
+class files, options included, one occurs verbatim in the chart 9.4.7
+(templates, `files/`, `values.yaml`): the label
 `app.kubernetes.io/monitor: enabled`.
 
 ## Decisions
