@@ -114,6 +114,36 @@ flowchart TD
     checks -->|"yes"| merge
 ```
 
+- RCP-612: When Renovate moves the digest of a class image line, the same
+  pull request MUST move every line `imageName:` that pins this image in a
+  recipe's `tests/values.yaml` or `tests/smoke`.
+
+  `check` compares `postgresql/cluster.yml` with the chart rendered from
+  `postgresql/tests/values.yaml`, where `cluster.imageName` pins the same
+  PostgreSQL image. No manager read that line. #159 and #251 moved the class
+  line alone, and `check postgresql` then failed on every minor with a
+  difference in `spec.imageName` (#178). `cnpg/tests/smoke` creates its
+  test Cluster with the same image, so it follows too. The smoke test then
+  runs the image the recipe `postgresql` ships.
+
+  A manager of its own reads these lines, with the dependency type `image`
+  of the class lines. The three lines name one image and one new digest,
+  so Renovate puts them on one branch. In a dry run with Renovate 45.38.0
+  on 2026-12-24 the lookup returned the same three updates for each of the
+  three lines: 18.7 as `minor`, 19.0 as `major` and the new digest of
+  `18.6-system-trixie` as `digest`. The rule for the type `image` disables
+  the first two, and the third became one commit with the three files.
+
+  The manager reads no other pinned image of a smoke test. The seven lines
+  that pin loki, seaweedfs and busybox for the tests of alloy, velero,
+  librechat, open-webui, opnsense-exporter and paperless-ngx are fixtures
+  of those tests. They take no part in the comparison with a chart, so no
+  check fails when one of them ages. `tests/smoke` joins the weekly
+  window and the wait for a reviewer of RCP-30a.
+
+  - Test: manual: AC-547
+  - Since: #285
+
 - RCP-21a: A pull request that moves a recipe to a new chart version
   MUST NOT merge automatically.
 
@@ -141,6 +171,9 @@ flowchart TD
   `library/nextcloud` and `library/postgres`, so a digest update needs
   none. A dry run on 2026-10-29 proposed new digests for the nextcloud,
   postgresql and miniflux database images, and no new tag.
+
+  A line `imageName:` in a recipe's `tests/values.yaml` or `tests/smoke`
+  moves in the same pull request (RCP-612).
 
   Renovate opens and updates the pull requests for `Source` lines and class
   image lines only on Mondays from 00:00 to 06:00 Europe/Berlin, so a
@@ -315,6 +348,11 @@ flowchart TD
   `check/check.py` and `docs/specs/overview.md` next to the lock, and the
   same two files for lock file maintenance. After the merge, the `version`
   job of #264 passes.
+
+- AC-547 (RCP-612): a Renovate dry run limited to `postgresql/` and `cnpg/`
+  finds the PostgreSQL image in `postgresql/cluster.yml`,
+  `postgresql/tests/values.yaml` and `cnpg/tests/smoke` and plans one
+  commit that moves all three to the new digest.
 
 ## Open questions
 

@@ -370,7 +370,8 @@ flowchart TD
   when the chart's template does, as the Keycloak Operator's chart does for
   its RoleBinding to `view`.
 
-  - Test: `check/tests/test_compare.py`; CI `check` job
+  - Test: `check/tests/test_compare.py`; `check/tests/test_check.py`
+    (`Aggregation`); CI `check` job
   - Since: #2; RoleBinding without a namespace: #24
 
 - RCP-12: After normalization the object diff MUST be empty, except for

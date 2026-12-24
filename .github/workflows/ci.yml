@@ -25,6 +25,7 @@ env:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -55,6 +56,7 @@ jobs:
   select:
     needs: version # RCP-406a
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     outputs:
@@ -95,6 +97,7 @@ jobs:
     needs: select
     if: needs.select.outputs.recipes != '[]'
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
       attestations: read
@@ -137,6 +140,7 @@ jobs:
     needs: [select, tools]
     if: needs.select.outputs.recipes != '[]'
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
       attestations: read
@@ -202,6 +206,7 @@ jobs:
   # Advisories in check's lock and findings in the workflows (RCP-68).
   deps:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -231,6 +236,7 @@ jobs:
   # It succeeds on other events: a skipped job would skip every job behind select (RCP-406a).
   version:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -254,6 +260,7 @@ jobs:
     needs: [test, select, tools, lint, check, convert, deps, version]
     if: always()
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions: {}
     steps:
       - env:

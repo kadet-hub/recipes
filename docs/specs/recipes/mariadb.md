@@ -41,11 +41,10 @@ The recipe follows the 12.3 LTS release line. The downloads REST API of
 mariadb.org listed 12.3 on 2026-11-04 as the newest series with support
 type "Long Term Support", GA on 2026-05-28 and supported until 2029-06-12.
 13.0 is a rolling release. 12.3.3 of 2026-08-22 was the newest 12.3
-release. Docker Hub's tag `12.3.3` is the index
+release. On 2026-11-04 Docker Hub's tag `12.3.3` was the index
 `sha256:d46e102fa8b9b72bfcdeb56f9dd538742092119dc8b11f31fe662605cd234cd9`
 for amd64, arm64/v8, ppc64le and s390x, built from mariadb-docker at
-`bdfe641466a5312bb97d06a1a4e1fb411c49e6b6`, and on 2026-11-04 it was also
-the tag `lts`.
+`bdfe641466a5312bb97d06a1a4e1fb411c49e6b6`, and also the tag `lts`.
 
 The image runs `mariadbd` as the user `mysql`, UID 999 in its
 `/etc/passwd`, and its entrypoint skips the switch from root when the

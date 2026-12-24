@@ -20,6 +20,6 @@ parameters:
         email: gitea@local.domain
       # The chart's version label, the tag of the image in forgejo.yml.
       labels:
-        version: 15.0.11
+        version: 15.0.14
       # The mount path of the chart's script Secrets.
       scripts: /usr/sbin

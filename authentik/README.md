@@ -1,21 +1,21 @@
 # authentik
 
-authentik 2026.8.5, the identity provider for OAuth2, OpenID Connect, SAML,
+authentik 2026.8.7, the identity provider for OAuth2, OpenID Connect, SAML,
 LDAP and RADIUS, as one server and one worker, rendered by the kadet-hub
-`kubernetes` generator 1.18.0 from authentik's Helm chart 2026.8.5. The
+`kubernetes` generator 1.18.0 from authentik's Helm chart 2026.8.7. The
 database is the included recipe `postgresql`.
 
-Source: `oci://ghcr.io/goauthentik/helm-charts/authentik:2026.8.5@sha256:9683518d02b5e41f69d045b59a779c40260608b5631d18273407ea2cfe708712`
+Source: `oci://ghcr.io/goauthentik/helm-charts/authentik:2026.8.7@sha256:03711d23188e580d0a740500e683239db854ca3ed0cb5086abda8a5ea93be0c2`
 
 Level: `deploys`
 
 The chart comes from [goauthentik/helm](https://github.com/goauthentik/helm),
-tag `authentik-2026.8.5`, and is GPL-3.0. Its HTTP repository
+tag `authentik-2026.8.7`, and is GPL-3.0. Its HTTP repository
 `https://charts.goauthentik.io` serves the same archive, SHA-256
-`d00e8addefb2c758e071bd6eb8886f99be04eeba15c26ac869027c3d89d0a75e`. The
+`6308b057c0c9a3e1b57d38eb42825bb2ce667c4e4d4caf3ee880f6ca0ecc97bf`. The
 recipe carries no text of the chart. authentik is MIT outside its
 `authentik/enterprise/` directory, which has a license of its own. The
-recipe runs the image `ghcr.io/goauthentik/server:2026.8.5`, built for
+recipe runs the image `ghcr.io/goauthentik/server:2026.8.7`, built for
 amd64 and arm64.
 
 authentik needs no Redis since

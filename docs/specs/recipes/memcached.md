@@ -57,8 +57,8 @@ services run the test suite and no server, and Compose sources stop on a
 chart, which DEC-11 rules out.
 
 memcached 1.6.45, tagged on 2026-07-10, was the newest release of
-memcached/memcached on 2026-11-05. Docker Hub's tag `1.6.45`, also `1.6`,
-`1` and `latest`, is the index
+memcached/memcached on 2026-11-05. On 2026-11-13 Docker Hub's tag
+`1.6.45`, also `1.6`, `1` and `latest`, was the index
 `sha256:a395a1bcf5e0e2b0fa4a0142e12b4e24a2320ba4b7c6ffa8655a1a86e8f29dee`
 for amd64, arm/v5, arm/v7, arm64/v8, 386, ppc64le, riscv64 and s390x,
 built on 2026-11-05 from docker-library/memcached at

@@ -183,6 +183,29 @@ class Established(unittest.TestCase):
             self.established(self.crd(None), self.crd(None), timeout=-1)
 
 
+class Aggregation(unittest.TestCase):
+    """RCP-11: the permissions are listed only once the built-in roles carry the aggregated rules."""
+
+    RULE = {"apiGroups": ["example.org"], "resources": ["widgets"], "verbs": ["get"]}
+
+    def wait(self, *answers, timeout=60):
+        """The roles wait_aggregation asks for, for a ClusterRole that aggregates RULE into view."""
+        role = {"kind": "ClusterRole", "rules": [self.RULE],
+                "metadata": {"name": "widgets", "labels": {"rbac.authorization.k8s.io/aggregate-to-view": "true"}}}
+        cluster = check.Cluster("c", Path("/nonexistent"))
+        rules = [json.dumps({"rules": r}) for r in answers]
+        with mock.patch.object(cluster, "kubectl", side_effect=rules) as kubectl, mock.patch("time.sleep"):
+            cluster.wait_aggregation([role], timeout=timeout)
+        return [c.args[2] for c in kubectl.call_args_list]
+
+    def test_waits_until_view_carries_the_rule(self):
+        self.assertEqual(self.wait(None, [self.RULE], None, None), ["view", "view", "edit", "admin"])
+
+    def test_rule_that_never_arrives_fails(self):
+        with self.assertRaisesRegex(check.Failed, "ClusterRole view did not aggregate"):
+            self.wait(None, timeout=-1)
+
+
 class ClusterPort(unittest.TestCase):
     """RCP-598: kind create cluster runs once more when another process took the port."""
 

@@ -14,6 +14,13 @@ WORKFLOWS = Path(__file__).parents[2] / ".github/workflows"
 
 
 class Workflows(unittest.TestCase):
+    def test_every_job_has_a_time_limit(self):
+        """RCP-611: without one a hanging job holds its runner for six hours."""
+        unlimited = [f"{f.name} {name}" for f in WORKFLOWS.glob("*.yml")
+                     for name, job in yaml.safe_load(f.read_text())["jobs"].items()
+                     if "runs-on" in job and "timeout-minutes" not in job]
+        self.assertEqual(unlimited, [])
+
     def test_one_dimension_per_matrix(self):
         matrices = {f"{f.name} {name}": list(job["strategy"]["matrix"])
                     for f in WORKFLOWS.glob("*.yml")
