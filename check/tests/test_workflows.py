@@ -45,6 +45,15 @@ class Workflows(unittest.TestCase):
         self.assertNotIn("if", jobs["version"])
         self.assertNotIn("if", jobs["select"])
 
+    def test_only_tag_reads_the_app_key(self):
+        """RCP-605: the job with the App's key runs in the environment release and checks nothing out."""
+        jobs = {f"{f.name} {name}": job for f in WORKFLOWS.glob("*.yml")
+                for name, job in yaml.safe_load(f.read_text())["jobs"].items()}
+        tag = jobs.pop("release.yml tag")
+        self.assertEqual(tag["environment"], "release")
+        self.assertEqual([s["uses"].partition("@")[0] for s in tag["steps"] if "uses" in s], ["actions/create-github-app-token"])
+        self.assertEqual([name for name, job in jobs.items() if "secrets.APP_" in json.dumps(job) or job.get("environment") == "release"], [])
+
 
 class Published(unittest.TestCase):
     """RCP-597: the step `compare` of published.yml, run on a repository and an index of its own."""

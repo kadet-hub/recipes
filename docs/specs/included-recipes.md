@@ -5,7 +5,7 @@ Covers: recipes that include another recipe, and prerequisites installed once pe
 Named here, defined in other files:
 
 - [ci.md](ci.md): RCP-20, RCP-28, RCP-50
-- [distribution.md](distribution.md): RCP-15
+- [distribution.md](distribution.md): RCP-15, RCP-604
 - [proof.md](proof.md): RCP-26, RCP-27
 - [recipe-format.md](recipe-format.md): RCP-3, RCP-40
 - [security.md](security.md): RCP-18, RCP-36
@@ -163,8 +163,8 @@ same bytes with both versions.
   of the parent's record. A fix in `valkey` therefore means a `valkey`
   release followed by a `nextcloud` release.
 
-  - Test: the registry gate (REC-16); manual: release review for the
-    major-version clause
+  - Test: the registry gate (REC-16); manual: pull request review for the
+    major-version clause, since no one reviews the tag (RCP-604)
   - Since: the registry gate, kadet-hub/registry#390
 
 ### Prerequisites
