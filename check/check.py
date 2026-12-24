@@ -25,6 +25,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -103,8 +104,10 @@ def retry(call, *args, **kwargs):
         try:
             return call(*args, **kwargs)
         except (Failed, OSError, http.client.HTTPException) as e:
-            # A command at its time limit is not tried again (RCP-599).
-            if wait is None or " timed out after " in str(e).partition("\n")[0]:
+            # Final: a command at its time limit (RCP-599) and an HTTP client error other than 408 and 429.
+            final = " timed out after " in str(e).partition("\n")[0] or (
+                isinstance(e, urllib.error.HTTPError) and e.code < 500 and e.code not in (408, 429))
+            if wait is None or final:
                 raise
             print(f"retry in {wait}s: {str(e).partition(chr(10))[0]}", file=sys.stderr)
             time.sleep(wait)

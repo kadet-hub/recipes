@@ -145,6 +145,18 @@ class Retry(unittest.TestCase):
             check.retry(check.run, ["helm", "pull"])
         self.assertEqual((run.call_count, self.sleep.call_count), (1, 0))
 
+    def test_client_error_is_not_tried_again(self):
+        def answer(code):
+            return urllib.error.HTTPError("https://example.com/manifest.yaml", code, "", {}, io.BytesIO())
+        with mock.patch("urllib.request.urlopen", side_effect=answer(404)) as urlopen, \
+                self.assertRaisesRegex(urllib.error.HTTPError, "404"):
+            check.download("https://example.com/manifest.yaml")
+        self.assertEqual((urlopen.call_count, self.sleep.call_count), (1, 0))
+        for code in (429, 503):
+            with self.subTest(code=code), contextlib.redirect_stderr(io.StringIO()), \
+                    mock.patch("urllib.request.urlopen", side_effect=[answer(code), io.BytesIO(MANIFEST)]):
+                self.assertEqual(check.download("https://example.com/manifest.yaml"), MANIFEST)
+
     def test_failed_read_is_tried_again(self):
         broken = mock.MagicMock()
         broken.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b"api")
