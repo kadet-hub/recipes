@@ -190,6 +190,7 @@ class Cli(unittest.TestCase):
         """convert.main in a new directory, with every command it runs failing; returns status, stderr, commands."""
         err = io.StringIO()
         with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp), contextlib.redirect_stderr(err), \
+                unittest.mock.patch("time.sleep"), \
                 unittest.mock.patch.object(convert.check, "run", side_effect=convert.check.Failed("stub")) as run:
             if existing:
                 Path(out).mkdir()
