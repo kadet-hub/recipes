@@ -19,7 +19,7 @@ parameters:
       log_level: info
       component_defaults:
         # The controller, the webhook and the cert controller are one binary.
-        image: ghcr.io/external-secrets/external-secrets:v2.15.0@sha256:6888f243e5f8f7592c6d7fae2a5547c9e33531441b47b53807b9093b25a00e31
+        image: ghcr.io/external-secrets/external-secrets:v3.0.0@sha256:2400b8eb28f4e58ddfba772facbe46bb8cffd0dae3c8d66a75bfe8744d1c2069
         service_account:
           create: true
           automount_service_account_token: true
@@ -37,15 +37,8 @@ parameters:
         ports:
           metrics:
             container_port: 8080
-      # The resources that the chart's view and edit roles share.
-      resources:
-        - externalsecrets
-        - secretstores
-        - clustersecretstores
-        - pushsecrets
-        - clusterpushsecrets
-      # The generator kinds that the chart's roles share. The controller also
-      # reads stssessiontokens, and the view and edit roles generatorstates.
+      # The generator kinds that the chart's roles share. generatorstates has
+      # rules of its own.
       generator_resources:
         - acraccesstokens
         - beyondtrustworkloadcredentialsdynamicsecrets
@@ -61,6 +54,7 @@ parameters:
         - passwords
         - quayaccesstokens
         - sshkeys
+        - stssessiontokens
         - uuids
         - vaultdynamicsecrets
         - webhooks
@@ -68,7 +62,8 @@ parameters:
     kubernetes:
       rbac:
         # Bound to nobody: view and edit aggregate into the built-in roles,
-        # servicebindings into a Service Binding implementation's.
+        # servicebindings into a Service Binding implementation's, and the
+        # cluster's admin binds platform-admin.
         external-secrets-view:
           labels:
             rbac.authorization.k8s.io/aggregate-to-view: "true"
@@ -76,7 +71,12 @@ parameters:
             rbac.authorization.k8s.io/aggregate-to-admin: "true"
           rules:
             - apiGroups: [external-secrets.io]
-              resources: ${applications.external-secrets.resources}
+              resources:
+                - externalsecrets
+                - secretstores
+                - clustersecretstores
+                - pushsecrets
+                - clusterpushsecrets
               verbs: [get, list, watch]
             - apiGroups: [generators.external-secrets.io]
               resources: ${applications.external-secrets.generator_resources}
@@ -90,14 +90,41 @@ parameters:
             rbac.authorization.k8s.io/aggregate-to-admin: "true"
           rules:
             - apiGroups: [external-secrets.io]
-              resources: ${applications.external-secrets.resources}
+              resources: [externalsecrets, pushsecrets]
               verbs: [create, delete, deletecollection, patch, update]
+        # A store or a generator has the controller connect to an endpoint
+        # its author chooses, so these writes are not part of edit.
+        external-secrets-platform-admin:
+          rules:
+            - apiGroups: [external-secrets.io]
+              resources:
+                - secretstores
+                - clustersecretstores
+                - clusterexternalsecrets
+                - clusterpushsecrets
+              verbs:
+                - get
+                - list
+                - watch
+                - create
+                - delete
+                - deletecollection
+                - patch
+                - update
             - apiGroups: [generators.external-secrets.io]
               resources: ${applications.external-secrets.generator_resources}
-              verbs: [create, delete, deletecollection, patch, update]
+              verbs:
+                - get
+                - list
+                - watch
+                - create
+                - delete
+                - deletecollection
+                - patch
+                - update
             - apiGroups: [generators.external-secrets.io]
               resources: [generatorstates]
-              verbs: [create, delete, deletecollection, patch, update]
+              verbs: [get, list, watch, patch, delete]
         external-secrets-servicebindings:
           labels:
             servicebinding.io/controller: "true"

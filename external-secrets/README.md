@@ -1,17 +1,18 @@
 # external-secrets
 
-The External Secrets Operator 2.15.0 with its validating webhook, its cert
+The External Secrets Operator 3.0.0 with its validating webhook, its cert
 controller and their RBAC, and optionally the CRDs, rendered by the
 kadet-hub `kubernetes` generator 1.18.0 from the project's Helm chart
-`external-secrets` 2.15.0.
+`external-secrets` 3.0.0.
 
-Source: `oci://ghcr.io/external-secrets/charts/external-secrets:2.15.0@sha256:839666a0c7dd395b4c6bdc616e31b3a839407afbedf33620696578ab6f2268cb`
+Source: `oci://ghcr.io/external-secrets/charts/external-secrets:3.0.0@sha256:5dd124b65ae97d5196aab684427b79ee55d513036839d7e44a940d95c3ef3f86`
 
 Level: `deploys`
 
 The operator, its chart and its CRDs are Apache-2.0. The image is built for
 amd64, arm64, ppc64le and s390x. The project supports only its newest minor
-release and lists Kubernetes 1.37 for 2.15.
+release and lists Kubernetes 1.37 for 3.0. The webhook's `preStop` sleep
+needs Kubernetes 1.30 or later.
 
 The operator runs once per cluster and watches every namespace, so install
 it in a target of its own. It can read and write every Secret in the
@@ -31,7 +32,7 @@ parameters:
 ```
 
 `crds.yml` copies the 25 CRDs of the release from `config/crds/bases` of
-external-secrets/external-secrets at `v2.15.0`, one file each. Their SHA-256
+external-secrets/external-secrets at `v3.0.0`, one file each. Their SHA-256
 are in `crds.yml`. Some are too large for a client-side `kubectl apply`, so
 apply them with `--server-side`.
 
@@ -58,6 +59,7 @@ targets that need them. PushSecret and Password need its 1.1.0 or later.
 | `extraArgs` | `components.<component>.args.<key>` |
 | `replicaCount` with `leaderElect` | `components.external-secrets.replicas` with `components.external-secrets.args.enable-leader-election: --enable-leader-election=true` |
 | `webhook.replicaCount` | `components.external-secrets-webhook.replicas` |
+| `webhook.lifecycle`, `webhook.terminationGracePeriodSeconds` | `components.external-secrets-webhook.lifecycle`, `.grace_period` |
 | `resources`, `webhook.resources`, `certController.resources` | `components.<component>.resources` |
 | `nodeSelector`, `tolerations`, `affinity` | `components.<component>.node_selector`, `.tolerations`, `.affinity` |
 | `podAnnotations` | `components.<component>.pod_annotations` |
@@ -75,6 +77,42 @@ ClusterSecretStore and ExternalSecret.
 
 The Secret `external-secrets-webhook` is rendered without data, as by the
 chart. The cert controller fills it.
+
+## Roles for users
+
+`external-secrets-view` is aggregated into `view`, `edit` and `admin`,
+and `external-secrets-edit` into `edit` and `admin`. A user with `edit`
+in a namespace reads every kind there and writes ExternalSecrets and
+PushSecrets.
+
+`external-secrets-platform-admin` writes SecretStores, ClusterSecretStores,
+ClusterExternalSecrets, ClusterPushSecrets and the generators, and patches
+and deletes GeneratorStates. It is bound to no one. Bind it only to
+administrators: a store or a generator has the controller connect to an
+endpoint its author chooses, with some providers under the controller's own
+identity.
+
+## Upgrading from 2.x
+
+The operator's
+[migration guide](https://github.com/external-secrets/external-secrets/blob/v3.0.0/docs/guides/migration-3.0.md)
+has the commands for both checks. Run them on 2.x.
+
+1. The CRDs of ExternalSecret, ClusterExternalSecret, SecretStore and
+   ClusterSecretStore have only the version `v1`. If
+   `status.storedVersions` of one of them names `v1beta1`, the API server
+   rejects the new CRD. Rewrite the stored objects and patch the status as
+   the guide describes. Do not delete the CRD.
+2. Users, pipelines and GitOps tools that write stores or generators through
+   `edit` or `admin` are denied after the upgrade, deletes included. Create
+   their stores and generators for them, or bind them to
+   `external-secrets-platform-admin` once it exists.
+3. Apply the recipe. The controller removes the finalizers that 2.x set on
+   namespaces and ClusterExternalSecrets.
+
+On kind the recipe was applied with `kubectl apply --server-side
+--force-conflicts` over its 2.15.0 version, on a cluster whose
+`storedVersions` named only `v1`. Steps 1 and 2 are not tested.
 
 ## Left out
 
@@ -99,7 +137,8 @@ dashboard.
 
 Both ServiceAccounts with roles and users bound to `view`, `edit` and
 `admin` have the same permissions. The recipe splits some of the chart's
-rules, which grants the same.
+rules, which grants the same. `external-secrets-platform-admin` is bound to
+no one, so `check` does not compare it.
 
 `tests/smoke` creates a SecretStore of the operator's test provider `fake`
 and has each webhook configuration deny an invalid object. A password that

@@ -4,18 +4,18 @@ parameters:
       - input_type: copy
         input_paths:
           # The CRDs of the release, from
-          # https://github.com/external-secrets/external-secrets/tree/v2.15.0/config/crds/bases
-          # SHA-256 f1ec7ea8d1dbcef35dec1fed121093517367c0b9b1165571dd4f767b6eb191bb
+          # https://github.com/external-secrets/external-secrets/tree/v3.0.0/config/crds/bases
+          # SHA-256 b10b86296aa6393fe354d38c47f43a280137fad12b295c58b1d113248c5f24df
           - inventory/classes/recipes/external-secrets/vendor/external-secrets.io_clusterexternalsecrets.yaml
           # SHA-256 08a090f828aa5e8a52fb1459cc27858c1b004162dc5d08bbdf45bb0b11af1f83
           - inventory/classes/recipes/external-secrets/vendor/external-secrets.io_clusterpushsecrets.yaml
-          # SHA-256 cf80eed33f6441a65d0d171013ee598eef41c5f3d594fbc76aaec5574be7a0cc
+          # SHA-256 f515eeebecdec58d25086f662312d52e9fcee2d1e65ded0816369d449c36011e
           - inventory/classes/recipes/external-secrets/vendor/external-secrets.io_clustersecretstores.yaml
-          # SHA-256 2727da3a2c0f3d0f7cd4873d635e1ed5053a6a54545c91cec13a1ad67081b15e
+          # SHA-256 6de65834e5c466ba080f425a7909070e05bb9ffa8d4c7cafe682ee250fbbf9aa
           - inventory/classes/recipes/external-secrets/vendor/external-secrets.io_externalsecrets.yaml
           # SHA-256 1936ee081d8f23dcae34d8c47dab4501fbd26129662ff740108c3a81c70e59af
           - inventory/classes/recipes/external-secrets/vendor/external-secrets.io_pushsecrets.yaml
-          # SHA-256 d9a35a0ed53024d3c61896e8eb0b30eaa12984fa698725d03413fafbd603aac9
+          # SHA-256 e03e84530e642a43cb1915a9b122f2d7470cfbc6179ceae41c29e00fe2fe316b
           - inventory/classes/recipes/external-secrets/vendor/external-secrets.io_secretstores.yaml
           # SHA-256 d488a1d2d1b77ec3102b1efe4eb0d7457822caf46f69cbb2e02f934c6ee7d1a7
           - inventory/classes/recipes/external-secrets/vendor/generators.external-secrets.io_acraccesstokens.yaml
