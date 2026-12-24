@@ -107,7 +107,13 @@ flowchart TD
   on 2026-12-24 the lookup returned the same three updates for each of the
   three lines: 18.7 as `minor`, 19.0 as `major` and the new digest of
   `18.6-system-trixie` as `digest`. The rule for the type `image` disables
-  the first two, and the third became one commit with the three files. `tests/smoke` joins the weekly
+  the first two, and the third became one commit with the three files.
+
+  The manager reads no other pinned image of a smoke test. The seven lines
+  that pin loki, seaweedfs and busybox for the tests of alloy, velero,
+  librechat, open-webui, opnsense-exporter and paperless-ngx are fixtures
+  of those tests. They take no part in the comparison with a chart, so no
+  check fails when one of them ages. `tests/smoke` joins the weekly
   window and the wait for a reviewer of RCP-30a.
 
   - Test: manual: AC-547
