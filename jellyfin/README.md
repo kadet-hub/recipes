@@ -93,12 +93,15 @@ either form.
 
 ## Replacing a Helm release
 
-Not tested. A release named `jellyfin` has the same object names, so the
-claims and their data stay.
+The steps ran once on kind, for a release that helm 4.3.3 installed with
+`tests/values.yaml`. Other settings are not tested.
 
-1. Delete the Deployment `jellyfin` with `--cascade=orphan`, because its
-   selector changes.
+A release named `jellyfin` has the same object names, so the claims and
+their data stay.
+
+1. Delete the Deployment `jellyfin` with `--cascade=foreground`, because
+   its selector changes. The command returns once the chart's pod is gone, so
+   only one server uses the database at a time. Jellyfin is down until step 3
+   is done.
 2. Delete the release's Helm secrets `sh.helm.release.v1.jellyfin.*`.
 3. Apply the recipe with `kubectl apply --server-side --force-conflicts`.
-4. Delete the orphaned ReplicaSet. Its pod holds the ReadWriteOnce claims,
-   so a recipe pod on another node starts only after that.

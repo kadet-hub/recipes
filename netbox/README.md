@@ -165,9 +165,12 @@ queues in Valkey, and the job must finish in the worker. Every connection of
 
 ## Replacing a Helm release
 
-Not tested. A release named `netbox` has the same object names. A release on
-the chart's default PostgreSQL subchart keeps its database there, which this
-recipe does not read. Moving it to `postgresql` is not covered here.
+The steps ran once on kind, for a release that helm 4.3.3 installed with
+`tests/values.yaml`. Other settings are not tested.
+
+A release named `netbox` has the same object names. A release on the chart's
+default PostgreSQL subchart keeps its database there, which this recipe does
+not read. Moving it to `postgresql` is not covered here.
 
 1. Set `applications.netbox.secret_key` to the key `secret_key` of the
    release's Secret `netbox-config`, and `api_token_pepper` to the entry
@@ -175,7 +178,8 @@ recipe does not read. Moving it to `postgresql` is not covered here.
    v2 tokens stay valid. A release with more peppers needs all of them in
    `api_token_peppers`, as under Settings.
 2. Delete the Deployments `netbox` and `netbox-worker` with
-   `--cascade=orphan`, because their selectors change.
+   `--cascade=foreground`, because their selectors change. The command
+   returns once the chart's pods are gone, so they no longer hold the claim.
+   NetBox is down until step 4 is done.
 3. Delete the release's Helm secrets `sh.helm.release.v1.netbox.*`.
 4. Apply the recipe with `kubectl apply --server-side --force-conflicts`.
-5. Once the recipe's pods are ready, delete the orphaned ReplicaSets.

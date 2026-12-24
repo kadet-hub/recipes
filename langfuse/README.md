@@ -202,10 +202,13 @@ SeaweedFS 0.5 CPU and 1Gi and Valkey 0.1 CPU and 128Mi, 1.6 CPUs and
 
 ## Replacing a Helm release
 
-Not tested. A release named `langfuse` has the same names for web and
-worker. Its data is in the stores the release ran, which this recipe does
-not read: the subchart PostgreSQL, the operator's ClickHouse and its
-SeaweedFS claim. Moving the data is not covered here.
+The steps ran once on kind, for a release that helm 4.3.3 installed with
+`tests/values.yaml`. Other settings are not tested.
+
+A release named `langfuse` has the same names for web, worker and SeaweedFS,
+so the claim `langfuse-s3-all-in-one-data` and its files stay. This recipe
+does not read the release's subchart PostgreSQL and the operator's
+ClickHouse. Moving their data is not covered here.
 
 1. Set `applications.langfuse.salt`, `.encryption_key` and
    `.nextauth_secret` to the keys of the release's Secret `langfuse-app`,
@@ -214,10 +217,12 @@ SeaweedFS claim. Moving the data is not covered here.
    With another salt the API keys stop working, with another encryption
    key Langfuse cannot read what it encrypted.
 2. Delete the Deployments `langfuse-web`, `langfuse-worker` and
-   `langfuse-s3-all-in-one` with `--cascade=orphan`, because their
-   selectors change.
+   `langfuse-s3-all-in-one` with `--cascade=foreground`, because their
+   selectors change. The command returns once the chart's pods are gone, so
+   only one SeaweedFS uses the claim at a time. Langfuse is down until step 4
+   is done.
 3. Delete the release's Helm secrets `sh.helm.release.v1.langfuse.*`.
 4. Apply the recipe with `kubectl apply --server-side --force-conflicts`.
-5. Once the recipe's pods are ready, delete the orphaned ReplicaSets, the
-   PodDisruptionBudgets `langfuse-web-pdb` and `langfuse-worker-pdb`, the
-   ClusterRole `langfuse-s3-rw-cr` and its binding `langfuse-s3-rw-crb`.
+5. Delete the PodDisruptionBudgets `langfuse-web-pdb` and
+   `langfuse-worker-pdb`, the ClusterRole `langfuse-s3-rw-cr` and its
+   binding `langfuse-s3-rw-crb`.

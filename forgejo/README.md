@@ -149,17 +149,21 @@ from the pod that replaces it.
 
 ## Replacing a Helm release
 
-Not tested. A release named `forgejo` has the same object names. A release
-on the chart's default SQLite keeps its database on the claim, which this
-recipe does not read. Moving it to `postgresql` is not covered here.
+The steps ran once on kind, for a release that helm 4.3.3 installed with
+`tests/values.yaml`. Other settings are not tested.
+
+A release named `forgejo` has the same object names. A release on the
+chart's default SQLite keeps its database on the claim, which this recipe
+does not read. Moving it to `postgresql` is not covered here.
 
 1. Set `applications.forgejo.secret_key` to the value in the release's
    `app.ini`, which
    `kubectl exec deployment/forgejo -- grep -E '^SECRET_KEY ' /data/gitea/conf/app.ini`
    prints. The claim keeps its `app.ini`, so it matters only for a new
    claim.
-2. Delete the Deployment `forgejo` with `--cascade=orphan`, because its
-   selector changes.
+2. Delete the Deployment `forgejo` with `--cascade=foreground`, because its
+   selector changes. The command returns once the chart's pod is gone, so
+   only one pod uses the claim at a time. Forgejo is down until step 4 is
+   done.
 3. Delete the release's Helm secrets `sh.helm.release.v1.forgejo.*`.
 4. Apply the recipe with `kubectl apply --server-side --force-conflicts`.
-5. Once the recipe's pod is ready, delete the orphaned ReplicaSet.

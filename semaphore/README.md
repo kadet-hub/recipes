@@ -140,17 +140,21 @@ the Deployment's image tag and remote runners off. It runs no task.
 
 ## Replacing a Helm release
 
-Not tested. A release named `semaphore` has the same object names. A
-release on the chart's default BoltDB keeps its data in the claim
-`semaphore-boltdb`, which this recipe does not read. Moving that data to
-PostgreSQL is not covered here.
+The steps ran once on kind, for a release that helm 4.3.3 installed with
+`tests/values.yaml`. Other settings are not tested.
+
+A release named `semaphore` has the same object names. A release on the
+chart's default BoltDB keeps its data in the claim `semaphore-boltdb`, which
+this recipe does not read. Moving that data to PostgreSQL is not covered
+here.
 
 1. Set the three keys and the runner token of the target to the values in
    the release's Secrets, such as
    `kubectl get secret semaphore-general -o jsonpath='{.data.accesskeyEncryption}' | base64 -d`.
    With other keys Semaphore cannot read the keys and secrets it stored.
-2. Delete the Deployment `semaphore` with `--cascade=orphan`, because its
-   selector changes.
+2. Delete the Deployment `semaphore` with `--cascade=foreground`, because
+   its selector changes. The command returns once the chart's pod is gone, so
+   only one pod uses the claim at a time. Semaphore is down until step 4 is
+   done.
 3. Delete the release's Helm secrets `sh.helm.release.v1.semaphore.*`.
 4. Apply the recipe with `kubectl apply --server-side --force-conflicts`.
-5. Once the recipe's pod is ready, delete the orphaned ReplicaSet.
