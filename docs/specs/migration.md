@@ -6,6 +6,7 @@ Named here, defined in other files:
 
 - [ci.md](ci.md): RCP-13
 - [proof.md](proof.md): RCP-12
+- [sources.md](sources.md): RCP-591
 
 Replacing a running Helm release cannot be a plain `kubectl apply`:
 `Deployment.spec.selector` is immutable, objects the recipe names
@@ -169,6 +170,23 @@ jobs failed in it.
     cert-manager; manual: AC-542, for the steps in the README
   - Since: this change
 
+Step 2 keeps the chart's pod running next to the recipe's. That does not
+work for a Deployment whose ReadWriteOnce claim the recipe takes over. On the
+same node both servers use the same files. On another node the recipe's pod
+waits for the claim. With the steps above, both Jellyfin servers ran on one
+claim on kind.
+
+- RCP-606: Where the Deployments of the chart and the recipe mount the same
+  ReadWriteOnce claim, the README's steps MUST delete the chart's with
+  `--cascade=foreground` before they apply the recipe.
+
+  `kubectl delete` then returns once the chart's pod is gone. The price is
+  an outage until the recipe's pod is ready. `valkey` scales its Deployment
+  to zero first, which has the same effect (RCP-591).
+
+  - Test: manual: AC-545
+  - Since: this change
+
 `tests/smoke` in a loop passed the first proposal as well. A refused new
 connection reaches it only when kube-apiserver has no open one. The
 measurement above therefore shows that step 4 and the wait close the gap,
@@ -223,6 +241,13 @@ node's rules works only on kind and for one proxy mode.
   dry runs of a Certificate repeat. No dry run fails, and a watch shows no
   version of the recipe's webhook configurations without `caBundle`. Without
   the CA in step 3, the watch shows two such versions.
+
+- AC-545 (RCP-606): On kind, install the chart with helm 4 and
+  `tests/values.yaml`, without what that file adds only for the comparison
+  (netbox's affinity, mattermost's Job). Write a file to each claim and follow
+  the README's steps. No pod mounts a claim after the Deployment is deleted, the chart's
+  and the recipe's pod never run at the same time, the claims keep their UIDs
+  and files, and `tests/smoke` passes.
 
 ## Verification
 
