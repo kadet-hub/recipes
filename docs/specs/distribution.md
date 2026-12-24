@@ -220,7 +220,7 @@ sequenceDiagram
   not repeat needs no one to rerun it.
 
   - Test: `check/tests/test_workflows.py` (`Release`); manual: AC-544
-  - Since: this change
+  - Since: #280
 
 - RCP-608: A run of `release` that created tags MUST fail unless, within 180
   minutes, the registry's index lists each of them at the run's commit and
@@ -249,7 +249,7 @@ sequenceDiagram
   only. A version that a failed run left unpublished shows up in `published`.
 
   - Test: `check/tests/test_workflows.py` (`Release`); manual: AC-544
-  - Since: this change
+  - Since: #280
 
 - RCP-597: The workflow `published` MUST run once a day and fail while a
   recipe on `main` differs from its newest published version, has no
