@@ -67,7 +67,7 @@ cache=$work/models--${voice//\//--}
 mkdir -p "$cache/refs" "$cache/snapshots/$rev"
 printf %s "$rev" >"$cache/refs/main"
 for file in README.md config.json model.onnx; do
-  curl -fsSL --retry 3 -o "$cache/snapshots/$rev/$file" "https://huggingface.co/$voice/resolve/$rev/$file"
+  curl -fsSL --retry 6 -o "$cache/snapshots/$rev/$file" "https://huggingface.co/$voice/resolve/$rev/$file"
 done
 sha256sum --check --quiet - <<EOF || fail "the files of $voice differ from the ones the test pins"
 0156e66e6b900a4d2926226ad54860ecf1c1b9632ceef553e44ac7dd3594d205  $cache/snapshots/$rev/README.md

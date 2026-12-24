@@ -193,7 +193,7 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
   comparison of a download with its digest is not repeated.
 
   - Test: `check/tests/test_check.py` (`Retry`)
-  - Since: this change
+  - Since: #282
 
 - RCP-27: `check` MUST pull each generator a recipe pins only after
   verifying it as the consumers guide describes: the attestation of the
