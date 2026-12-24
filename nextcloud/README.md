@@ -1,23 +1,25 @@
 # nextcloud
 
-Nextcloud 35.0.2 as one replica with its background jobs and an HTTPRoute
+Nextcloud 35.0.4 as one replica with its background jobs and an HTTPRoute
 to a Gateway the cluster already runs, rendered by the kadet-hub
-`kubernetes` generator 1.18.0 from Nextcloud's Helm chart 9.4.1. The
+`kubernetes` generator 1.18.0 from Nextcloud's Helm chart 9.4.7. The
 database is the included recipe `postgresql`, the cache and file locking
 `valkey`.
 
-Source: `oci://ghcr.io/nextcloud/helm/nextcloud:9.4.1@sha256:90ffc4c8dd014e25343ecd37de7262f04d1c2cacb47a48315316d7798e7b35cb`
+Source: `oci://ghcr.io/nextcloud/helm/nextcloud:9.4.7@sha256:e685e17c83e5a561b67cc2bda6a0200ba8d3ca224509f34aa62a9905f85ca737`
 
 Level: `deploys`
 
 Requires: `gateway-api`
 
 The chart comes from [nextcloud/helm](https://github.com/nextcloud/helm),
-tag `nextcloud-9.4.1`, and runs the Docker official image
-`nextcloud:35.0.2-apache`. Its OCI package has the SHA-256 of the GitHub
-release asset `nextcloud-9.4.1.tgz`,
-`e3d768864800bcc23eb66e6f65cbf5f0545b1506cf8c65f55a91d21af3bad4bf`. The
-chart is AGPL-3.0, and the recipe copies no text from its templates.
+tag `nextcloud-9.4.7`, and runs the Docker official image
+`nextcloud:35.0.4-apache`. Its OCI package has the SHA-256
+`34c05b2c90aaeb11c450a30ac501b1fe575a33ea9bf0a8c736aaa248d8cf265f` and
+differs from the GitHub release asset `nextcloud-9.4.7.tgz`,
+`b95ff8595a0d90509ab9fe3512961a145bddda18985d24536919f4ca6961dc61`, in the
+chart's `README.md` alone. The chart is AGPL-3.0, and the recipe copies no
+text from its templates.
 
 `postgresql` requires `cnpg`, so install `cnpg` first, in a target of its
 own. Apache starts as root and serves as `www-data`, UID 33, so the
