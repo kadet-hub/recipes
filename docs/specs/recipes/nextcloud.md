@@ -32,8 +32,9 @@ the same file. Nextcloud 35.0.4, released on 2026-12-10, is the chart's
 `appVersion` and was the newest stable release on 2026-12-24.
 
 Against 9.4.1, the chart 9.4.7 changes no template. It moves `appVersion`
-from 35.0.2, the default tag of the metrics exporter and the subchart
-`collabora-online`. The recipe renders neither of the last two.
+from 35.0.2 to 35.0.4, the default tag of the metrics exporter from 0.9.1
+to 0.9.2 and the subchart `collabora-online` from 1.1.60 to 1.3.9. The
+recipe renders neither of the last two.
 
 Nextcloud's admin manual for version 35 lists Valkey as a Redis-compatible
 backend for the distributed cache and for transactional file locking
