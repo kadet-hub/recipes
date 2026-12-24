@@ -96,7 +96,7 @@ identity.
 
 This is a major version of the recipe. A target compiles unchanged, but
 the upgrade takes permissions from `edit` and `admin` and can need the
-stored objects migrated.
+stored objects migrated, which RCP-31 counts as major.
 
 The operator's
 [migration guide](https://github.com/external-secrets/external-secrets/blob/v3.0.0/docs/guides/migration-3.0.md)
@@ -143,6 +143,27 @@ Both ServiceAccounts with roles and users bound to `view`, `edit` and
 `admin` have the same permissions. The recipe splits some of the chart's
 rules, which grants the same. `external-secrets-platform-admin` is bound to
 no one, so `check` does not compare it.
+
+No role aggregated into `view`, `edit` or `admin` covers
+ClusterExternalSecrets, in the chart 2.15.0 as in 3.0.0. Only the
+controller and `external-secrets-platform-admin` have them. Adding the kind
+to `external-secrets-view` or `external-secrets-edit` would give users
+bound to `view`, `edit` or `admin` more than the chart does, and `check`
+would report that as a difference.
+
+The image is pinned to the digest of its index for four platforms, as
+`skopeo` printed it on 2026-12-24:
+
+```
+$ skopeo inspect --format '{{.Name}} {{.Digest}}' docker://ghcr.io/external-secrets/external-secrets:v3.0.0
+ghcr.io/external-secrets/external-secrets sha256:2400b8eb28f4e58ddfba772facbe46bb8cffd0dae3c8d66a75bfe8744d1c2069
+$ skopeo inspect --raw docker://ghcr.io/external-secrets/external-secrets:v3.0.0
+mediaType: application/vnd.oci.image.index.v1+json
+  linux/ppc64le sha256:363d53eb5e08a14d8ce90a8e665b57992921def7433371509a426a7105501ddc
+  linux/arm64 sha256:3afdaa3213dad1a0901b8cfb6b5f66275d523c7e089cce39677e7bd2c04ff8d2
+  linux/s390x sha256:90160f0bc33fdb8112a0b8e365bb79d1f648641a2e79c951eec477e73ccecd65
+  linux/amd64 sha256:a73bf849e56bf78b311ebea093a1730fda3eab5691336240c314a7969b9fabcf
+```
 
 `tests/smoke` creates a SecretStore of the operator's test provider `fake`
 and has each webhook configuration deny an invalid object. A password that
