@@ -209,7 +209,8 @@ sequenceDiagram
   for the tagged recipe on the commit of the run.
 
   The job `ci` of `release` calls the workflow `ci` with the tags that
-  `plan` found. `select` then keeps the recipes of those tags. Each is
+  `plan` found. `select` then keeps the recipes of those tags, and fails
+  when it finds fewer recipes than tags, so that no tag passes unproven. Each is
   linted once and checked at its README's level on every Kubernetes minor
   (RCP-70), next to the unit tests and the job `deps`. The job `tag` needs
   `ci`. A run that has nothing to tag proves nothing, and a recipe that waits
