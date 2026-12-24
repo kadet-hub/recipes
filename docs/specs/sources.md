@@ -6,6 +6,7 @@ Named here, defined in other files:
 
 - [ci.md](ci.md): RCP-13, RCP-20
 - [included-recipes.md](included-recipes.md): DEC-12, DEC-13, RCP-47, RCP-54
+- [migration.md](migration.md): RCP-606
 - [proof.md](proof.md): RCP-8, RCP-12, RCP-24, RCP-25, RCP-26, RCP-34
 - [recipe-format.md](recipe-format.md): RCP-1, RCP-3, RCP-7, RCP-42, RCP-43
 - [renovate.md](renovate.md): RCP-16
@@ -515,10 +516,9 @@ the outage.
 
 `Recreate` does not cover the switch from a Helm release. The recipe's
 selector differs from the chart's, so the new Deployment does not own the
-chart's pod and would start its own next to it. The steps in
-[migration.md](migration.md) keep the chart's pods serving until the
-recipe's are ready. For `valkey` that would put two servers on the claim,
-so its README stops the chart's pod first and accepts a short outage.
+chart's pod and would start its own next to it. As both mount the claim, the
+README stops the chart's pod first and accepts a short outage, for the
+reasons in [migration.md](migration.md) (RCP-606).
 
 - RCP-589: Startup and readiness of `valkey` MUST run `valkey-cli -e ping`
   as the ACL user `default`. The client MUST receive the password from
