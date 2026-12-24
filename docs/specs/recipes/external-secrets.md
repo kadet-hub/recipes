@@ -44,7 +44,10 @@ writes to every user with `edit`.
 
 The controller sets no finalizers on namespaces and ClusterExternalSecrets
 any more and removes those that 2.x set. Its ClusterRole keeps `patch` on
-namespaces for that and loses `update`.
+namespaces for that and loses `update`. The chart's controller role now
+reads `stssessiontokens` in its rule for the other 17 generator kinds,
+where 2.15.0 had a rule of its own, and `external-secrets-view` reads it
+too.
 
 The fourth change rejects `1.0` and `1.1` as the minimum TLS version. The
 recipe passes no `--tls-min-version`, as the chart does by default.
@@ -56,13 +59,12 @@ API server stops sending requests
 The `sleep` action needs Kubernetes 1.30, and the chart's `kubeVersion`
 rose to that.
 
-A target that includes the recipe compiles unchanged, so by its wording
-RCP-31 would make the release that follows the chart to 3.0.0 a minor one.
-It is a major one, because the upgrade breaks a running cluster without a
-change to the target. Users with `edit` or `admin` lose the writes on
-stores and generators. A cluster whose `storedVersions` names `v1beta1`
-has to migrate its stored objects before the API server accepts the CRDs.
-The README has the steps of the upgrade.
+A target that includes the recipe compiles unchanged. The upgrade takes the
+writes on stores and generators from `edit` and `admin`, and a cluster
+whose `storedVersions` names `v1beta1` has to migrate its stored objects
+before the API server accepts the CRDs. RCP-31 makes either of the two a
+major version, so the release that follows the chart to 3.0.0 is a major
+one. The README has the steps of the upgrade.
 
 On 2026-12-24 the rendering at 3.0.0 was applied server-side over the
 running recipe at 2.15.0 on kind 1.37.0. The API server took the four CRDs,
