@@ -138,6 +138,13 @@ class Retry(unittest.TestCase):
         self.assertEqual(urlopen.call_count, 3)
         self.assertEqual([c.args[0] for c in self.sleep.call_args_list], [5, 10])
 
+    def test_time_limit_is_not_tried_again(self):
+        hangs = subprocess.TimeoutExpired(["helm", "pull"], 900, output=b"", stderr=b"")
+        with mock.patch("subprocess.run", side_effect=hangs) as run, \
+                self.assertRaisesRegex(check.Failed, "^helm pull timed out after 900s"):
+            check.retry(check.run, ["helm", "pull"])
+        self.assertEqual((run.call_count, self.sleep.call_count), (1, 0))
+
     def test_failed_read_is_tried_again(self):
         broken = mock.MagicMock()
         broken.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b"api")

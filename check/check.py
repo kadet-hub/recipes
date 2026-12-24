@@ -103,7 +103,8 @@ def retry(call, *args, **kwargs):
         try:
             return call(*args, **kwargs)
         except (Failed, OSError, http.client.HTTPException) as e:
-            if wait is None:
+            # A command at its time limit is not tried again (RCP-599).
+            if wait is None or " timed out after " in str(e).partition("\n")[0]:
                 raise
             print(f"retry in {wait}s: {str(e).partition(chr(10))[0]}", file=sys.stderr)
             time.sleep(wait)
