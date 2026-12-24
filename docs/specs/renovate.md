@@ -103,7 +103,11 @@ flowchart TD
 
   A manager of its own reads these lines, with the dependency type `image`
   of the class lines. The three lines name one image and one new digest,
-  so Renovate puts them on one branch. `tests/smoke` joins the weekly
+  so Renovate puts them on one branch. In a dry run with Renovate 45.38.0
+  on 2026-12-24 the lookup returned the same three updates for each of the
+  three lines: 18.7 as `minor`, 19.0 as `major` and the new digest of
+  `18.6-system-trixie` as `digest`. The rule for the type `image` disables
+  the first two, and the third became one commit with the three files. `tests/smoke` joins the weekly
   window and the wait for a reviewer of RCP-30a.
 
   - Test: manual: AC-547
