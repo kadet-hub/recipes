@@ -19,15 +19,21 @@ order:
 | `cnpg` | `oci://ghcr.io/cloudnative-pg/charts/cloudnative-pg:0.29.1@sha256:3245fa051bb21d0dd9246272f57a2760b4234817a164a3167d2a1e7fb9f63fd9`, CloudNativePG 1.30.1, Apache-2.0 | prerequisite of `postgresql`: the operator, its webhooks and, as option `crds`, its CRDs |
 | `postgresql` | `oci://ghcr.io/cloudnative-pg/charts/cluster:0.9.0@sha256:c8130c6573ab59e7629390ee5c468e5bc3d8536e6ec4ca8deea1aee792c4a9e5`, Apache-2.0 | included by `nextcloud`: one CloudNativePG Cluster |
 | `valkey` | `oci://ghcr.io/valkey-io/valkey-helm/valkey:0.12.0`, on `main` since #10 | included by `nextcloud`: distributed cache and transactional file locking |
-| `nextcloud` | `oci://ghcr.io/nextcloud/helm/nextcloud:9.4.1@sha256:90ffc4c8dd014e25343ecd37de7262f04d1c2cacb47a48315316d7798e7b35cb`, AGPL-3.0 | the parent: Nextcloud 35.0.2, its route and its background jobs |
+| `nextcloud` | `oci://ghcr.io/nextcloud/helm/nextcloud:9.4.7@sha256:e685e17c83e5a561b67cc2bda6a0200ba8d3ca224509f34aa62a9905f85ca737`, AGPL-3.0 | the parent: Nextcloud 35.0.4, its route and its background jobs |
 
 The three new charts are published on ghcr.io by the projects' own GitHub
 organizations, as RCP-23 requires. The nextcloud organization describes
-its chart as community maintained. The chart's OCI package has
-the SHA-256 of the GitHub release asset `nextcloud-9.4.1.tgz`,
-`e3d768864800bcc23eb66e6f65cbf5f0545b1506cf8c65f55a91d21af3bad4bf`.
-Nextcloud 35.0.2, released on 2026-10-15, is the newest stable release and
-the chart's `appVersion`.
+its chart as community maintained. The OCI package of chart 9.4.7 has the
+SHA-256 `34c05b2c90aaeb11c450a30ac501b1fe575a33ea9bf0a8c736aaa248d8cf265f`.
+The GitHub release asset `nextcloud-9.4.7.tgz` has
+`b95ff8595a0d90509ab9fe3512961a145bddda18985d24536919f4ca6961dc61` and
+differs from it in the chart's `README.md` alone. For 9.4.1 the two were
+the same file. Nextcloud 35.0.4, released on 2026-12-10, is the chart's
+`appVersion` and was the newest stable release on 2026-12-24.
+
+Against 9.4.1, the chart 9.4.7 changes no template. It moves `appVersion`
+from 35.0.2, the default tag of the metrics exporter and the subchart
+`collabora-online`. The recipe renders neither of the last two.
 
 Nextcloud's admin manual for version 35 lists Valkey as a Redis-compatible
 backend for the distributed cache and for transactional file locking
@@ -40,9 +46,9 @@ of `valkey` in standalone mode runs on a combination that the manual
 expects to work but does not test. Nextcloud server uses no RabbitMQ. The
 manual names it only for the Euro-Office document server.
 
-The chart runs `docker.io/library/nextcloud:35.0.2-apache`, the Docker
+The chart runs `docker.io/library/nextcloud:35.0.4-apache`, the Docker
 official image built from nextcloud/docker, which the recipe pins as
-`35.0.2-apache@sha256:786c102155d2717ba0f53a62b3fdd7a1354edc48e800b94dbe32294d9a5752a2`.
+`35.0.4-apache@sha256:5595ae2387a168ecb18f68deb26bd6d18da38e10da689a1b229cc74a231a40cc`.
 Apache starts as root and serves as `www-data`, UID 33, so the target's
 namespace needs the Pod Security level `baseline`. With an external
 database the chart renders no init container that waits for it. The
@@ -305,5 +311,5 @@ as a prerequisite (DEC-13) and the object store as Required parameters
 
 | Value | Setting |
 |---|---|
-| First parent | nextcloud, chart `nextcloud` 9.4.1, Nextcloud 35.0.2, includes postgresql and valkey, requires `gateway-api`, level `deploys` |
+| First parent | nextcloud, chart `nextcloud` 9.4.7, Nextcloud 35.0.4, includes postgresql and valkey, requires `gateway-api`, level `deploys` |
 | nextcloud option `mail` | `recipes.nextcloud.mail`, the chart's `nextcloud.mail` from `applications.nextcloud.mail` (RCP-421, DEC-347) |
