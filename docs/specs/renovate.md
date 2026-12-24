@@ -69,6 +69,31 @@ Named here, defined in other files:
   - Test: manual: Renovate dry run; `gh api repos/kadet-hub/recipes/rulesets`
   - Since: #3; lock file maintenance: #55; `kubernetes-versions.json` commit: #59
 
+- RCP-609: A pull request of Renovate that changes a file under `check/`
+  MUST raise the patch version of `VERSION` in `check/check.py` and in the
+  status line of `overview.md`.
+
+  The job `version` fails a change under `check/` that keeps `VERSION`
+  (RCP-406), and no proof starts then (RCP-406a). Renovate's pull requests
+  there waited for a person to add that commit. #235, the `next` pin, was
+  open since 2026-12-08 and #264, PyYAML 6.0.5, since 2026-12-19, both with
+  a failed `version` job.
+
+  The package rule for `check/**` sets Renovate's `bumpVersions` with one
+  pattern per file. Renovate 45.38.0 applies it to every branch that
+  changed a package file or an artifact and does not look at the update
+  type (`lib/workers/repository/update/branch/bump-versions.ts`). A dry
+  run with that version on 2026-12-24 raised both files for a `patch`
+  update, PyYAML 6.0.5, and for a `lockFileMaintenance` update. Renovate
+  works out the new version when it creates or rebases the branch. It rebases a pull request it merges itself when
+  `main` moves. One that waits for a reviewer (RCP-30a) is rebased only on
+  a conflict, and the same new version on both sides is none. Such a pull
+  request can therefore carry a version that `main` has reached already,
+  and its reviewer has Renovate rebase it before the merge.
+
+  - Test: `check/tests/test_workflows.py` (`Renovate`); manual: AC-546
+  - Since: #281
+
 Whether an update waits for a reviewer depends on what it moves:
 
 ```mermaid
@@ -317,6 +342,12 @@ flowchart TD
   pins, every tool and action pin and the `check` lock, and sets none of
   the updates RCP-30a excludes to merge automatically. With mysql one patch release back, it
   proposes the next 9.7 release and no 26.x.
+
+- AC-546 (RCP-609): a Renovate dry run on a branch with PyYAML one patch
+  release back plans a commit for its PyYAML branch that changes
+  `check/check.py` and `docs/specs/overview.md` next to the lock, and the
+  same two files for lock file maintenance. After the merge, the `version`
+  job of #264 passes.
 
 - AC-547 (RCP-612): a Renovate dry run limited to `postgresql/` and `cnpg/`
   finds the PostgreSQL image in `postgresql/cluster.yml`,
