@@ -14,20 +14,20 @@ Named here, defined in other files:
 - [postgresql.md](postgresql.md): RCP-60
 
 Forgejo is a self-hosted Git forge with a web UI and an API, a fork of
-Gitea. `forgejo` deploys it from the chart `forgejo` 17.3.2 of
+Gitea. `forgejo` deploys it from the chart `forgejo` 17.3.5 of
 forgejo-helm/forgejo-helm, MIT, which the project publishes at
-`oci://code.forgejo.org/forgejo-helm/forgejo`. 17.3.2 was the newest
-release on 2026-11-05. The chart started as a fork of Gitea's chart and
+`oci://code.forgejo.org/forgejo-helm/forgejo`. 17.3.5 was the newest
+release on 2026-12-24. The chart started as a fork of Gitea's chart and
 keeps its names: the values below `gitea`, the claim
 `gitea-shared-storage`, the init container `configure-gitea` and the
 `GITEA_*` variables of the containers. Settings of `app.ini` in the
 environment take the prefix `FORGEJO__`.
 
-The chart runs its `appVersion`, Forgejo 15.0.11, as
-`code.forgejo.org/forgejo/forgejo:15.0.11-rootless`, built for amd64,
+The chart runs its `appVersion`, Forgejo 15.0.14, as
+`code.forgejo.org/forgejo/forgejo:15.0.14-rootless`, built for amd64,
 arm64 and arm/v6 (DEC-140). Forgejo is GPL-3.0-or-later. The image follows
 the chart, so Renovate moves neither the image's tag nor the chart's label
-`version: "15.0.11"`. The recipe renders that label from
+`version: "15.0.14"`. The recipe renders that label from
 `applications.forgejo.labels` on every object the chart puts it on, and on
 the pod template it becomes part of the Services' selectors, as for gitea.
 
@@ -81,8 +81,9 @@ signing are off by default and not part of the recipe. The chart renders
 no Forgejo Actions runner. Its Helm test `forgejo-test-connection` is left
 out (RCP-25).
 
-DEC-140: `forgejo` runs Forgejo 15.0.11 of the 15.0 LTS line, the chart's
-`appVersion`, and not 17.0.1, the newest release on 2026-11-05. Forgejo's
+DEC-140: `forgejo` runs the 15.0 LTS line at the chart's `appVersion`,
+15.0.14 with chart 17.3.5, and not Forgejo's newest line. On 2026-11-05
+these were 15.0.11 and 17.0.1. Forgejo's
 release schedule ends 15.0 on 15 July 2027 and 17.0 on 28 January 2027
 (https://forgejo.org/docs/latest/admin/release-schedule/). 15.0.11, 16.0.7
 and 17.0.1 were released on the same day, 2026-10-26. The chart's
@@ -153,7 +154,7 @@ LTS line drops.
   The push runs Forgejo's hooks, which call its internal API. The test pod
   runs Forgejo's image, which carries `git`. Forgejo reports its version
   with the Gitea version it is compatible with, such as
-  `15.0.11+gitea-1.22.0`, so the test compares the part before `+`. The
+  `15.0.14+gitea-1.22.0`, so the test compares the part before `+`. The
   repository lives on the claim and its metadata in PostgreSQL, so the
   read after the deletion shows that both outlive the pod.
 
@@ -171,4 +172,4 @@ LTS line drops.
 
 | Value | Setting |
 |---|---|
-| forgejo | chart `forgejo` 17.3.2 of forgejo-helm/forgejo-helm, Forgejo 15.0.11 LTS, the chart's `appVersion` (DEC-140), includes postgresql (DEC-141), cache, sessions and queue on the chart's defaults (DEC-142), `SECRET_KEY` required (DEC-143), `kubernetes` generator 1.18.0, level `deploys` (RCP-220, RCP-221) |
+| forgejo | chart `forgejo` 17.3.5 of forgejo-helm/forgejo-helm, Forgejo 15.0.14 LTS, the chart's `appVersion` (DEC-140), includes postgresql (DEC-141), cache, sessions and queue on the chart's defaults (DEC-142), `SECRET_KEY` required (DEC-143), `kubernetes` generator 1.18.0, level `deploys` (RCP-220, RCP-221) |

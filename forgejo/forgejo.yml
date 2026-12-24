@@ -2,7 +2,7 @@ parameters:
   components:
     forgejo:
       application: forgejo
-      image: code.forgejo.org/forgejo/forgejo:15.0.11-rootless@sha256:3cd6bc2b74c87cbde0a0fd527c9665cb416f5a0540dee54fe5afb3fa2df9f40c
+      image: code.forgejo.org/forgejo/forgejo:15.0.14-rootless@sha256:76676e68161612c8e55fea0e85a6e7977ffd8896b997702e48b523f7a0eb4c51
       update_strategy:
         type: Recreate
       grace_period: 60
@@ -11,7 +11,7 @@ parameters:
       # The chart's hash of its templates/gitea/config.yaml as tests/values.yaml
       # renders it. It does not follow a change of the recipe or the target.
       pod_annotations:
-        checksum/config: 1d7077f6c119b95b60996b507cb2b87c41d8daf90a14f2ea52172db5c5285d26
+        checksum/config: 1a08b53da44cd6a99f0b062c8647563e07dc1bc1e42b9cc4a8c54cfa4fedf5bd
       # The chart leaves the token to the default ServiceAccount, which mounts it.
       automount_service_account_token: true
       workload_security_context:
@@ -212,7 +212,7 @@ parameters:
                 PROVIDER=memory
                 PROVIDER_CONFIG=
         # From scripts/config_environment.sh and templates/gitea/config.yaml of
-        # the forgejo chart 17.3.2, MIT (forgejo.yml.LICENSE). The shell's
+        # the forgejo chart 17.3.5, MIT (forgejo.yml.LICENSE). The shell's
         # ${...} are written as ${escape:...}.
         forgejo:
           labels: ${applications.forgejo.labels}
@@ -391,7 +391,7 @@ parameters:
 
                 environment-to-ini -o "${escape:GITEA_APP_INI}"
         # From scripts/ and templates/gitea/init.yaml of the forgejo chart
-        # 17.3.2, MIT (forgejo.yml.LICENSE), rendered without signing, LDAP and
+        # 17.3.5, MIT (forgejo.yml.LICENSE), rendered without signing, LDAP and
         # OAuth. The shell's ${...} are written as ${escape:...}.
         forgejo-init:
           labels: ${applications.forgejo.labels}
