@@ -188,11 +188,17 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
   attempt of the job passed.
 
   `check` waits 5 seconds before the second attempt and 10 before the third,
-  and writes each failed attempt to stderr. A source that is wrong fails
-  three times, so its error comes 15 seconds later than before. The
-  comparison of a download with its digest is not repeated. A command that
-  reaches its time limit is not tried again, so the limit stays the longest
-  it runs and its error reaches the report (RCP-599).
+  and writes each failed attempt to stderr. The comparison of a download
+  with its digest is not repeated.
+
+  Two failures are final and not tried again. One is a command that reaches
+  its time limit, so the limit stays the longest it runs and its error
+  reaches the report (RCP-599). The other is an HTTP answer with a client
+  error, such as 404 for a file that moved. 408 and 429 are tried again,
+  because they pass later. A wrong reference that `oras`, `helm` or `gh`
+  reports fails three times, so its error comes 15 seconds later than
+  before: their exit status does not tell it from the `MANIFEST_UNKNOWN`
+  above.
 
   - Test: `check/tests/test_check.py` (`Retry`)
   - Since: #282
