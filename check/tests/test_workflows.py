@@ -94,6 +94,12 @@ class Release(unittest.TestCase):
                 self.assertEqual(self.step("ci.yml", "select", EVENT="push", TAGS=tags).returncode, 0)
                 self.assertEqual((self.tmp / "output").read_text().splitlines(), lines)
 
+    def test_tag_without_its_recipe_fails_select(self):
+        self.fake("uv", "echo 'recipes=[{\"name\": \"app\", \"level\": \"deploys\"}]'; echo all=1")
+        for tags in ("gone-v1.0.0", "app-v1.0.1 gone-v1.0.0"):
+            with self.subTest(tags):
+                self.assertEqual(self.step("ci.yml", "select", EVENT="push", TAGS=tags).returncode, 1)
+
     def wait(self, *indexes):
         """The step wait for the tag app-vault-v1.2.0 at commit c1; each download gets the next index, the last one again."""
         for n, versions in enumerate(indexes, 1):

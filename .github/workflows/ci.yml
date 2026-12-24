@@ -94,6 +94,10 @@ jobs:
           if [[ -n $TAGS ]]; then
             selected=$(sed -n 's/^recipes=//p' <<<"$selected" | jq -r --arg tags "$TAGS" \
               '"recipes=\(map(select(.name | IN($tags | split(" ")[] | sub("-v[0-9.]+$"; "")))) | tojson)"')
+            if (( $(sed -n 's/^recipes=//p' <<<"$selected" | jq length) != $(wc -w <<<"$TAGS") )); then
+              echo "::error::select found a recipe for fewer than all of the tags $TAGS"
+              exit 1
+            fi
           fi
           tee -a "$GITHUB_OUTPUT" <<<"$selected"
       # The Kubernetes minors check runs on, with their node images and kind (RCP-70).
