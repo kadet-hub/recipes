@@ -2,12 +2,15 @@
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 import yaml
+
+import check
 
 WORKFLOWS = Path(__file__).parents[2] / ".github/workflows"
 
@@ -106,6 +109,19 @@ class Published(unittest.TestCase):
     def test_yanked_version_does_not_count(self):
         self.index["db"]["1.10.0"]["yanked"] = "broken"
         self.assertEqual(self.compare(), (1, ["- app: 1.0.0 includes db 1.10.0, the newest is 1.9.0"]))
+
+
+class Renovate(unittest.TestCase):
+    def test_bump_finds_the_version(self):
+        """RCP-609: each bumpVersions pattern of renovate.json finds check's VERSION in its file."""
+        root = WORKFLOWS.parents[1]
+        (rule,) = [r for r in json.loads((root / "renovate.json").read_text())["packageRules"] if "bumpVersions" in r]
+        self.assertEqual(rule["matchFileNames"], ["check/**"])
+        for bump in rule["bumpVersions"]:
+            (path,), (pattern,) = bump["filePatterns"], bump["matchStrings"]
+            with self.subTest(path):
+                # Renovate's named groups are JavaScript's.
+                self.assertEqual(re.findall(pattern.replace("(?<", "(?P<"), (root / path).read_text()), [check.VERSION])
 
 
 if __name__ == "__main__":
