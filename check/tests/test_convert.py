@@ -5,6 +5,7 @@ import io
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -180,6 +181,20 @@ class ValueMap(unittest.TestCase):
         self.assertEqual(convert.classify(values, ("metrics", "port"), 9090, []), "no effect, below a switch that is off")
         self.assertEqual(convert.classify(values, ("replicas",), 2, []), "no effect")
         self.assertEqual(convert.classify(values, ("image", "tag"), "1.0", [other]), "derived")
+
+
+class Report(unittest.TestCase):
+    def test_changed_selector_names_both_ways_to_delete(self):
+        """CNV-17a: orphan keeps the chart's pod, foreground is for a ReadWriteOnce claim."""
+        mapper = types.SimpleNamespace(not_mappable={}, renamed=[], secrets=[])
+        source = {"chart": "web", "version": "1.0.0", "sha256": None, "digest": None}
+        with tempfile.TemporaryDirectory() as tmp:
+            convert.report(Path(tmp), source, "web", "ns", mapper, [("Deployment ns/web", "equal", "Selector scheme")],
+                           None, [], [], False)
+            text = (Path(tmp) / "report.md").read_text()
+        for expected in ("`--cascade=orphan`", "ReadWriteOnce claim with `--cascade=foreground`",
+                         "docs/convert.md#replacing-a-running-release"):
+            self.assertIn(expected, text)
 
 
 class Cli(unittest.TestCase):

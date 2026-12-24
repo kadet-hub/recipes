@@ -863,7 +863,10 @@ def report(out, source, release, namespace, mapper, rows, result, regenerated, v
     if any("Selector scheme" in r[2] for r in rows):
         lines += ["The converted workloads select their pods by the generator's `name` label. A selector is "
                   "immutable, so `kubectl apply` over a running Helm release fails on these workloads: delete "
-                  "them with `--cascade=orphan` first (CNV-17).", ""]
+                  "them with `--cascade=orphan` first, and a Deployment that mounts a ReadWriteOnce claim with "
+                  "`--cascade=foreground`, so that its pod is gone before the new one starts (CNV-17, CNV-17a). "
+                  "The steps are in https://github.com/kadet-hub/recipes/blob/main/docs/convert.md"
+                  "#replacing-a-running-release.", ""]
     if mapper.not_mappable:
         lines += ["## Not mappable fields", "",
                   "The converter does not map these fields. They count only where the proof shows a "
