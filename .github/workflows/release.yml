@@ -39,9 +39,20 @@ jobs:
           echo "${tags:-nothing to tag}" | tee "$GITHUB_STEP_SUMMARY"
           echo "tags=${tags//$'\n'/ }" >> "$GITHUB_OUTPUT"
 
+  # lint and check of the recipes about to be tagged, on this commit (RCP-607).
+  ci:
+    needs: plan
+    if: needs.plan.outputs.tags != ''
+    permissions:
+      contents: read
+      attestations: read
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+    with:
+      tags: ${{ needs.plan.outputs.tags }}
+
   # The only job with the App's key; it runs no code of this repository (RCP-605).
   tag:
-    needs: plan
+    needs: [plan, ci]
     if: needs.plan.outputs.tags != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -61,4 +72,34 @@ jobs:
           set -euo pipefail
           for tag in $TAGS; do
             gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" --jq .ref
+          done
+
+  # Green only once the registry has published every tag of this run (RCP-608).
+  published:
+    needs: [plan, tag]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      attestations: read
+    steps:
+      - id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAGS: ${{ needs.plan.outputs.tags }}
+          IDENTITY: https://github.com/kadet-hub/registry/.github/workflows/release.yml@refs/heads/main
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          # The digest the index lists for the tag <name>-vX.Y.Z at this commit, nothing before that.
+          digest() {
+            jq -r --arg name "${1%-v*}" --arg version "${1##*-v}" --arg sha "$GITHUB_SHA" \
+              '.recipes[$name][$version] | select(.source.sha == $sha and (.yanked | not)) | .digest' index.json
+          }
+          for tag in $TAGS; do
+            until gh release download -R kadet-hub/registry -p index.json --clobber && [[ -n $(digest "$tag") ]]; do
+              echo "waiting for $tag"
+              sleep 300
+            done
+            gh attestation verify "oci://ghcr.io/kadet-hub/recipes/${tag%-v*}@$(digest "$tag")" --owner kadet-hub --cert-identity "$IDENTITY"
+            echo "$tag is published"
           done

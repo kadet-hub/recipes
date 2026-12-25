@@ -5,6 +5,13 @@ on:
   schedule:
     - cron: "23 4 * * 1"
   workflow_dispatch:
+  # The workflow release proves the recipes it is about to tag (RCP-607).
+  workflow_call:
+    inputs:
+      tags:
+        description: The tags the workflow release is about to create, separated by spaces
+        type: string
+        required: true
 
 permissions: {}
 
@@ -76,12 +83,23 @@ jobs:
       - id: select
         env:
           EVENT: ${{ github.event_name }}
+          TAGS: ${{ inputs.tags }}
         run: |
           set -euo pipefail
           # On pull_request, HEAD is the merge commit and HEAD^1 the base; every recipe otherwise.
           base=()
           if [[ $EVENT == pull_request ]]; then base=(HEAD^1); fi
-          uv run --locked --project check check/check.py select "${base[@]}" | tee -a "$GITHUB_OUTPUT"
+          selected=$(uv run --locked --project check check/check.py select "${base[@]}")
+          # Called by release: of every recipe, those of its tags <name>-vX.Y.Z, and no convert (RCP-607).
+          if [[ -n $TAGS ]]; then
+            selected=$(sed -n 's/^recipes=//p' <<<"$selected" | jq -r --arg tags "$TAGS" \
+              '"recipes=\(map(select(.name | IN($tags | split(" ")[] | sub("-v[0-9.]+$"; "")))) | tojson)"')
+            if (( $(sed -n 's/^recipes=//p' <<<"$selected" | jq length) != $(wc -w <<<"$TAGS") )); then
+              echo "::error::select found a recipe for fewer than all of the tags $TAGS"
+              exit 1
+            fi
+          fi
+          tee -a "$GITHUB_OUTPUT" <<<"$selected"
       # The Kubernetes minors check runs on, with their node images and kind (RCP-70).
       - id: kubernetes
         env:

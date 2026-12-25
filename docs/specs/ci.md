@@ -4,7 +4,7 @@ Covers: which recipes a pull request runs, on which Kubernetes minors, and the j
 
 Named here, defined in other files:
 
-- [distribution.md](distribution.md): RCP-22
+- [distribution.md](distribution.md): RCP-22, RCP-607
 - [included-recipes.md](included-recipes.md): RCP-48, RCP-49, RCP-55
 - [proof.md](proof.md): RCP-270
 - [renovate.md](renovate.md): RCP-30
@@ -92,26 +92,32 @@ A recipe whose `Requires:` line `check lint` rejects counts as requiring
 every other recipe, so a malformed line makes `select` run more recipes,
 never fewer.
 
+A run that the workflow `release` calls checks the recipes of the tags it is
+about to create (RCP-607).
+
 This is how a run chooses its recipes:
 
 ```mermaid
 flowchart TD
     accTitle: The recipes a run checks
-    accDescr: A weekly or manual run checks every recipe. A pull request checks the recipes its changed files reach, and one changed file outside the recipes, docs/ and the root's files is enough for every recipe. A README whose Requires line check lint rejects is left out.
+    accDescr: A weekly or manual run checks every recipe. A run called by the workflow release checks the recipes it is about to tag. A pull request checks the recipes its changed files reach, and one changed file outside the recipes, docs/ and the root's files is enough for every recipe. A README whose Requires line check lint rejects is left out.
     run{"What started the run?"}
     file{"Where is a changed file?"}
     all["Every recipe"]
+    tagged["The recipes release is about to tag"]
     readers["That recipe and every recipe that includes or requires it"]
     own["That recipe alone"]
     none["No recipe"]
     check["check at the README's level on each Kubernetes minor"]
     run -->|"weekly or manual"| all
+    run -->|"the workflow release"| tagged
     run -->|"pull request"| file
     file -->|"check/, .github/ or another directory that is no recipe"| all
     file -->|"a recipe, also its tests/target.yml"| readers
     file -->|"a recipe's tests/, except target.yml"| own
     file -->|"docs/ or the repository root"| none
     all --> check
+    tagged --> check
     readers --> check
     own --> check
 ```
