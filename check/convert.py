@@ -860,7 +860,8 @@ def report(out, source, release, namespace, mapper, rows, result, regenerated, v
     lines.append("")
     if not proof_ran:
         lines += ["The proof did not run (`--no-proof`), so no object is called equal.", ""]
-    if any("Selector scheme" in r[2] for r in rows):
+    if any("Selector scheme" in r[2] or r[0].split("/")[0] in ("Deployment", "StatefulSet")
+           and r[1] in ("mapped, not proven", "mapped with differences") for r in rows):
         lines += ["The converted workloads select their pods by the generator's `name` label. A selector is "
                   "immutable, so `kubectl apply` over a running Helm release fails on these workloads: delete "
                   "them with `--cascade=orphan` first, and a Deployment that mounts a ReadWriteOnce claim with "

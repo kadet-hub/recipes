@@ -188,13 +188,20 @@ class Report(unittest.TestCase):
         """CNV-17a: orphan keeps the chart's pod, foreground is for a ReadWriteOnce claim."""
         mapper = types.SimpleNamespace(not_mappable={}, renamed=[], secrets=[])
         source = {"chart": "web", "version": "1.0.0", "sha256": None, "digest": None}
-        with tempfile.TemporaryDirectory() as tmp:
-            convert.report(Path(tmp), source, "web", "ns", mapper, [("Deployment ns/web", "equal", "Selector scheme")],
-                           None, [], [], False)
-            text = (Path(tmp) / "report.md").read_text()
-        for expected in ("`--cascade=orphan`", "ReadWriteOnce claim with `--cascade=foreground`",
-                         "docs/convert.md#replacing-a-running-release"):
-            self.assertIn(expected, text)
+        def text(row):
+            with tempfile.TemporaryDirectory() as tmp:
+                convert.report(Path(tmp), source, "web", "ns", mapper, [row], None, [], [], False)
+                return (Path(tmp) / "report.md").read_text()
+
+        # CNV-17: also where the proof did not compare the workload.
+        for row in (("Deployment/ns/web", "equal up to accepted classes", "Selector scheme"),
+                    ("Deployment/ns/web", "mapped, not proven", "workloads"),
+                    ("StatefulSet/ns/db", "mapped with differences", "missing in the converted output")):
+            with self.subTest(row[1]):
+                for expected in ("`--cascade=orphan`", "ReadWriteOnce claim with `--cascade=foreground`",
+                                 "docs/convert.md#replacing-a-running-release"):
+                    self.assertIn(expected, text(row))
+        self.assertNotIn("--cascade", text(("Deployment/ns/web", "exact", "workloads")))
 
 
 class Cli(unittest.TestCase):
