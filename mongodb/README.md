@@ -4,7 +4,7 @@ MongoDB Community Server as a single instance with authentication and the
 user `root`, designed in kadet-hub on MongoDB's image and rendered by the
 kadet-hub `kubernetes` generator 1.18.0.
 
-Source: `docker.io/mongodb/mongodb-community-server:9.0.4-ubi9-slim@sha256:096eb497dea8c13c10ee040c0dd8ea29ff56bd75ac4cfce2e9a5ec1e11bda65c`
+Source: `docker.io/mongodb/mongodb-community-server:9.0.4-ubi9-slim@sha256:58012ef0c2728108749cc5fbc8f318765a10c5da0298274716de6e4adf3b2f11`
 
 Level: `deploys`
 
