@@ -41,7 +41,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: 0.13.15
+          version: 0.14.0
           enable-cache: false
       - name: Unit tests of check
         run: uv run --locked --project check python -m unittest discover -s check/tests -t check -v
@@ -78,7 +78,7 @@ jobs:
           fetch-depth: 2
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: 0.13.15
+          version: 0.14.0
           enable-cache: false
       - id: select
         env:
@@ -233,7 +233,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: 0.13.15
+          version: 0.14.0
           enable-cache: false
       - name: pip-audit
         run: |
