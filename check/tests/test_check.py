@@ -117,6 +117,54 @@ class HttpChart(unittest.TestCase):
             check.fetch_http_chart((self.url, "demo", "1.1.0", self.digest), self.work)
 
 
+class Retry(unittest.TestCase):
+    """RCP-610: a download is tried up to three times."""
+
+    def setUp(self):
+        self.sleep = mock.patch("time.sleep").start()
+        self.addCleanup(mock.patch.stopall)
+
+    def test_second_attempt_passes(self):
+        unknown = check.Failed("gh attestation verify exited 1:\nMANIFEST_UNKNOWN: manifest unknown")
+        with mock.patch("check.run", side_effect=[unknown, ""]) as run, contextlib.redirect_stderr(io.StringIO()) as err:
+            check.verify_attestation("oci://ghcr.io/kadet-hub/index@sha256:aa", check.RELEASE_IDENTITY)
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(err.getvalue(), "retry in 5s: gh attestation verify exited 1:\n")
+
+    def test_third_failure_ends_it(self):
+        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("reset")) as urlopen, \
+                contextlib.redirect_stderr(io.StringIO()), self.assertRaisesRegex(urllib.error.URLError, "reset"):
+            check.fetch_manifest((*SOURCE, DIGEST), Path("unused"))
+        self.assertEqual(urlopen.call_count, 3)
+        self.assertEqual([c.args[0] for c in self.sleep.call_args_list], [5, 10])
+
+    def test_time_limit_is_not_tried_again(self):
+        hangs = subprocess.TimeoutExpired(["helm", "pull"], 900, output=b"", stderr=b"")
+        with mock.patch("subprocess.run", side_effect=hangs) as run, \
+                self.assertRaisesRegex(check.Failed, "^helm pull timed out after 900s"):
+            check.retry(check.run, ["helm", "pull"])
+        self.assertEqual((run.call_count, self.sleep.call_count), (1, 0))
+
+    def test_client_error_is_not_tried_again(self):
+        def answer(code):
+            return urllib.error.HTTPError("https://example.com/manifest.yaml", code, "", {}, io.BytesIO())
+        with mock.patch("urllib.request.urlopen", side_effect=answer(404)) as urlopen, \
+                self.assertRaisesRegex(urllib.error.HTTPError, "404"):
+            check.download("https://example.com/manifest.yaml")
+        self.assertEqual((urlopen.call_count, self.sleep.call_count), (1, 0))
+        for code in (429, 503):
+            with self.subTest(code=code), contextlib.redirect_stderr(io.StringIO()), \
+                    mock.patch("urllib.request.urlopen", side_effect=[answer(code), io.BytesIO(MANIFEST)]):
+                self.assertEqual(check.download("https://example.com/manifest.yaml"), MANIFEST)
+
+    def test_failed_read_is_tried_again(self):
+        broken = mock.MagicMock()
+        broken.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b"api")
+        with mock.patch("urllib.request.urlopen", side_effect=[broken, io.BytesIO(MANIFEST)]), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(check.download("https://example.com/manifest.yaml"), MANIFEST)
+
+
 RECIPES = Path(__file__).resolve().parents[2]
 
 
@@ -855,10 +903,10 @@ class NextAttestation(unittest.TestCase):
             self.assertRegex(check.compile_next(self.tmp, self.tmp / "next"), r"^docker run .* timed out after 900s$")
 
     def test_unverified_image_does_not_run(self):
-        with mock.patch("check.run", side_effect=check.Failed("no attestation")) as run, \
-                self.assertRaises(check.Failed):
+        with mock.patch("check.run", side_effect=check.Failed("no attestation")) as run, mock.patch("time.sleep"), \
+                contextlib.redirect_stderr(io.StringIO()), self.assertRaises(check.Failed):
             check.compile_next(self.tmp, self.tmp / "next")
-        self.assertEqual(run.call_count, 1)
+        self.assertEqual({c.args[0][0] for c in run.call_args_list}, {"gh"})
 
 
 class AttestationBundle(unittest.TestCase):

@@ -25,6 +25,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -97,6 +98,29 @@ def run(cmd, *, cwd=None, env=None, input=None, timeout=900):
     return p.stdout
 
 
+def retry(call, *args, **kwargs):
+    """The call's result, from up to three attempts with 5 and 10 seconds between them (RCP-610)."""
+    for wait in (5, 10, None):
+        try:
+            return call(*args, **kwargs)
+        except (Failed, OSError, http.client.HTTPException) as e:
+            # Final: a command at its time limit (RCP-599) and an HTTP client error other than 408 and 429.
+            final = " timed out after " in str(e).partition("\n")[0] or (
+                isinstance(e, urllib.error.HTTPError) and e.code < 500 and e.code not in (408, 429))
+            if wait is None or final:
+                raise
+            print(f"retry in {wait}s: {str(e).partition(chr(10))[0]}", file=sys.stderr)
+            time.sleep(wait)
+
+
+def download(url):
+    """The body behind a URL or request; a failed read is tried again like a failed connection (RCP-610)."""
+    def body():
+        with urllib.request.urlopen(url, timeout=60) as r:
+            return r.read()
+    return retry(body)
+
+
 # Sources
 
 
@@ -123,14 +147,14 @@ def verify_attestation(ref, identity):
     bundles = os.environ.get("ATTESTATION_BUNDLES")
     if bundles and (bundle := Path(bundles) / f"{ref.rpartition('@')[2]}.jsonl").is_file():
         cmd += ["--bundle", str(bundle)]
-    run(cmd)
+    retry(run, cmd)
 
 
 def fetch_generators(recipe, project, work):
     """Pull each generator as the consumers guide verifies it (RCP-27)."""
-    index_digest = run(["oras", "resolve", f"{INDEX}:latest"]).strip()
+    index_digest = retry(run, ["oras", "resolve", f"{INDEX}:latest"]).strip()
     verify_attestation(f"oci://{INDEX}@{index_digest}", RELEASE_IDENTITY)
-    run(["oras", "pull", "-o", str(work / "index"), f"{INDEX}@{index_digest}"])
+    retry(run, ["oras", "pull", "-o", str(work / "index"), f"{INDEX}@{index_digest}"])
     index = json.loads((work / "index" / "index.json").read_text())
     pulled = []
     for source, output_path in generator_sources(recipe):
@@ -144,7 +168,7 @@ def fetch_generators(recipe, project, work):
             raise Failed(f"{source}: yanked: {entry['yanked']}")
         ref = f"ghcr.io/kadet-hub/{name}@{digest}"
         verify_attestation(f"oci://{ref}", RELEASE_IDENTITY)
-        run(["oras", "pull", "-o", str(work / "oci" / name), ref])
+        retry(run, ["oras", "pull", "-o", str(work / "oci" / name), ref])
         target = project / output_path
         target.mkdir(parents=True, exist_ok=True)
         with tarfile.open(work / "oci" / name / f"{name}.tar") as tar:
@@ -158,7 +182,7 @@ def fetch_chart(source, work):
     repo, version, digest = source
     out = work / "chart"
     out.mkdir()
-    run(["helm", "pull", f"oci://{repo}@{digest}", "-d", str(out)])
+    retry(run, ["helm", "pull", f"oci://{repo}@{digest}", "-d", str(out)])
     (tgz,) = out.glob("*.tgz")
     chart = yaml.safe_load(run(["helm", "show", "chart", str(tgz)]))
     if str(chart.get("version")) != version:
@@ -172,14 +196,12 @@ def fetch_http_chart(source, work):
     repo, name, version, digest = source
     # charts.jetstack.io answers Python's default User-Agent with 403.
     agent = {"User-Agent": f"check/{VERSION}"}
-    with urllib.request.urlopen(urllib.request.Request(f"{repo}/index.yaml", headers=agent), timeout=60) as r:
-        index = yaml.load(r.read(), Loader=Loader)
+    index = yaml.load(download(urllib.request.Request(f"{repo}/index.yaml", headers=agent)), Loader=Loader)
     entry = next((e for e in (index.get("entries") or {}).get(name) or [] if str(e.get("version")) == version), None)
     if not entry or not entry.get("urls"):
         raise Failed(f"{repo}/index.yaml lists no archive of {name} {version}")
     url = urllib.parse.urljoin(f"{repo}/", entry["urls"][0])
-    with urllib.request.urlopen(urllib.request.Request(url, headers=agent), timeout=60) as r:
-        data = r.read()
+    data = download(urllib.request.Request(url, headers=agent))
     actual = "sha256:" + hashlib.sha256(data).hexdigest()
     if actual != digest:
         raise Failed(f"{url} has {actual}, the README names {digest}")
@@ -197,8 +219,7 @@ def fetch_http_chart(source, work):
 def fetch_compose(source):
     """The compose file at the pinned commit; its SHA-256 must be the one the README names (RCP-23)."""
     repo, commit, path, digest = source
-    with urllib.request.urlopen(f"https://raw.githubusercontent.com/{repo}/{commit}/{path}", timeout=60) as r:
-        actual = "sha256:" + hashlib.sha256(r.read()).hexdigest()
+    actual = "sha256:" + hashlib.sha256(download(f"https://raw.githubusercontent.com/{repo}/{commit}/{path}")).hexdigest()
     if actual != digest:
         raise Failed(f"{path} of {repo} at {commit} has {actual}, the README names {digest}")
 
@@ -206,8 +227,7 @@ def fetch_compose(source):
 def fetch_manifest(source, work):
     """The release asset; its SHA-256 must be the one the README names (RCP-23). Returns its objects (RCP-59)."""
     repo, tag, file, digest = source
-    with urllib.request.urlopen(f"https://github.com/{repo}/releases/download/{tag}/{file}", timeout=60) as r:
-        data = r.read()
+    data = download(f"https://github.com/{repo}/releases/download/{tag}/{file}")
     actual = "sha256:" + hashlib.sha256(data).hexdigest()
     if actual != digest:
         raise Failed(f"{file} of {repo} release {tag} has {actual}, the README names {digest}")

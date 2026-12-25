@@ -64,7 +64,7 @@ def fetch(chart, repo, version, work):
         cmd = ["helm", "pull", chart, "-d", str(out)]
         cmd += ["--repo", repo] if repo else []
         cmd += ["--version", version] if version else []
-        pulled = check.run(cmd) + "\n"
+        pulled = check.retry(check.run, cmd) + "\n"
         digest = next((line.split()[-1] for line in pulled.splitlines() if line.startswith("Digest:")), None)
         (path,) = out.glob("*.tgz")
     meta = yaml.safe_load(check.run(["helm", "show", "chart", str(path)]))

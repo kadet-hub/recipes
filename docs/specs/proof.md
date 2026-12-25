@@ -178,6 +178,31 @@ helm, kubectl, kind, oras and gh come from `PATH`; CI installs them pinned
     `BaseChanges`, `NextAttestation`)
   - Since: this change
 
+- RCP-610: `check` MUST try a download up to three times before it fails:
+  `oras resolve`, `oras pull`, `helm pull`, `gh attestation verify` and the
+  HTTP downloads of a source.
+
+  One failed job makes a run of every recipe red, and a person has to rerun
+  it. In run 51084963889 `gh attestation verify` failed once because ghcr.io
+  answered `MANIFEST_UNKNOWN` for the digest of the index, and the second
+  attempt of the job passed.
+
+  `check` waits 5 seconds before the second attempt and 10 before the third,
+  and writes each failed attempt to stderr. The comparison of a download
+  with its digest is not repeated.
+
+  Two failures are final and not tried again. One is a command that reaches
+  its time limit, so the limit stays the longest it runs and its error
+  reaches the report (RCP-599). The other is an HTTP answer with a client
+  error, such as 404 for a file that moved. 408 and 429 are tried again,
+  because they pass later. A wrong reference that `oras`, `helm` or `gh`
+  reports fails three times, so its error comes 15 seconds later than
+  before: their exit status does not tell it from the `MANIFEST_UNKNOWN`
+  above.
+
+  - Test: `check/tests/test_check.py` (`Retry`)
+  - Since: #282
+
 - RCP-27: `check` MUST pull each generator a recipe pins only after
   verifying it as the consumers guide describes: the attestation of the
   latest index, that index listing the digest under the pinned version and
