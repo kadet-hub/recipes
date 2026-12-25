@@ -10,7 +10,7 @@ Verified against: main @ 7342f78 with #173
 
 Related: [proof.md](proof.md) RCP-9 to RCP-12 (comparison), RCP-25 (hooks),
 RCP-27 (generator verification), [distribution.md](distribution.md) RCP-22
-(release tags).
+(release tags), [migration.md](migration.md) RCP-606 (a ReadWriteOnce claim).
 
 ## Problem
 
@@ -377,10 +377,25 @@ listed as below a switch that is off when an `enabled`, `create` or
   The generator selects on its `name` label, so this holds for every
   converted Deployment and StatefulSet: the selector is immutable, and a
   running release is replaced by deleting its workloads first, as the recipe
-  READMEs describe.
+  READMEs describe. The report says it also for a workload the proof did not
+  compare, with `--no-proof` or when the workload is missing in the
+  converted output. Up to check 0.26.10 it said it only where the proof found
+  the selector difference.
 
-  - Test: CI `convert` job, report section `Objects`
+  - Test: CI `convert` job, report section `Objects`, `check/tests/test_convert.py` (`Report`)
   - Since: #100
+
+- CNV-17a: The report MUST then name `--cascade=orphan` for these workloads
+  and `--cascade=foreground` for a Deployment that mounts a ReadWriteOnce
+  claim, and link the guide's steps.
+
+  With `--cascade=orphan` the chart's pod keeps running. On a ReadWriteOnce
+  claim it then shares the files with the converted pod or keeps it waiting
+  (RCP-606). `docs/convert.md` names both options since #279. The report
+  named `--cascade=orphan` alone up to check 0.26.10.
+
+  - Test: `check/tests/test_convert.py` (`Report`)
+  - Since: #283
 
 ## Output
 

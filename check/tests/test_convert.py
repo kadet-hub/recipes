@@ -5,6 +5,7 @@ import io
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -180,6 +181,27 @@ class ValueMap(unittest.TestCase):
         self.assertEqual(convert.classify(values, ("metrics", "port"), 9090, []), "no effect, below a switch that is off")
         self.assertEqual(convert.classify(values, ("replicas",), 2, []), "no effect")
         self.assertEqual(convert.classify(values, ("image", "tag"), "1.0", [other]), "derived")
+
+
+class Report(unittest.TestCase):
+    def test_changed_selector_names_both_ways_to_delete(self):
+        """CNV-17a: orphan keeps the chart's pod, foreground is for a ReadWriteOnce claim."""
+        mapper = types.SimpleNamespace(not_mappable={}, renamed=[], secrets=[])
+        source = {"chart": "web", "version": "1.0.0", "sha256": None, "digest": None}
+        def text(row):
+            with tempfile.TemporaryDirectory() as tmp:
+                convert.report(Path(tmp), source, "web", "ns", mapper, [row], None, [], [], False)
+                return (Path(tmp) / "report.md").read_text()
+
+        # CNV-17: also where the proof did not compare the workload.
+        for row in (("Deployment/ns/web", "equal up to accepted classes", "Selector scheme"),
+                    ("Deployment/ns/web", "mapped, not proven", "workloads"),
+                    ("StatefulSet/ns/db", "mapped with differences", "missing in the converted output")):
+            with self.subTest(row[1]):
+                for expected in ("`--cascade=orphan`", "ReadWriteOnce claim with `--cascade=foreground`",
+                                 "docs/convert.md#replacing-a-running-release"):
+                    self.assertIn(expected, text(row))
+        self.assertNotIn("--cascade", text(("Deployment/ns/web", "exact", "workloads")))
 
 
 class Cli(unittest.TestCase):
