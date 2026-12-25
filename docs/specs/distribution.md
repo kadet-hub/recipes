@@ -135,8 +135,13 @@ sequenceDiagram
   The version is the recipe's own SemVer. The major version rises when a
   target that included the previous version needs a change to compile the
   same application, for example a renamed key or a removed option. A new
-  chart version is a minor version unless it also does that. The
-  registry's SEC-16 opens an issue when a registered tag moves.
+  chart version is a minor version unless it also does that. The major
+  version also rises when a target compiles unchanged but the release
+  removes permissions from a role aggregated into `view`, `edit` or
+  `admin`, or needs stored objects migrated before the API server accepts
+  its CRDs. Users and clusters then fail after an apply that compiled, as a
+  target fails on a renamed key. The registry's SEC-16 opens an issue when
+  a registered tag moves.
 
   Two tag rulesets enforce who creates, moves and deletes tags.
   `tag creation` restricts creating any tag, with the admin role and the App
@@ -145,8 +150,8 @@ sequenceDiagram
   `check-vX.Y.Z` (RCP-22).
 
   - Test: manual: `gh api repos/kadet-hub/recipes/rulesets`
-  - Since: #41; the rulesets exist since the repository was set up; the App:
-    this change
+  - Since: #41, the clause on removed permissions and stored objects #292;
+    the rulesets exist since the repository was set up; the App: this change
 
 - RCP-603: The workflow `release` MUST tag every recipe that has no version
   tag, or whose directory, or that of a recipe it includes, differs on `main`
