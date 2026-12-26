@@ -204,16 +204,22 @@ feature's design (OQ-6).
 
 ## Licences of check's dependencies
 
-The owner's rule is permissive licences only (MIT, Apache-2.0, BSD, ISC,
-Zlib and similar) for what a recipe ships or bundles. These entries of
-`check/uv.lock` do not meet it, by the installed package metadata on
-2026-12-26. All other entries did.
+DEC-499: The licence rule depends on whether software leaves our hands,
+as the owner decided on 2026-12-26. What we only run unmodified and hand
+to no third party, such as CI tools, may carry any OSI-approved licence.
+What we publish or hand to others, such as this public repository and the
+recipes the registry releases, must be permissive (MIT, Apache-2.0, BSD,
+ISC, Zlib and similar). An unmodified MPL-2.0 or LGPL file is allowed
+there when its licence notice ships with it. Nothing modified under a
+copyleft licence goes out.
+
+These entries of `check/uv.lock` are not permissive, by the installed
+package metadata on 2026-12-26. All other entries were.
 
 DEC-498: `check` keeps them as unshipped build and CI tooling. `uv`
 downloads each from PyPI to the machine that runs `check` or CI, where it
 runs unmodified. No recipe and no release bundles or distributes them, so
-they cost no fee and put no copyleft obligation on the recipes. The rule
-still holds for everything a recipe ships or bundles.
+they cost no fee and put no copyleft obligation on the recipes.
 
 | Package | Licence | Why `check` needs it | Why it creates no obligation |
 |---|---|---|---|
@@ -231,7 +237,13 @@ Removing one of the first five takes a change in Kapitan.
 A recipe ships its class files and the upstream text it vendors (RCP-35,
 RCP-42), each vendored file with its upstream licence next to it. Of the
 87 such licence files on 2026-12-26, 79 are Apache-2.0, 4 MIT, 3
-BSD-3-Clause and 1 MPL-2.0 (OQ-19).
+BSD-3-Clause and 1 MPL-2.0. The MPL-2.0 file is the CRD
+`rabbitmq-cluster-operator/vendor/rabbitmq.com_rabbitmqclusters.yaml`,
+vendored unmodified from cluster-operator v2.23.1 with its licence in
+`rabbitmq.com_rabbitmqclusters.yaml.LICENSE`, which DEC-499 allows. A
+fetch at compile time was considered. Kapitan 0.36.3's `https`
+dependency takes no checksum, and RCP-17 admits only `oci` dependencies
+on `ghcr.io/kadet-hub/`.
 
 The software a recipe deploys is not shipped. The cluster pulls each image
 from its registry, and the chart or compose file a recipe follows stays
@@ -480,24 +492,6 @@ without a licence key.
   party, for example confining `from_file` and the `output_path` of a
   fetched class's dependencies to the project? To be settled with the
   Kapitan maintainers together with OQ-2.
-
-- OQ-19: The recipe `rabbitmq-cluster-operator` vendors the operator's CRD
-  `vendor/rabbitmq.com_rabbitmqclusters.yaml`, which is MPL-2.0. A recipe
-  ships what it vendors, so this breaks the permissive rule of "Licences of
-  check's dependencies". Distributing the file unmodified with its licence
-  meets MPL-2.0. Whether the recipe may keep it, or must render the CRD
-  some other way, is the owner's decision.
-
-  Fetching the file at compile time from the release URL with a checksum
-  does not work in Kapitan 0.36.3. Its `http` and `https` dependency
-  accepts only `source`, `output_path`, `force_fetch` and `unpack`, and its
-  model rejects any other key (`extra="forbid"` in
-  `kapitan/inventory/model/dependencies.py`), so no checksum can be given
-  or verified. RCP-17 also admits only `oci` dependencies on
-  `ghcr.io/kadet-hub/` pinned by digest, and `check lint` rejects any
-  other. The paths left are a `git` dependency pinned to a commit, which
-  RCP-17 forbids too, or an OCI artifact of the CRD on `ghcr.io/kadet-hub/`
-  pinned by digest, which kadet-hub/registry would have to publish.
 
 - OQ-7: Not checked yet: how far the consumer workflow's gVisor sandbox
   contains a recipe that breaks RCP-17, and whether `helm template` itself

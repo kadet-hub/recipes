@@ -464,8 +464,20 @@ flowchart TD
   Fingerprints in `.gitleaksignore` were considered too. The squash merge
   gives a changed line a new commit and so a new fingerprint on `main`.
 
-  - Test: CI `test` job; manual: a commit with a made-up key fails
-    `gitleaks git` with `.gitleaks.toml`
+  On 2026-12-26 Gitleaks 8.30.1 checked a scratch repository, one commit
+  per case, with
+  `gitleaks git --log-opts=HEAD~1..HEAD --config .gitleaks.toml --redact .`.
+  A made-up `ghp_` token in `app/config.yml` exited 1. The same token in
+  `app/tests/values.yaml` exited 1 too, so a test path alone is not
+  allowed. A token with `smoke` in its value in `app/tests/smoke.yaml`
+  exited 0. The full history of the branch, 268 commits, exited 0 with
+  `.gitleaks.toml`. With the default rules alone it had 25 findings,
+  counted once per file, rule and line: 14 dummy credentials below
+  `<recipe>/tests/`, 10 `checksum/secret*` annotations and 1 digest in
+  `external-secrets/README.md`. None was a real credential, so nothing was
+  rotated.
+
+  - Test: CI `test` job; manual: the three cases above
   - Since: this change
 
 - RCP-615: `.pre-commit-config.yaml` MUST run Gitleaks on the staged changes
