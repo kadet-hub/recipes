@@ -35,11 +35,11 @@ import yaml
 import compare
 import lint
 
-VERSION = "0.26.11"
+VERSION = "0.26.12"
 # kapicorp/kapitan master plus open pull requests, built by kadet-hub/kapitan
 # (RCP-24). Renovate moves the digest of the tag next (RCP-29).
 # renovate: datasource=docker depName=ghcr.io/kadet-hub/kapitan
-KAPITAN_NEXT = "ghcr.io/kadet-hub/kapitan:next@sha256:6ce5d23e81c614845b50617b15ea0a8a945506c2f9bca389032188fa24fe32d3"
+KAPITAN_NEXT = "ghcr.io/kadet-hub/kapitan:next@sha256:1a0b598f795c7e18cb5ddf03af55fdba00d3fea482b31a8bf7f545169b66e9a4"
 # The workflow that builds and attests the next image (RCP-29a).
 NEXT_IDENTITY = "https://github.com/kadet-hub/kapitan/.github/workflows/next.yml@refs/heads/next"
 INDEX = "ghcr.io/kadet-hub/index"
