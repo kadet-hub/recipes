@@ -19,9 +19,9 @@ Named here, defined in other files:
 
 - RCP-30a: Renovate MUST merge its own pull request once every check on it
   passed, unless it is a major update, lock file maintenance, a digest
-  update of a GitHub Action or of a `pre-commit` hook, the `next` pin (RCP-29), the
-  `kubernetes-versions.json` commit (RCP-70), or moves a `Source` line or a
-  `# renovate: Source` class line (RCP-16, RCP-21a).
+  update of a GitHub Action or of a `pre-commit` hook, the `next` pin
+  (RCP-29), the `kubernetes-versions.json` commit (RCP-70), or moves a
+  `Source` line or a `# renovate: Source` class line (RCP-16, RCP-21a).
 
   Renovate merges without GitHub's auto-merge (`platformAutomerge: false`),
   so it waits for every check, and through a bypass of the `main` ruleset in
@@ -34,7 +34,7 @@ Named here, defined in other files:
   support.
 
   - Test: manual: `renovate.json` `automerge` rules; `gh api repos/kadet-hub/recipes/rulesets` lists Integration 2740 with `bypass_mode: pull_request` on `main`
-  - Since: #56, #59
+  - Since: #56, #59; `pre-commit` hook digests: this change
 
   `renovate.json` follows kadet-hub/examples. A tool pin carries a
   `# renovate:` comment, a release asset its SHA-256 and an image its
