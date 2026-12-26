@@ -72,10 +72,26 @@ class Release(unittest.TestCase):
 
     def step(self, workflow, job, **env):
         steps = yaml.safe_load((WORKFLOWS / workflow).read_text())["jobs"][job]["steps"]
-        (script,) = [s["run"] for s in steps if s.get("id") in ("select", "wait", "create")]
+        (script,) = [s["run"] for s in steps if s.get("id") in ("select", "wait", "create", "release")]
         env = {**os.environ, "PATH": f"{self.tmp / 'bin'}:{os.environ['PATH']}", "RUNNER_TEMP": str(self.tmp),
                "GITHUB_OUTPUT": str(self.tmp / "output"), **env}
         return subprocess.run(["bash", "-c", script], cwd=self.tmp, env=env, capture_output=True, text=True)
+
+    def release(self, tag, exists):
+        """The step release of check-release for that tag; `exists` says whether gh finds a release."""
+        self.fake("uv", """while [[ $1 != -o ]]; do shift; done; echo '{"metadata":{"component":{}}}' >"$2"\n""")
+        self.fake("gh", f"""echo "$2" >>"{self.tmp}/calls"; [[ $2 != view ]] || exit {0 if exists else 1}\n""")
+        (self.tmp / "calls").unlink(missing_ok=True)
+        code = self.step("check-release.yml", "sbom", GITHUB_REF_NAME=tag, GITHUB_REPOSITORY="o/r").returncode
+        calls = self.tmp / "calls"
+        return code, calls.read_text().split() if calls.exists() else []
+
+    def test_check_release_reruns_and_refuses_candidates(self):
+        self.assertEqual(self.release("check-v1.2.3", exists=False), (0, ["view", "create"]))
+        self.assertEqual(self.release("check-v1.2.3", exists=True), (0, ["view", "upload", "edit"]))
+        for tag in ("check-v1.2.3-rc1", "check-v1.2", "check-v1.2.3.4"):
+            with self.subTest(tag):
+                self.assertEqual(self.release(tag, exists=False), (1, []))
 
     def test_tag_needs_the_proof_of_its_recipes(self):
         jobs = yaml.safe_load((WORKFLOWS / "release.yml").read_text())["jobs"]

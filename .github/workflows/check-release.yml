@@ -21,11 +21,21 @@ jobs:
         with:
           version: 0.14.0
           enable-cache: false
-      - env:
+      - id: release
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # The trigger's filter is a glob; this is the exact form (RCP-618).
+          [[ $GITHUB_REF_NAME =~ ^check-v[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+            { echo "::error::$GITHUB_REF_NAME is not a check-vX.Y.Z tag"; exit 1; }
           uv export --locked --project check --all-groups --format cyclonedx1.5 -o "$RUNNER_TEMP/sbom.json"
           jq --arg v "${GITHUB_REF_NAME#check-v}" '.metadata.component.version = $v' "$RUNNER_TEMP/sbom.json" >"$RUNNER_TEMP/check-sbom.cdx.json"
-          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/check-sbom.cdx.json" -R "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" \
-            --notes "CycloneDX SBOM of check/uv.lock at this tag."
+          # A rerun finds the release, or the draft an aborted run left: upload again and publish it.
+          if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/check-sbom.cdx.json" -R "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft=false
+          else
+            gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/check-sbom.cdx.json" -R "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" \
+              --notes "CycloneDX SBOM of check/uv.lock at this tag."
+          fi

@@ -443,11 +443,10 @@ flowchart TD
   a warning, such as `unsupported-base` on the conditional base class of
   `check.Loader`, which carries an inline `ty: ignore` for it.
 
-  - Test: CI `test` job; manual: on a copy of `check/` with
-    `def _typo() -> int: return "x"` appended to `release.py`,
-    `uv run --locked --project check --group lint ty check --project check`
-    exits 1 with `error[invalid-explicit-return]`, and exits 0 without it
-    (2026-12-26, ty 1.5.0)
+  - Test: CI `test` job; `check/tests/negative.sh`, which the job runs,
+    appends the uncalled `def _typo() -> int: return "x"` to a copy of
+    `release.py` and expects ty to exit 1 with
+    `error[invalid-explicit-return]`
   - Since: this change
 
 - RCP-614: CI MUST fail when Gitleaks reports a secret in the history of the
@@ -477,14 +476,20 @@ flowchart TD
   `external-secrets/README.md`. None was a real credential, so nothing was
   rotated.
 
-  - Test: CI `test` job; manual: the three cases above
+  - Test: CI `test` job; `check/tests/negative.sh`, which the job runs: a
+    made-up key fails, a `smoke` one passes, and the smoke test of
+    `stalwart` passes with its allowlist entry and fails without it
   - Since: this change
 
 - RCP-615: `.pre-commit-config.yaml` MUST run Gitleaks on the staged changes
   and ruff on `check/`.
 
-  The Gitleaks hook is pinned by commit, ruff comes from `check/uv.lock`.
-  `renovate.json` enables the `pre-commit` manager to move the pin.
+  The Gitleaks hook is pinned by commit and names `.gitleaks.toml`, ruff
+  comes from `check/uv.lock`. `renovate.json` enables the `pre-commit`
+  manager to move the pin. A local Renovate 45.55.0 run with
+  `--platform=local --dry-run=extract` on 2026-12-26 found
+  `gitleaks/gitleaks` `v8.30.1` with its commit in
+  `.pre-commit-config.yaml`.
 
   pre-commit itself is pinned where it is installed: `uv tool install
   pre-commit==4.7.0` puts it on `PATH`, so the hook script `pre-commit
@@ -496,7 +501,9 @@ flowchart TD
 - RCP-616: The root `.gitignore` MUST exclude local environment files,
   kubeconfigs, virtual environments, caches and compiled output.
 
-  - Test: manual: `git check-ignore .env compiled/x`
+  - Test: CI `test` job; `check/tests/negative.sh` expects
+    `git check-ignore -v .env compiled/x` to name both paths where
+    `compiled/` does not exist
   - Since: this change
 
 - RCP-618: The job `deps` MUST export `check/uv.lock` as a CycloneDX SBOM
@@ -507,8 +514,10 @@ flowchart TD
   every package's purl and the SHA-256 of each distribution, so no SBOM
   tool joins the lock. The workflow `check-release` runs on the push of a
   `check-vX.Y.Z` tag, not of a candidate with a suffix, and creates the
-  release with the job's `contents: write` token. A rerun fails, because
-  the release then exists.
+  release with the job's `contents: write` token. The step refuses a ref
+  that is not exactly `check-vX.Y.Z`. A rerun uploads the SBOM again over
+  the release it finds, a draft of an aborted run included, and publishes
+  it.
 
   uv names the root component `recipes-check` 0.1.0, the version in
   `check/pyproject.toml`. The release asset replaces it with the tag's
@@ -519,7 +528,9 @@ flowchart TD
   secret for it. Ingesting the SBOM into Dependency-Track is tracked on
   the operator's side, outside this repository.
 
-  - Test: CI `deps` job, artifact `check-sbom`; manual: after the next
+  - Test: CI `deps` job, artifact `check-sbom`;
+    `check/tests/test_workflows.py`
+    (`test_check_release_reruns_and_refuses_candidates`); manual: after the next
     `check-vX.Y.Z` tag, `gh release view <tag> -R kadet-hub/recipes` lists
     `check-sbom.cdx.json`
   - Since: this change
