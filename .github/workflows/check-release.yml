@@ -3,7 +3,7 @@ name: check-release
 # The release of a check-vX.Y.Z tag, with the CycloneDX SBOM of check's lock (RCP-618).
 on:
   push:
-    tags: ["check-v*"]
+    tags: ["check-v[0-9]+.[0-9]+.[0-9]+"] # not a candidate such as check-v1.0.0-rc1
 
 permissions: {}
 

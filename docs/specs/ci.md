@@ -506,7 +506,7 @@ flowchart TD
   `uv export --format cyclonedx1.5` writes the SBOM from the lock, with
   every package's purl and the SHA-256 of each distribution, so no SBOM
   tool joins the lock. The workflow `check-release` runs on the push of a
-  `check-v*` tag and creates the release with the job's `contents: write`
+  `check-vX.Y.Z` tag, not of a candidate with a suffix, and creates the release with the job's `contents: write`
   token. A rerun fails, because the release then exists.
 
   uv names the root component `recipes-check` 0.1.0, the version in
