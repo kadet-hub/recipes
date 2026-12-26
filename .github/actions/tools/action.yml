@@ -9,7 +9,7 @@ runs:
         # Renovate moves the version only: set the SHA-256 from
         # https://dl.k8s.io/release/<version>/bin/linux/amd64/kubectl.sha256.
         # renovate: datasource=github-releases depName=kubernetes/kubernetes
-        KUBECTL_VERSION: v1.37.4
+        KUBECTL_VERSION: v1.38.0
         KUBECTL_SHA256: dbb78632a3ce9f64c5dbe98bf4200d3063ef67f806745cdf95caf0e1497f4ca8
         # Renovate moves the version only: set the SHA-256 from
         # https://get.helm.sh/helm-<version>-linux-amd64.tar.gz.sha256sum.
