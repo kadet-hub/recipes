@@ -21,12 +21,12 @@ fresh() {
   git init -q "$tmp/repo"
   cp "$root/.gitleaks.toml" "$tmp/repo/"
 }
-random() { head -c 32 /dev/urandom | sha256sum | cut -c1-40; }
+random() { head -c 512 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9' | head -c 36; }
 
 echo "## RCP-614: a made-up key fails, one marked as a dummy of a smoke test passes"
 fresh
 mkdir -p "$tmp/repo/app/tests"
-printf 'api_key: "%s"\n' "$(random)" >"$tmp/repo/app/tests/target.yml"
+printf 'api_key: "ghp_%s"\n' "$(random)" >"$tmp/repo/app/tests/target.yml"
 leaks 1 "made-up key"
 printf 'api_key: "smoke-%s"\n' "$(random)" >"$tmp/repo/app/tests/target.yml"
 leaks 0 "dummy key"
