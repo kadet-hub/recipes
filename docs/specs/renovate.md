@@ -19,7 +19,7 @@ Named here, defined in other files:
 
 - RCP-30a: Renovate MUST merge its own pull request once every check on it
   passed, unless it is a major update, lock file maintenance, a digest
-  update of a GitHub Action, the `next` pin (RCP-29), the
+  update of a GitHub Action or of a `pre-commit` hook, the `next` pin (RCP-29), the
   `kubernetes-versions.json` commit (RCP-70), or moves a `Source` line or a
   `# renovate: Source` class line (RCP-16, RCP-21a).
 
@@ -27,8 +27,8 @@ Named here, defined in other files:
   so it waits for every check, and through a bypass of the `main` ruleset in
   `pull_request` mode, which allows no direct push. Lock file maintenance
   takes the newest releases without the three days of release age. A digest
-  update of an action under an unchanged version is a moved tag, the
-  pattern of a hijacked action. A source update is a new chart or image
+  update of an action or a hook under an unchanged version is a moved tag,
+  the pattern of a hijacked action. A source update is a new chart or image
   that RCP-21 leaves to a reviewer. A new `kubernetes-versions.json` can add a
   Kubernetes minor and drop the oldest, which decides what the recipes
   support.

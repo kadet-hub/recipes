@@ -583,9 +583,10 @@
       "automerge": false
     },
     {
-      "description": "RCP-30a: a digest update of an action under the same version is a moved tag",
+      "description": "RCP-30a: a digest update of an action or a hook under the same version is a moved tag",
       "matchManagers": [
-        "github-actions"
+        "github-actions",
+        "pre-commit"
       ],
       "matchUpdateTypes": [
         "digest"
