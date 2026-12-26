@@ -25,6 +25,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          uv export --locked --project check --all-groups --format cyclonedx1.5 -o "$RUNNER_TEMP/check-sbom.cdx.json"
+          uv export --locked --project check --all-groups --format cyclonedx1.5 -o "$RUNNER_TEMP/sbom.json"
+          jq --arg v "${GITHUB_REF_NAME#check-v}" '.metadata.component.version = $v' "$RUNNER_TEMP/sbom.json" >"$RUNNER_TEMP/check-sbom.cdx.json"
           gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/check-sbom.cdx.json" -R "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" \
             --notes "CycloneDX SBOM of check/uv.lock at this tag."

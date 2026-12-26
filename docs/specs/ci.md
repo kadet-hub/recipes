@@ -509,6 +509,11 @@ flowchart TD
   `check-v*` tag and creates the release with the job's `contents: write`
   token. A rerun fails, because the release then exists.
 
+  uv names the root component `recipes-check` 0.1.0, the version in
+  `check/pyproject.toml`. The release asset replaces it with the tag's
+  version, which is `VERSION` in `check/check.py` (RCP-22). The artifact
+  of `deps` keeps 0.1.0, as it belongs to no release.
+
   This public repository uploads nothing to Dependency-Track and holds no
   secret for it. Ingesting the SBOM into Dependency-Track is tracked on
   the operator's side, outside this repository.
