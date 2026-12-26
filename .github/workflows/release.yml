@@ -65,13 +65,19 @@ jobs:
           client-id: ${{ secrets.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           permission-contents: write
-      - env:
+      # A tag that already points to this commit counts as created (RCP-617).
+      - id: create
+        env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           TAGS: ${{ needs.plan.outputs.tags }}
         run: |
           set -euo pipefail
           for tag in $TAGS; do
-            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" --jq .ref
+            if ! gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" --jq .ref; then
+              [[ $(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha) == "$GITHUB_SHA" ]] ||
+                { echo "::error::$tag could not be created and does not point to $GITHUB_SHA"; exit 1; }
+              echo "refs/tags/$tag exists at $GITHUB_SHA"
+            fi
           done
 
   # Green only once the registry has published every tag of this run (RCP-608).

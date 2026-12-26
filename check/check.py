@@ -71,7 +71,7 @@ class Failed(Exception):
     pass
 
 
-class Loader(yaml.CSafeLoader if hasattr(yaml, "CSafeLoader") else yaml.SafeLoader):
+class Loader(yaml.CSafeLoader if hasattr(yaml, "CSafeLoader") else yaml.SafeLoader):  # ty: ignore[unsupported-base]
     """Safe loader that reads the YAML 1.1 value tag "=" as a plain string."""
 
 

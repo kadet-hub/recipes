@@ -181,7 +181,7 @@ uv sync --locked --project check --group lint
 uv run --locked --project check python -m unittest discover -s check/tests -t check
 uv run --locked --project check --group lint ruff check check
 uv run --locked --project check --group lint ty check --project check
-uvx pre-commit install   # Gitleaks and ruff on every commit
+uv tool install pre-commit==4.7.0 && pre-commit install   # Gitleaks and ruff on every commit
 ```
 
 ## Security

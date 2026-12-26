@@ -439,9 +439,15 @@ flowchart TD
   ty is MIT licensed, has no dependencies and is pinned in the lock's group
   `lint`. mypy was considered. It depends on pathspec, which is MPL-2.0.
   The tests stay out: their 11 findings on 2026-12-26 were stubs and
-  fixtures that build partial objects on purpose.
+  fixtures that build partial objects on purpose. ty 1.5.0 also exits 1 on
+  a warning, such as `unsupported-base` on the conditional base class of
+  `check.Loader`, which carries an inline `ty: ignore` for it.
 
-  - Test: CI `test` job
+  - Test: CI `test` job; manual: on a copy of `check/` with
+    `def _typo() -> int: return "x"` appended to `release.py`,
+    `uv run --locked --project check --group lint ty check --project check`
+    exits 1 with `error[invalid-explicit-return]`, and exits 0 without it
+    (2026-12-26, ty 1.5.0)
   - Since: this change
 
 - RCP-614: CI MUST fail when Gitleaks reports a secret in the history of the
@@ -468,13 +474,36 @@ flowchart TD
   The Gitleaks hook is pinned by commit, ruff comes from `check/uv.lock`.
   `renovate.json` enables the `pre-commit` manager to move the pin.
 
-  - Test: manual: `uvx pre-commit run --all-files`
+  pre-commit itself is pinned where it is installed: `uv tool install
+  pre-commit==4.7.0` puts it on `PATH`, so the hook script `pre-commit
+  install` writes keeps working after `uv cache clean`.
+
+  - Test: manual: `pre-commit run --all-files`
   - Since: this change
 
 - RCP-616: The root `.gitignore` MUST exclude local environment files,
   kubeconfigs, virtual environments, caches and compiled output.
 
   - Test: manual: `git check-ignore .env compiled/x`
+  - Since: this change
+
+- RCP-618: The job `deps` MUST export `check/uv.lock` as a CycloneDX SBOM
+  and keep it as the artifact `check-sbom` of the run. A `check-vX.Y.Z` tag
+  MUST get a GitHub release with that SBOM as its asset.
+
+  `uv export --format cyclonedx1.5` writes the SBOM from the lock, with
+  every package's purl and the SHA-256 of each distribution, so no SBOM
+  tool joins the lock. The workflow `check-release` runs on the push of a
+  `check-v*` tag and creates the release with the job's `contents: write`
+  token. A rerun fails, because the release then exists.
+
+  This public repository uploads nothing to Dependency-Track and holds no
+  secret for it. Ingesting the SBOM into Dependency-Track is tracked on
+  the operator's side, outside this repository.
+
+  - Test: CI `deps` job, artifact `check-sbom`; manual: after the next
+    `check-vX.Y.Z` tag, `gh release view <tag> -R kadet-hub/recipes` lists
+    `check-sbom.cdx.json`
   - Since: this change
 
 - RCP-67: `check/pyproject.toml` MAY lift a dependency's version constraint

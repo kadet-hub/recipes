@@ -72,7 +72,7 @@ class Release(unittest.TestCase):
 
     def step(self, workflow, job, **env):
         steps = yaml.safe_load((WORKFLOWS / workflow).read_text())["jobs"][job]["steps"]
-        (script,) = [s["run"] for s in steps if s.get("id") in ("select", "wait")]
+        (script,) = [s["run"] for s in steps if s.get("id") in ("select", "wait", "create")]
         env = {**os.environ, "PATH": f"{self.tmp / 'bin'}:{os.environ['PATH']}", "RUNNER_TEMP": str(self.tmp),
                "GITHUB_OUTPUT": str(self.tmp / "output"), **env}
         return subprocess.run(["bash", "-c", script], cwd=self.tmp, env=env, capture_output=True, text=True)
@@ -125,6 +125,30 @@ cp "{self.tmp}/index$((n < {len(indexes)} ? n : {len(indexes)}))" index.json
             with self.subTest(version):
                 (self.tmp / "calls").unlink(missing_ok=True)
                 self.assertEqual(self.wait({"1.2.0": version}), (1, ["release", "sleep", "release", "sleep"]))
+
+    def create(self, existing):
+        """The step create for app-v1.0.0 and db-v2.0.0 at commit c1, against a fake of GitHub's refs API with these tags."""
+        (self.tmp / "refs").write_text("".join(f"{t} {sha}\n" for t, sha in existing.items()))
+        self.fake("gh", f"""refs="{self.tmp}/refs"
+if [[ $2 == */git/refs ]]; then
+  tag=${{4#ref=refs/tags/}}
+  grep -q "^$tag " "$refs" && {{ echo 'gh: Reference already exists (HTTP 422)' >&2; exit 1; }}
+  echo "$tag ${{6#sha=}}" >>"$refs"; echo "refs/tags/$tag"
+else
+  line=$(grep "^${{2##*/}} " "$refs") || {{ echo 'gh: Not Found (HTTP 404)' >&2; exit 1; }}
+  echo "${{line#* }}"
+fi
+""")
+        code = self.step("release.yml", "tag", TAGS="app-v1.0.0 db-v2.0.0", GITHUB_SHA="c1", GITHUB_REPOSITORY="o/r").returncode
+        return code, (self.tmp / "refs").read_text().split()
+
+    def test_tag_creates_missing_tags_and_accepts_its_own(self):
+        """RCP-617: a rerun after a partial run finds its first tag at the run's commit."""
+        self.assertEqual(self.create({}), (0, ["app-v1.0.0", "c1", "db-v2.0.0", "c1"]))
+        self.assertEqual(self.create({"app-v1.0.0": "c1"}), (0, ["app-v1.0.0", "c1", "db-v2.0.0", "c1"]))
+
+    def test_tag_on_another_commit_fails(self):
+        self.assertEqual(self.create({"app-v1.0.0": "c0"}), (1, ["app-v1.0.0", "c0"]))
 
 
 class Published(unittest.TestCase):

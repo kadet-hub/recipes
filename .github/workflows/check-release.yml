@@ -1,0 +1,30 @@
+name: check-release
+
+# The release of a check-vX.Y.Z tag, with the CycloneDX SBOM of check's lock (RCP-618).
+on:
+  push:
+    tags: ["check-v*"]
+
+permissions: {}
+
+jobs:
+  sbom:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+          enable-cache: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          uv export --locked --project check --all-groups --format cyclonedx1.5 -o "$RUNNER_TEMP/check-sbom.cdx.json"
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/check-sbom.cdx.json" -R "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes "CycloneDX SBOM of check/uv.lock at this tag."

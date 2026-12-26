@@ -249,6 +249,13 @@ jobs:
         with:
           version: 0.14.0
           enable-cache: false
+      - name: CycloneDX SBOM (RCP-618)
+        run: uv export --locked --project check --all-groups --format cyclonedx1.5 -o "$RUNNER_TEMP/check-sbom.cdx.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: check-sbom
+          path: ${{ runner.temp }}/check-sbom.cdx.json
+          if-no-files-found: error
       - name: pip-audit
         run: |
           uv export --locked --project check --all-groups --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
