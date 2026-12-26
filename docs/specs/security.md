@@ -202,6 +202,29 @@ Kapitan itself would need once it fetches classes (OQ-2), such as limits
 on where a fetched class's dependencies may write, is part of that
 feature's design (OQ-6).
 
+## Licences of check's dependencies
+
+The owner's rule is permissive licences only (MIT, Apache-2.0, BSD, ISC,
+Zlib and similar). These entries of `check/uv.lock` do not meet it, by the
+installed package metadata on 2026-12-26. All other entries did. `check`
+ships none of them: `uv` downloads them from PyPI to the machine that runs
+it. None has been replaced, and accepting them is the owner's decision
+(OQ-18).
+
+| Package | Licence | Why it stays |
+|---|---|---|
+| yamllint | GPL-3.0-or-later | `kapitan.cli` imports it at start (`kapitan lint`) |
+| jinja2-ansible-filters | GPL-3.0 | dependency of copier, which `kapitan.cli` imports at start (`kapitan init`) |
+| certifi | MPL-2.0 | required by Kapitan and requests |
+| pathspec | MPL-2.0 | dependency of copier and yamllint |
+| kapicorp-reclass | Artistic-2.0 | `kapitan.targets` imports it at start |
+| the ShellCheck binary in shellcheck-py (the wrapper is MIT) | GPL-3.0 | only the CI lint of the smoke tests runs it (RCP-601). No permissive shell linter replaces it |
+
+Removing one of the first five takes a change in Kapitan.
+
+The licences of the images and charts the recipes deploy are not covered
+here. Some of that software is AGPL-3.0, such as Grafana.
+
 ## Verification
 
 - AC-5 (RCP-17 to RCP-19): `check lint` fails on fixtures with an
@@ -228,6 +251,10 @@ feature's design (OQ-6).
   party, for example confining `from_file` and the `output_path` of a
   fetched class's dependencies to the project? To be settled with the
   Kapitan maintainers together with OQ-2.
+
+- OQ-18: May `check` keep depending on the packages under "Licences of
+  check's dependencies", or must Kapitan drop them first? Undecided, and it
+  changes no behaviour until decided.
 
 - OQ-7: Not checked yet: how far the consumer workflow's gVisor sandbox
   contains a recipe that breaks RCP-17, and whether `helm template` itself

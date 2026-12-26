@@ -14,7 +14,8 @@ Named here, defined in other files:
 
 - RCP-30: Renovate MUST propose updates for every pin of RCP-28, the
   packages in `check/uv.lock`, the `kubernetes-versions.json` commit of
-  RCP-70 and the generators a recipe pins.
+  RCP-70, the hook pins of `.pre-commit-config.yaml` and the generators a
+  recipe pins.
 
 - RCP-30a: Renovate MUST merge its own pull request once every check on it
   passed, unless it is a major update, lock file maintenance, a digest

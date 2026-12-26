@@ -433,6 +433,50 @@ flowchart TD
     variable, and `shellcheck -S warning` on `user=admin`
   - Since: this change
 
+- RCP-613: CI MUST fail when ty reports an error in `check/` outside
+  `check/tests/`.
+
+  ty is MIT licensed, has no dependencies and is pinned in the lock's group
+  `lint`. mypy was considered. It depends on pathspec, which is MPL-2.0.
+  The tests stay out: their 11 findings on 2026-12-26 were stubs and
+  fixtures that build partial objects on purpose.
+
+  - Test: CI `test` job
+  - Since: this change
+
+- RCP-614: CI MUST fail when Gitleaks reports a secret in the history of the
+  commit under test.
+
+  The job `test` downloads Gitleaks by version and SHA-256 (RCP-28) and
+  runs `gitleaks git` on a full clone, with the findings redacted.
+  `.gitleaks.toml` extends the default rules and allows only what the
+  history held on 2026-12-26: the chart's checksum annotations, the digests
+  in `external-secrets/README.md` and the dummy credentials below
+  `<recipe>/tests/`, which are recognised by their value. A new dummy
+  credential carries `smoke` in its value. An inline `gitleaks:allow`
+  comment was considered. It changes recipe files and so releases recipes.
+  Fingerprints in `.gitleaksignore` were considered too. The squash merge
+  gives a changed line a new commit and so a new fingerprint on `main`.
+
+  - Test: CI `test` job; manual: a commit with a made-up key fails
+    `gitleaks git` with `.gitleaks.toml`
+  - Since: this change
+
+- RCP-615: `.pre-commit-config.yaml` MUST run Gitleaks on the staged changes
+  and ruff on `check/`.
+
+  The Gitleaks hook is pinned by commit, ruff comes from `check/uv.lock`.
+  `renovate.json` enables the `pre-commit` manager to move the pin.
+
+  - Test: manual: `uvx pre-commit run --all-files`
+  - Since: this change
+
+- RCP-616: The root `.gitignore` MUST exclude local environment files,
+  kubeconfigs, virtual environments, caches and compiled output.
+
+  - Test: manual: `git check-ignore .env compiled/x`
+  - Since: this change
+
 - RCP-67: `check/pyproject.toml` MAY lift a dependency's version constraint
   only to reach a release that fixes a published advisory. The override is
   removed once upstream allows the fixed release.
