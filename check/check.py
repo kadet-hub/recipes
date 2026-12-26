@@ -35,7 +35,7 @@ import yaml
 import compare
 import lint
 
-VERSION = "0.26.11"
+VERSION = "0.26.12"
 # kapicorp/kapitan master plus open pull requests, built by kadet-hub/kapitan
 # (RCP-24). Renovate moves the digest of the tag next (RCP-29).
 # renovate: datasource=docker depName=ghcr.io/kadet-hub/kapitan
@@ -243,7 +243,7 @@ def schema_flags(chart):
         schemas = [p.read_bytes() for p in chart.rglob("values.schema.json") if used(p.relative_to(chart).as_posix())]
     else:
         with tarfile.open(chart) as tar:
-            schemas = [tar.extractfile(m).read() for m in tar if m.isfile() and used(m.name.partition("/")[2])]
+            schemas = [tar.extractfile(m).read() for m in tar if m.isfile() and used(m.name.partition("/")[2])]  # ty: ignore[missing-union-attribute] isfile()
     return ["--skip-schema-validation"] if any(re.search(rb'"\$ref"\s*:\s*"[^#"]', s) for s in schemas) else []
 
 

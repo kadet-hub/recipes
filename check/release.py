@@ -35,7 +35,7 @@ def bump(name, version, paths):
     major, minor, patch = version
     if any(k and k[2] for k in kinds):
         return major + 1, 0, 0
-    sources = {SOURCE.search(git("show", f"{rev}:{name}/README.md"))[1] for rev in (tag, "HEAD")}
+    sources = {SOURCE.findall(git("show", f"{rev}:{name}/README.md"))[0] for rev in (tag, "HEAD")}
     if any(k and k[1] == "feat" for k in kinds) or len(sources) > 1:
         return major, minor + 1, 0
     return major, minor, patch + 1

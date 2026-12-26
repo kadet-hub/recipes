@@ -20,6 +20,9 @@
     "check/tests/**",
     "**/__fixtures__/**"
   ],
+  "pre-commit": {
+    "enabled": true
+  },
   "helm-values": {
     "enabled": false
   },

@@ -1,0 +1,28 @@
+# Secret scan of CI and pre-commit (docs/specs/ci.md RCP-614). Every allowlist names a false positive.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "a chart's checksum annotation: a hash of a rendered Secret"
+regexTarget = "line"
+regexes = ['''checksum/secret[\w-]*:\s*[0-9a-f]{64}\b''']
+
+[[allowlists]]
+description = "an image digest in external-secrets' README"
+condition = "AND"
+paths = ['''^external-secrets/README\.md$''']
+regexTarget = "line"
+regexes = ['''external-secrets sha256:[0-9a-f]{64}\b''']
+
+[[allowlists]]
+description = "dummy credentials of the smoke tests"
+condition = "AND"
+paths = ['''^[^/]+/tests/''']
+regexes = [
+  '''(?i)smoke''',
+  '''^c21va2''', # base64 of "smok"
+  '''^YzIxdmEy''', # base64 of base64 of "smok"
+  '''^sk-wrong''',
+  '''^0123456789abcdef''',
+  '''^'?b@\$domain:''', # stalwart's test user; the password is a variable or "wrong"
+]

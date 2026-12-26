@@ -172,6 +172,18 @@ against the README and Kapitan (RCP-260 to RCP-263).
 [CONTRIBUTING.md](CONTRIBUTING.md) describes the spec change a recipe
 starts with, and how CI and the review take a pull request to the merge.
 
+## Setup and checks
+
+For changes to `check` and CI, with [uv](https://docs.astral.sh/uv/) installed:
+
+```sh
+uv sync --locked --project check --group lint
+uv run --locked --project check python -m unittest discover -s check/tests -t check
+uv run --locked --project check --group lint ruff check check
+uv run --locked --project check --group lint ty check --project check
+uvx pre-commit install   # Gitleaks and ruff on every commit
+```
+
 ## Security
 
 Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) describes.
