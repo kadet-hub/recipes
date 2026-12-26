@@ -488,6 +488,17 @@ without a licence key.
   meets MPL-2.0. Whether the recipe may keep it, or must render the CRD
   some other way, is the owner's decision.
 
+  Fetching the file at compile time from the release URL with a checksum
+  does not work in Kapitan 0.36.3. Its `http` and `https` dependency
+  accepts only `source`, `output_path`, `force_fetch` and `unpack`, and its
+  model rejects any other key (`extra="forbid"` in
+  `kapitan/inventory/model/dependencies.py`), so no checksum can be given
+  or verified. RCP-17 also admits only `oci` dependencies on
+  `ghcr.io/kadet-hub/` pinned by digest, and `check lint` rejects any
+  other. The paths left are a `git` dependency pinned to a commit, which
+  RCP-17 forbids too, or an OCI artifact of the CRD on `ghcr.io/kadet-hub/`
+  pinned by digest, which kadet-hub/registry would have to publish.
+
 - OQ-7: Not checked yet: how far the consumer workflow's gVisor sandbox
   contains a recipe that breaks RCP-17, and whether `helm template` itself
   can be attacked by a chart while `check` renders it. `template` has no
