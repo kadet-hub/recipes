@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+*kubeconfig*
+.venv/
+__pycache__/
+*.egg-info/
+.ruff_cache/
+compiled/

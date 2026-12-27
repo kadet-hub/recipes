@@ -72,10 +72,26 @@ class Release(unittest.TestCase):
 
     def step(self, workflow, job, **env):
         steps = yaml.safe_load((WORKFLOWS / workflow).read_text())["jobs"][job]["steps"]
-        (script,) = [s["run"] for s in steps if s.get("id") in ("select", "wait")]
+        (script,) = [s["run"] for s in steps if s.get("id") in ("select", "wait", "create", "release")]
         env = {**os.environ, "PATH": f"{self.tmp / 'bin'}:{os.environ['PATH']}", "RUNNER_TEMP": str(self.tmp),
                "GITHUB_OUTPUT": str(self.tmp / "output"), **env}
         return subprocess.run(["bash", "-c", script], cwd=self.tmp, env=env, capture_output=True, text=True)
+
+    def release(self, tag, exists):
+        """The step release of check-release for that tag; `exists` says whether gh finds a release."""
+        self.fake("uv", """while [[ $1 != -o ]]; do shift; done; echo '{"metadata":{"component":{}}}' >"$2"\n""")
+        self.fake("gh", f"""echo "$2" >>"{self.tmp}/calls"; [[ $2 != view ]] || exit {0 if exists else 1}\n""")
+        (self.tmp / "calls").unlink(missing_ok=True)
+        code = self.step("check-release.yml", "sbom", GITHUB_REF_NAME=tag, GITHUB_REPOSITORY="o/r").returncode
+        calls = self.tmp / "calls"
+        return code, calls.read_text().split() if calls.exists() else []
+
+    def test_check_release_reruns_and_refuses_candidates(self):
+        self.assertEqual(self.release("check-v1.2.3", exists=False), (0, ["view", "create"]))
+        self.assertEqual(self.release("check-v1.2.3", exists=True), (0, ["view", "upload", "edit"]))
+        for tag in ("check-v1.2.3-rc1", "check-v1.2", "check-v1.2.3.4"):
+            with self.subTest(tag):
+                self.assertEqual(self.release(tag, exists=False), (1, []))
 
     def test_tag_needs_the_proof_of_its_recipes(self):
         jobs = yaml.safe_load((WORKFLOWS / "release.yml").read_text())["jobs"]
@@ -125,6 +141,30 @@ cp "{self.tmp}/index$((n < {len(indexes)} ? n : {len(indexes)}))" index.json
             with self.subTest(version):
                 (self.tmp / "calls").unlink(missing_ok=True)
                 self.assertEqual(self.wait({"1.2.0": version}), (1, ["release", "sleep", "release", "sleep"]))
+
+    def create(self, existing):
+        """The step create for app-v1.0.0 and db-v2.0.0 at commit c1, against a fake of GitHub's refs API with these tags."""
+        (self.tmp / "refs").write_text("".join(f"{t} {sha}\n" for t, sha in existing.items()))
+        self.fake("gh", f"""refs="{self.tmp}/refs"
+if [[ $2 == */git/refs ]]; then
+  tag=${{4#ref=refs/tags/}}
+  grep -q "^$tag " "$refs" && {{ echo 'gh: Reference already exists (HTTP 422)' >&2; exit 1; }}
+  echo "$tag ${{6#sha=}}" >>"$refs"; echo "refs/tags/$tag"
+else
+  line=$(grep "^${{2##*/}} " "$refs") || {{ echo 'gh: Not Found (HTTP 404)' >&2; exit 1; }}
+  echo "${{line#* }}"
+fi
+""")
+        code = self.step("release.yml", "tag", TAGS="app-v1.0.0 db-v2.0.0", GITHUB_SHA="c1", GITHUB_REPOSITORY="o/r").returncode
+        return code, (self.tmp / "refs").read_text().split()
+
+    def test_tag_creates_missing_tags_and_accepts_its_own(self):
+        """RCP-617: a rerun after a partial run finds its first tag at the run's commit."""
+        self.assertEqual(self.create({}), (0, ["app-v1.0.0", "c1", "db-v2.0.0", "c1"]))
+        self.assertEqual(self.create({"app-v1.0.0": "c1"}), (0, ["app-v1.0.0", "c1", "db-v2.0.0", "c1"]))
+
+    def test_tag_on_another_commit_fails(self):
+        self.assertEqual(self.create({"app-v1.0.0": "c0"}), (1, ["app-v1.0.0", "c0"]))
 
 
 class Published(unittest.TestCase):

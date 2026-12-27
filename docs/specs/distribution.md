@@ -4,7 +4,7 @@ Covers: how a consumer fetches a recipe, how recipes and `check` are released, a
 
 Named here, defined in other files:
 
-- [ci.md](ci.md): RCP-13, RCP-65
+- [ci.md](ci.md): RCP-13, RCP-65, RCP-618
 - [included-recipes.md](included-recipes.md): DEC-4, RCP-53
 - [proof.md](proof.md): RCP-12
 - [recipe-format.md](recipe-format.md): RCP-6
@@ -228,6 +228,32 @@ sequenceDiagram
   - Test: `check/tests/test_workflows.py` (`Release`); manual: AC-544
   - Since: #280
 
+- RCP-617: The job `tag` MUST count a tag that already points to the run's
+  commit as created, and MUST fail on a tag that points to another commit.
+
+  Creating a ref that exists returns HTTP 422. A rerun of `tag` after it
+  created some of its tags would fail on the first of them, although `ci`
+  had passed for the same commit. The job therefore reads the existing ref
+  when the creation fails and compares its commit with the run's.
+
+  The failing `tag` jobs since 2026-12-24 have another cause. Of the 15
+  failed runs of `release` from 2026-12-24 to 2026-12-26, 13 failed in
+  `tag` at `actions/create-github-app-token`, because the environment
+  `release` lacked a secret of the App. Four runs before 2026-12-25 08:21
+  UTC lacked `APP_CLIENT_ID`. Nine runs since then passed `ci` and lacked
+  `APP_PRIVATE_KEY`, with the error "The 'private-key' input must be set
+  to a non-empty string". One run failed in `ci`, and the jobs of one
+  could not be read (HTTP 502). The key is created outside this
+  repository, and until it exists every run with tags fails there. None of
+  these runs reached the step that creates tags.
+
+  - Test: `check/tests/test_workflows.py`
+    (`test_tag_creates_missing_tags_and_accepts_its_own`,
+    `test_tag_on_another_commit_fails`); manual:
+    `gh api repos/kadet-hub/recipes/environments/release/secrets` lists
+    `APP_CLIENT_ID` and `APP_PRIVATE_KEY`
+  - Since: this change
+
 - RCP-608: A run of `release` that created tags MUST fail unless, within 180
   minutes, the registry's index lists each of them at the run's commit and
   the attestation of each published artifact verifies.
@@ -290,7 +316,8 @@ sequenceDiagram
   registry gate pins a `check` release in the same way (REC-5, REC-9).
 
   The release is a tag on a commit of `main`, and `X.Y.Z` is `VERSION` in
-  that commit's `check/check.py`. Nothing else is published. The gate pins
+  that commit's `check/check.py`. Its GitHub release carries only the
+  SBOM of RCP-618. The gate pins
   the tag's commit SHA and runs `check` from that commit.
 
   - Test: manual: the `to-recipe` skill names a `check-vX.Y.Z` tag
@@ -343,7 +370,7 @@ sequenceDiagram
   cert-manager is published, by digest through the registry's consumer
   workflow.
 
-- AC-544 (RCP-603, RCP-607, RCP-608): After a merge that changes a recipe,
+- AC-544 (RCP-603, RCP-607, RCP-608, RCP-617): After a merge that changes a recipe,
   the next run of `release` runs `lint` and `check` for that recipe and
   creates its tag on that commit. Renovate opens and merges the pull request
   in kadet-hub/registry, the registry's index lists the version, and the run

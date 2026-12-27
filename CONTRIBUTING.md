@@ -40,10 +40,16 @@ recipe follows in a separate pull request that moves its images and values.
 
 ## Changing check or CI
 
-`check` is a uv project in `check/`. Its unit tests need no cluster:
+`check` is a [uv](https://docs.astral.sh/uv/) project in `check/`. Its
+unit tests need no cluster. These commands set it up, run the tests, ruff
+and ty, and install the pre-commit hooks:
 
 ```sh
+uv sync --locked --project check --group lint
 uv run --locked --project check python -m unittest discover -s check/tests -t check -v
+uv run --locked --project check --group lint ruff check check
+uv run --locked --project check --group lint ty check --project check
+uv tool install pre-commit==4.7.0 && pre-commit install   # Gitleaks and ruff on every commit
 ```
 
 A change under `check/` outside `check/tests/` raises `VERSION` in
@@ -52,8 +58,8 @@ recipe (RCP-406a). The registry gate and the `to-recipe` skill run a tagged
 `check` release, so the new version reaches them once the maintainer tags
 it (RCP-22). A requirement you add or change names its check in the `Test:`
 line. CI also runs ruff on `check/`, shellcheck on the recipes' smoke tests
-(RCP-601), actionlint and zizmor on the workflows and pip-audit on
-`check/uv.lock`.
+(RCP-601), ty on `check/` (RCP-613), Gitleaks on the history (RCP-614),
+actionlint and zizmor on the workflows and pip-audit on `check/uv.lock`.
 
 ## Pull requests
 

@@ -433,6 +433,110 @@ flowchart TD
     variable, and `shellcheck -S warning` on `user=admin`
   - Since: this change
 
+- RCP-613: CI MUST fail when ty reports an error in `check/` outside
+  `check/tests/`.
+
+  ty is MIT licensed, has no dependencies and is pinned in the lock's group
+  `lint`. mypy was considered. It depends on pathspec, which is MPL-2.0.
+  The tests stay out: their 11 findings on 2026-12-26 were stubs and
+  fixtures that build partial objects on purpose. ty 1.5.0 also exits 1 on
+  a warning, such as `unsupported-base` on the conditional base class of
+  `check.Loader`, which carries an inline `ty: ignore` for it.
+
+  - Test: CI `test` job; `check/tests/negative.sh`, which the job runs,
+    appends the uncalled `def _typo() -> int: return "x"` to a copy of
+    `release.py` and expects ty to exit 1 with
+    `error[invalid-explicit-return]`
+  - Since: this change
+
+- RCP-614: CI MUST fail when Gitleaks reports a secret in the history of the
+  commit under test.
+
+  The job `test` downloads Gitleaks by version and SHA-256 (RCP-28) and
+  runs `gitleaks git` on a full clone, with the findings redacted.
+  `.gitleaks.toml` extends the default rules and allows only what the
+  history held on 2026-12-26: the chart's checksum annotations, the digests
+  in `external-secrets/README.md` and the dummy credentials below
+  `<recipe>/tests/`, which are recognised by their value. A new dummy
+  credential carries `smoke` in its value. An inline `gitleaks:allow`
+  comment was considered. It changes recipe files and so releases recipes.
+  Fingerprints in `.gitleaksignore` were considered too. The squash merge
+  gives a changed line a new commit and so a new fingerprint on `main`.
+
+  On 2026-12-26 Gitleaks 8.30.1 checked a scratch repository, one commit
+  per case, with
+  `gitleaks git --log-opts=HEAD~1..HEAD --config .gitleaks.toml --redact .`.
+  A made-up `ghp_` token in `app/config.yml` exited 1. The same token in
+  `app/tests/values.yaml` exited 1 too, so a test path alone is not
+  allowed. A token with `smoke` in its value in `app/tests/smoke.yaml`
+  exited 0. The full history of the branch, 268 commits, exited 0 with
+  `.gitleaks.toml`. With the default rules alone it had 25 findings,
+  counted once per file, rule and line: 14 dummy credentials below
+  `<recipe>/tests/`, 10 `checksum/secret*` annotations and 1 digest in
+  `external-secrets/README.md`. None was a real credential, so nothing was
+  rotated.
+
+  - Test: CI `test` job; `check/tests/negative.sh`, which the job runs: a
+    made-up key fails, a `smoke` one passes, the job's history scan with
+    `--log-opts=HEAD` fails a one-commit repository holding a made-up key,
+    and the smoke test of `stalwart` passes with its allowlist entry and
+    fails without it
+  - Since: this change
+
+- RCP-615: `.pre-commit-config.yaml` MUST run Gitleaks on the staged changes
+  and ruff on `check/`.
+
+  The Gitleaks hook is pinned by commit and names `.gitleaks.toml`, ruff
+  comes from `check/uv.lock`. `renovate.json` enables the `pre-commit`
+  manager to move the pin. A local Renovate 45.55.0 run with
+  `--platform=local --dry-run=extract` on 2026-12-26 found
+  `gitleaks/gitleaks` `v8.30.1` with its commit in
+  `.pre-commit-config.yaml`.
+
+  pre-commit itself is pinned where it is installed: `uv tool install
+  pre-commit==4.7.0` puts it on `PATH`, so the hook script `pre-commit
+  install` writes keeps working after `uv cache clean`.
+
+  - Test: manual: `pre-commit run --all-files`
+  - Since: this change
+
+- RCP-616: The root `.gitignore` MUST exclude local environment files,
+  kubeconfigs, virtual environments, caches and compiled output.
+
+  - Test: CI `test` job; `check/tests/negative.sh` expects
+    `git check-ignore -v .env compiled/x` to name both paths where
+    `compiled/` does not exist
+  - Since: this change
+
+- RCP-618: The job `deps` MUST export `check/uv.lock` as a CycloneDX SBOM
+  and keep it as the artifact `check-sbom` of the run. A `check-vX.Y.Z` tag
+  MUST get a GitHub release with that SBOM as its asset.
+
+  `uv export --format cyclonedx1.5` writes the SBOM from the lock, with
+  every package's purl and the SHA-256 of each distribution, so no SBOM
+  tool joins the lock. The workflow `check-release` runs on the push of a
+  `check-vX.Y.Z` tag, not of a candidate with a suffix, and creates the
+  release with the job's `contents: write` token. The step refuses a ref
+  that is not exactly `check-vX.Y.Z`. A rerun uploads the SBOM again over
+  the release it finds, a draft of an aborted run included, and publishes
+  it.
+
+  uv names the root component `recipes-check` 0.1.0, the version in
+  `check/pyproject.toml`. The release asset replaces it with the tag's
+  version, which is `VERSION` in `check/check.py` (RCP-22). The artifact
+  of `deps` keeps 0.1.0, as it belongs to no release.
+
+  This public repository uploads nothing to Dependency-Track and holds no
+  secret for it. Ingesting the SBOM into Dependency-Track is tracked on
+  the operator's side, outside this repository.
+
+  - Test: CI `deps` job, artifact `check-sbom`;
+    `check/tests/test_workflows.py`
+    (`test_check_release_reruns_and_refuses_candidates`); manual: after the next
+    `check-vX.Y.Z` tag, `gh release view <tag> -R kadet-hub/recipes` lists
+    `check-sbom.cdx.json`
+  - Since: this change
+
 - RCP-67: `check/pyproject.toml` MAY lift a dependency's version constraint
   only to reach a release that fixes a published advisory. The override is
   removed once upstream allows the fixed release.

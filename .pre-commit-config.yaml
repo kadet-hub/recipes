@@ -1,0 +1,15 @@
+# docs/specs/ci.md RCP-615
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+        args: [--config=.gitleaks.toml]
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        language: system
+        entry: uv run --locked --project check --only-group lint ruff check check
+        files: ^check/
+        pass_filenames: false
