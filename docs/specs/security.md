@@ -344,6 +344,13 @@ without a licence key.
 | wordpress | none | wordpress: [GPL-2.0-or-later][WordPress/WordPress] |
 | zulip | [Apache-2.0][zulip/docker-zulip] | zulip-server: [Apache-2.0][zulip/zulip] |
 
+The `mysql` image is Oracle's own build. Read on 2026-12-27 from the digest
+that `mysql/mysql.yml` pins, its package `mysql-community-server-minimal`
+9.7.4 declares GPLv2, and its
+`/usr/share/doc/mysql-community-server-minimal/LICENSE` says the release "is
+released under version 2 of the GNU General Public License (GPLv2)" with
+additional permissions. The row links the licence of the server source.
+
 [actualbudget/actual]: https://github.com/actualbudget/actual/blob/master/LICENSE.txt
 [apache/kafka]: https://github.com/apache/kafka/blob/trunk/LICENSE
 [apache/tika]: https://github.com/apache/tika/blob/main/LICENSE.txt

@@ -8,7 +8,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
-# leaks <expected exit code> <case>: scan what $tmp/repo holds with the configuration $tmp/repo/.gitleaks.toml.
+# leaks <expected exit code> <case>: scan as staged changes what $tmp/repo holds with the configuration $tmp/repo/.gitleaks.toml.
 leaks() {
   local status=0
   git -C "$tmp/repo" add -A
@@ -30,6 +30,17 @@ printf 'api_key: "ghp_%s"\n' "$(random)" >"$tmp/repo/app/tests/target.yml"
 leaks 1 "made-up key"
 printf 'api_key: "smoke-%s"\n' "$(random)" >"$tmp/repo/app/tests/target.yml"
 leaks 0 "dummy key"
+
+echo "## RCP-614: the history scan of the CI job reads the only commit of a one-commit repository"
+fresh
+printf 'api_key: "ghp_%s"\n' "$(random)" >"$tmp/repo/target.yml"
+git -C "$tmp/repo" add -A
+git -C "$tmp/repo" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm one
+[[ $(git -C "$tmp/repo" rev-list --count HEAD) == 1 ]] || fail "not a one-commit repository"
+status=0
+"$GITLEAKS" git --log-opts=HEAD --redact --no-banner -v "$tmp/repo" || status=$?
+[[ $status == 1 ]] || fail "one-commit history: gitleaks exited $status, expected 1"
+echo "ok: one-commit history (gitleaks exit $status)"
 
 echo "## RCP-614: the entry for stalwart's test user is anchored at the secret, not at the line, and is used"
 fresh

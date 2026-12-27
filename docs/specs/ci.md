@@ -477,8 +477,10 @@ flowchart TD
   rotated.
 
   - Test: CI `test` job; `check/tests/negative.sh`, which the job runs: a
-    made-up key fails, a `smoke` one passes, and the smoke test of
-    `stalwart` passes with its allowlist entry and fails without it
+    made-up key fails, a `smoke` one passes, the job's history scan with
+    `--log-opts=HEAD` fails a one-commit repository holding a made-up key,
+    and the smoke test of `stalwart` passes with its allowlist entry and
+    fails without it
   - Since: this change
 
 - RCP-615: `.pre-commit-config.yaml` MUST run Gitleaks on the staged changes
