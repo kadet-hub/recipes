@@ -150,7 +150,7 @@ rules themselves it links the requirements of this spec.
 | `check/check.py` | CLI, sources and their downloads (RCP-610), kind clusters (RCP-594, RCP-598), the steps of Migration (RCP-14), report; pins the Kapitan `next` image |
 | `check/lint.py` | `check lint` (RCP-1 to RCP-7, RCP-66, RCP-17 to RCP-19, RCP-23, RCP-32, RCP-33, RCP-35, RCP-36, RCP-38, RCP-40, RCP-43, RCP-44, RCP-58, RCP-308, RCP-600) |
 | `check/compare.py` | Normalization, pairing, classes, selectors, can-i (RCP-9 to RCP-12, RCP-243, RCP-600); changes against the base (RCP-21) |
-| `check/tests/` | AC-1, AC-2, AC-5, AC-6, AC-9, AC-10, AC-13, AC-19, AC-21, AC-24, AC-26, AC-414 without a cluster |
+| `check/tests/` | AC-1, AC-2, AC-5, AC-6, AC-9, AC-10, AC-13, AC-19, AC-21, AC-24, AC-26, AC-414 without a cluster; `negative.sh`, the negative cases of RCP-613, RCP-614 and RCP-616 |
 | `check/pyproject.toml`, `check/uv.lock` | Kapitan 0.36.3, omegaconf 2.4.0.dev4, PyYAML; pip-audit in the group `audit` (RCP-68); ruff and shellcheck in the group `lint` (RCP-601), ty as well (RCP-613); the entry point `kadet-convert` ([converter.md](converter.md)) |
 | `.github/workflows/ci.yml` | RCP-13, RCP-20, RCP-28, RCP-68, RCP-70, RCP-406, RCP-406a, RCP-423, RCP-592, RCP-601, RCP-607, RCP-611, RCP-613, RCP-614, RCP-618 |
 | `.github/workflows/check-release.yml` | The SBOM release of a `check` tag (RCP-618) |
