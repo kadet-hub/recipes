@@ -7,7 +7,7 @@
 # gitlab-0 restarted.
 set -euo pipefail
 # The root password of tests/target.yml.
-password=Smoke-Gl19-x7Kq2vPz
+password=Smoke-smoke-smoke-19
 image=$(kubectl get statefulset gitlab -o jsonpath='{.spec.template.spec.containers[?(@.name=="gitlab")].image}')
 # The Service's cluster IP needs no name lookup, so no request can leave the
 # cluster through a search domain of the node.

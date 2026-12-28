@@ -182,7 +182,8 @@ Kubernetes minor CI tests, with `cnpg` installed first. The objects of
 no Kubernetes objects to compare with, so the recipe is proven by
 deploying it (RCP-38). `tests/target.yml` sets test values for the six
 keys, a Valkey password with `:`, `@` and `/`, and `GITLAB_ROOT_PASSWORD`,
-and runs one PostgreSQL instance.
+and runs one PostgreSQL instance. The registry's secret scan reports none of
+these values.
 
 `tests/smoke` checks that the pods pass Pod Security `baseline`. From a
 pod of the gitlab image, through the cluster IP of the Service `gitlab`

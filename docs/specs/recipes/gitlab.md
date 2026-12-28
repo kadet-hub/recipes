@@ -262,6 +262,22 @@ have to know it, while the option is one class line in the recipe.
   - Test: CI `check` job, report line `smoke`
   - Since: #198
 
+- RCP-619: The fixtures below `gitlab/tests` MUST pass the secret scan of the
+  registry gate, `gitleaks dir` with kadet-hub/registry's
+  `policy/gitleaks.toml`, without an ignore rule or allowlist there.
+
+  The gate takes no exceptions for a recipe. The root password of
+  `tests/target.yml`, which `tests/smoke` repeats, is built from repeated
+  words, so its entropy stays below the 3.5 of the rule `generic-api-key`.
+  GitLab refuses a root password that contains `gitlab`, `devops` or a
+  part of the user's name, username or email
+  (`lib/security/weak_passwords.rb`).
+
+  - Test: manual: `gitleaks dir` over `gitlab/` with the gate's
+    `policy/gitleaks.toml`; CI `check` job, report line `smoke`, for the login
+    with the password
+  - Since: this change
+
 - AC-521 (RCP-523 to RCP-527): `check gitlab --level deploys` passes in CI
   on each Kubernetes minor, and its smoke test clones `root/smoke` after
   the restart. `tests/target.yml` without one of the parameters of
