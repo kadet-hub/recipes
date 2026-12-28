@@ -273,8 +273,9 @@ have to know it, while the option is one class line in the recipe.
   part of the user's name, username or email
   (`lib/security/weak_passwords.rb`).
 
-  - Test: the registry gate at the tagged commit; CI `check` job, report line
-    `smoke`, for the login with the password
+  - Test: manual: `gitleaks dir` over `gitlab/` with the gate's
+    `policy/gitleaks.toml`; CI `check` job, report line `smoke`, for the login
+    with the password
   - Since: this change
 
 - AC-521 (RCP-523 to RCP-527): `check gitlab --level deploys` passes in CI
