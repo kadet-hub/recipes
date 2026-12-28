@@ -24,4 +24,4 @@ parameters:
     gitlab:
       env:
         # The login of tests/smoke as the user root, set at the first start.
-        GITLAB_ROOT_PASSWORD: Smoke-Gl19-x7Kq2vPz
+        GITLAB_ROOT_PASSWORD: Smoke-smoke-smoke-19
