@@ -418,7 +418,7 @@
     {
       "description": "RCP-16: memos' Source line and its main image move in one pull request",
       "matchPackageNames": [
-        "https://github.com/usememos/dotcom",
+        "https://github.com/usememos/docs",
         "docker.io/neosmemo/memos"
       ],
       "groupName": "memos"
@@ -471,7 +471,7 @@
     {
       "description": "RCP-250: the commits of the Memos documentation come from git-refs, which gives no release timestamps",
       "matchPackageNames": [
-        "https://github.com/usememos/dotcom"
+        "https://github.com/usememos/docs"
       ],
       "minimumReleaseAgeBehaviour": "timestamp-optional"
     },

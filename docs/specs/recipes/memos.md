@@ -15,10 +15,10 @@ Named here, defined in other files:
 Memos is a note-taking app. Its users write short Markdown notes, memos,
 into a timeline, tag and search them, and share single memos or the whole
 instance. The web UI and the API share one port. usememos/memos, MIT,
-builds the image `docker.io/neosmemo/memos`. usememos/dotcom holds the
+builds the image `docker.io/neosmemo/memos`. usememos/docs holds the
 source of usememos.com with the documentation and carries no license
 file. `memos` takes the compose example of
-`content/docs/deploy/docker-compose.mdx` in usememos/dotcom (DEC-170), at
+`content/docs/deploy/docker-compose.mdx` in usememos/docs (DEC-170), at
 commit `b5fd0a3dff1408783452c627b05dc7aecf745c47` of 2026-11-01, SHA-256
 `f2d53cb23eea5cd5f65beb4b716d443ac2e225027e398ac41ab9e9fa79d5ef02`. The
 commit added the changelog of Memos 26.11.0 and was the newest of `main`
@@ -48,7 +48,7 @@ the example nor the image defines a health check, so the recipe renders
 no probe. Memos answers `/healthz` once its database answers.
 
 DEC-170: `memos` takes its compose file from the code block under "Basic
-setup" in `content/docs/deploy/docker-compose.mdx` of usememos/dotcom,
+setup" in `content/docs/deploy/docker-compose.mdx` of usememos/docs,
 and its `Source` line names that file (Memos). It is the only deployment
 upstream ships that Compose sources map without a gap.
 `scripts/compose.yaml` of usememos/memos at the release tag mounts
@@ -119,13 +119,13 @@ creation or after a raised `writeOnlyVersion`, and the first sign-up
 creates the admin already.
 
 - RCP-250: The `Source` line of `memos` MUST name
-  `content/docs/deploy/docker-compose.mdx` of usememos/dotcom at a commit
+  `content/docs/deploy/docker-compose.mdx` of usememos/docs at a commit
   of `main`, with the file's SHA-256, below the comment
   `<!-- renovate: branch=main -->`.
 
   `check` fetches the file at that commit and fails on another SHA-256
   (RCP-23). The documentation has no release tags, so Renovate moves the
-  commit to the newest of `main`, as for SearXNG (RCP-16). usememos/dotcom
+  commit to the newest of `main`, as for SearXNG (RCP-16). usememos/docs
   also holds the website and its blog, so most moves leave the file as it
   is and `check` passes. A changed file fails, and the maintainer maps the
   change. A package rule groups the `Source` line with the image line
@@ -216,4 +216,4 @@ creates the admin already.
 
 | Value | Setting |
 |---|---|
-| memos | compose example in `content/docs/deploy/docker-compose.mdx` of usememos/dotcom at `b5fd0a3` (DEC-170), Memos 26.11.0 on SQLite on the claim `data`, `MEMOS_INSTANCE_URL` required (DEC-171), UID 10001 under `restricted` (DEC-172), admin account from the first sign-up and registration closed by declarative configuration (DEC-173), `kubernetes` generator 1.18.0, level `deploys` (RCP-250 to RCP-254) |
+| memos | compose example in `content/docs/deploy/docker-compose.mdx` of usememos/docs at `b5fd0a3` (DEC-170), Memos 26.11.0 on SQLite on the claim `data`, `MEMOS_INSTANCE_URL` required (DEC-171), UID 10001 under `restricted` (DEC-172), admin account from the first sign-up and registration closed by declarative configuration (DEC-173), `kubernetes` generator 1.18.0, level `deploys` (RCP-250 to RCP-254) |

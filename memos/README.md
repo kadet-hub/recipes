@@ -6,12 +6,12 @@ notes, with its data in SQLite on a claim, rendered by the kadet-hub
 documentation.
 
 <!-- renovate: branch=main -->
-Source: `https://github.com/usememos/dotcom/blob/b5fd0a3dff1408783452c627b05dc7aecf745c47/content/docs/deploy/docker-compose.mdx@sha256:f2d53cb23eea5cd5f65beb4b716d443ac2e225027e398ac41ab9e9fa79d5ef02`
+Source: `https://github.com/usememos/docs/blob/b5fd0a3dff1408783452c627b05dc7aecf745c47/content/docs/deploy/docker-compose.mdx@sha256:f2d53cb23eea5cd5f65beb4b716d443ac2e225027e398ac41ab9e9fa79d5ef02`
 
 Level: `deploys`
 
 The compose file is the code block under "Basic setup" of the
-documentation's Docker Compose page, which usememos/dotcom holds (DEC-170
+documentation's Docker Compose page, which usememos/docs holds (DEC-170
 in [docs/specs/recipes/memos.md](../docs/specs/recipes/memos.md)). The compose file in
 the Memos repository mounts a directory of the user's home, and the chart
 of usememos/helm is served by no chart repository. The documentation has
